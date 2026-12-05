@@ -44,25 +44,15 @@ def _merge_ranks_match_ids(model: dict) -> bool:
     return True
 
 
+_NFC_UNSAFE = frozenset("\U00011930\U00011935\U00011938")
+
+
 def _python_nfc_normalizer(rust_normalizer):
-    """Use CPython's faster NFC except on codepoints where exhaustive decomposition checks find a difference."""
-    unsafe = set()
-    for codepoint in range(0x110000):
-        if 0xD800 <= codepoint < 0xE000:
-            continue
-        char = chr(codepoint)
-        decomposed = unicodedata.normalize("NFD", char)
-        for text in (char, decomposed):
-            python = unicodedata.normalize("NFC", text)
-            rust = rust_normalizer.normalize_str(text)
-            if python != rust:
-                unsafe.update(char, decomposed, python, rust)
+    """Use CPython NFC except for its three divergences from the pinned Rust normalizer (Unicode 15.0)."""
     python_nfc = functools.partial(unicodedata.normalize, "NFC")
-    if not unsafe:
-        return python_nfc
 
     def normalize(text: str) -> str:
-        if any(char in text for char in unsafe):
+        if any(char in text for char in _NFC_UNSAFE):
             return rust_normalizer.normalize_str(text)
         return python_nfc(text)
 
