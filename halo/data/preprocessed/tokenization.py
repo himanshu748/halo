@@ -167,6 +167,7 @@ def _map_text_rows(
     dataset: Dataset, tokenizer: PreTrainedTokenizer, config: PreprocessingConfig, split_name: str
 ) -> Dataset:
     """Raw-text rows through the batched processor, which leaves the rejected rows out itself."""
+    num_threads = resolve_map_num_proc(config.num_proc)
     tokenized = coordinated_map(
         dataset,
         build_text_batch_processor(
@@ -175,9 +176,10 @@ def _map_text_rows(
             text_field=config.text_field,
             append_eos=config.append_eos,
             truncate=not config.pack_sequences,
+            num_threads=num_threads,
         ),
         desc=f"tokenizing {split_name}",
-        num_proc=resolve_map_num_proc(config.num_proc),
+        num_proc=None,
         # Every source column goes, as at runtime: a source `labels` column would otherwise be baked as targets.
         remove_columns=list(dataset.column_names),
         batched=True,
