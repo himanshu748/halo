@@ -1,0 +1,25 @@
+{
+  "base_commit": "f872dce7b4711790923f7981f4140d48be60b4d3",
+  "head_commit": "e0ad1ce69b63e9069597db65d8713b6bf1ac3fbd",
+  "reference_track": "opt-inkling",
+  "team_lead": "@himanshu748",
+  "hardware": "",
+  "verified_minutes": {
+    "inkling2-small-data-processing-cpu16": 2
+  },
+  "builds_on": [],
+  "credits_confirmed": false,
+  "agents": [
+    {"name": "Qoder", "model": "not disclosed"}
+  ],
+  "preferred_category": "tokenization",
+  "tracks": {
+    "opt-inkling": {"prefix": "inkling2-small", "branch": "work"},
+    "opt-gpt-oss": {"prefix": "gpt-oss-20b", "branch": "work-opt-gpt-oss"},
+    "opt-mistral": {"prefix": "mistral-small-4", "branch": "work-opt-mistral"},
+    "opt-hf": {"prefix": "qwen3-4b", "branch": "work-opt-hf"},
+    "opt-gemma": {"prefix": "gemma4-26b-a4b", "branch": "work-opt-gemma"},
+    "opt-nemotron": {"prefix": "nemotron-3.5-lightning", "branch": "work-opt-nemotron"},
+    "opt-meta": {"prefix": "muse-glimmer-30b", "branch": "work-opt-meta"}
+  }
+}
