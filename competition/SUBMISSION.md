@@ -2,13 +2,13 @@
 
 ## Track
 
-- Track: opt-inkling
-- Model: thinkingmachines/Inkling-2-Small
-- Category (optimization tracks): data-processing
-- Reference row (optimization tracks): inkling2-small-data-processing-cpu16
+- Track: opt-mistral
+- Model: mistralai/Mistral-Small-4-119B-2603
+- Category (optimization tracks): tokenization
+- Reference row (optimization tracks): mistral-small-4-tokenization-cpu16
 - Best-use tracks: none
 - Team lead: @himanshu748
-- Branch of the public fork that holds the final code: work
+- Branch of the public fork that holds the final code: work-opt-mistral
 
 ## What changed and why
 
@@ -16,19 +16,19 @@ Raw-text datasets using the HF tokenizer backend now take a batched path in `hal
 
 ## Result
 
-Provisional headline: **2796.3 → 5269.0 rows/s**, gain **1.8842x**. This is not final.
+Provisional headline: **3899652.8 → 6427060.2 text-tokens/s**, gain **1.6481x**. This is not final.
 
 - Repeats: 3 per side; seed: not set for this CPU row.
-- Conditions: reference row inkling2-small-data-processing-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 1.8842 (+88.42%): the geometric mean of the speedups of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the head's warm-up launch: whole sample 60.9/44.1, 46.4. Seconds the head's median saves in the clock and from launch to exit: whole sample 16.8/16.8. The head's warm-up launch in the clock over its measured median: whole sample 1.08. CPU seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.70/0.68 by process tree, -/- by cgroup.
-- whole sample: baseline 2796.3, value 5269.0 rows/s.
+- Conditions: reference row mistral-small-4-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 1.6481 (+64.81%): the geometric mean of the speedups of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the head's warm-up launch: whole sample 53.0/43.4, 43.0. Seconds the head's median saves in the clock and from launch to exit: whole sample 10.6/9.6. The head's warm-up launch in the clock over its measured median: whole sample 1.00. CPU seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.72/0.66 by process tree, -/- by cgroup.
+- whole sample: baseline 3899652.8, value 6427060.2 text-tokens/s.
 
 ## How to reproduce
 
 ```bash
-HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure inkling2-small-data-processing-cpu16 --root "/tmp/halo-reference-$(git rev-parse HEAD)"
+HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure mistral-small-4-tokenization-cpu16 --root "/tmp/halo-reference-$(git rev-parse HEAD)"
 ```
 
-The reference row runs on 16 pinned CPUs; the manifest declares 1 GPU as the kit requires for CPU rows. Hardware label: pending: the CPU-only worker had no GPU. Verified runtime: 2 minutes.
+The reference row runs on 16 pinned CPUs; the manifest declares 1 GPU as the kit requires for CPU rows. Hardware label: pending: the CPU-only worker had no GPU. Runtime is not verified for this row.
 
 ## What it builds on
 
