@@ -19,7 +19,7 @@ from tokenizers import Regex, pre_tokenizers
 
 logger = logging.getLogger(__name__)
 
-_SOURCE = Path(__file__).with_suffix(".cc")
+_SOURCE = Path(__file__).with_suffix(".c")
 _SPLIT = (
     r"[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]*[\p{Ll}\p{Lm}\p{Lo}\p{M}]+"
     r"|[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]+[\p{Ll}\p{Lm}\p{Lo}\p{M}]*"
@@ -140,7 +140,7 @@ def compiled_byte_bpe(backend) -> Iterator[str | None]:
                     source = _SOURCE.read_bytes()
                     signature = hashlib.sha256(source + serialized.encode()).hexdigest()
                     subprocess.run(
-                        ["g++", "-std=c++17", "-O3", "-shared", "-fPIC", str(_SOURCE), "-l:libonig.so.5", "-o", path],
+                        ["gcc", "-std=c11", "-O2", "-shared", "-fPIC", str(_SOURCE), "-l:libonig.so.5", "-o", path],
                         check=True,
                         capture_output=True,
                         timeout=30,
