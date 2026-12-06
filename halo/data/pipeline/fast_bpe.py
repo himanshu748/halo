@@ -3,6 +3,7 @@
 import atexit
 import ctypes
 import functools
+import hashlib
 import json
 import os
 import re
@@ -82,7 +83,7 @@ def _compile_and_load_native_bpe_lib() -> ctypes.CDLL | None:
     proc = subprocess.run(
         [
             compiler,
-            "-O2",
+            "-O1",
             "-std=c11",
             "-shared",
             "-fPIC",
@@ -415,7 +416,14 @@ def encode_arrow_text_dataset(
         ],
         schema=_TEXT_ARROW_SCHEMA,
     )
-    return Dataset(InMemoryTable(out_tbl), info=DatasetInfo(features=_TEXT_ARROW_FEATURES))
+    fingerprint = hashlib.blake2b(
+        (
+            f"{dataset._fingerprint}:{getattr(tokenizer, 'name_or_path', '')}:{text_field}:"
+            f"{eos_id}:{max_length}:{append_eos}:{truncate}:{kept_rows.value}:{total_tokens.value}"
+        ).encode(),
+        digest_size=8,
+    ).hexdigest()
+    return Dataset(InMemoryTable(out_tbl), info=DatasetInfo(features=_TEXT_ARROW_FEATURES), fingerprint=fingerprint)
 
 
 @functools.lru_cache(maxsize=1)

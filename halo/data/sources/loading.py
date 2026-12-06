@@ -7,6 +7,7 @@ from collections.abc import Mapping
 
 import pyarrow.parquet as pq
 from datasets import Dataset, DatasetDict, concatenate_datasets, load_dataset, load_from_disk
+from datasets.table import InMemoryTable
 
 from halo.data.pipeline.coordinated_map import datasets_cache_dir, run_load_rank_first
 from halo.data.pipeline.map_cache_key import stamp_cache_key
@@ -60,6 +61,17 @@ _UNDECLARED = object()
 
 # Single-process local Parquet files up to this size load directly into an in-memory Arrow table.
 _IN_MEMORY_PARQUET_MAX_BYTES = 1 << 30
+# Tail bytes hashed into the in-memory Parquet fingerprint to include the Parquet footer metadata.
+_PARQUET_FINGERPRINT_TAIL_BYTES = 4096
+
+
+def _local_parquet_fingerprint(path: str, size: int, mtime_ns: int) -> str:
+    hasher = hashlib.blake2b(digest_size=8)
+    hasher.update(f"{os.path.realpath(path)}:{size}:{mtime_ns}:".encode())
+    with open(path, "rb") as fh:
+        fh.seek(max(0, size - _PARQUET_FINGERPRINT_TAIL_BYTES))
+        hasher.update(fh.read(_PARQUET_FINGERPRINT_TAIL_BYTES))
+    return hasher.hexdigest()
 
 
 def load_dataset_from_source(path: str) -> Dataset | DatasetDict:
@@ -100,8 +112,10 @@ def load_dataset_from_source(path: str) -> Dataset | DatasetDict:
                 and get_local_world_size() == 1
                 and os.path.getsize(key) <= _IN_MEMORY_PARQUET_MAX_BYTES
             ):
+                st = os.stat(key)
+                fingerprint = _local_parquet_fingerprint(key, st.st_size, st.st_mtime_ns)
                 table = pq.read_table(key, use_threads=True, pre_buffer=False)
-                return DatasetDict({"train": Dataset(table)})
+                return DatasetDict({"train": Dataset(InMemoryTable(table), fingerprint=fingerprint)})
             if builder is not None:
                 return load_dataset(builder, data_files=key, keep_in_memory=False)
             return load_from_disk(key, keep_in_memory=False)
