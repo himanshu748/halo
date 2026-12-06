@@ -6,7 +6,7 @@
 - Model: `thinkingmachines/Inkling-2-Mini`
 - Best-use tracks: `white-circle`, `modal`
 - Team lead: @himanshu748
-- Public submission branch: not yet published
+- Public submission branch: `ft-inkling` (`final_review: false`, held for owner review)
 
 ## What changed and why
 
