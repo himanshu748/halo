@@ -26,6 +26,10 @@ HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference
 
 The host had an H100; the tokenization row did not use it. The standalone command still needs a fresh-checkout reproduction.
 
+## Platforms used
+
+Modal ran the H100 comparison in the pinned judge image and the CPU-only profiling and iteration.
+
 ## What it builds on
 
 Builds on the public `work-opt-gemma` batching implementation (`2969f828`) and Halo's Hugging Face tokenizer and Arrow APIs. Participant attribution is pending. The opt-nemotron and opt-inkling reports motivated a separate native BPE experiment; this candidate does not include it.

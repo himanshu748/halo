@@ -48,7 +48,7 @@ finetune:
   eval_data: ''
   post: ''
 partner:
-  used: ''
+  used: Modal sandboxes ran the pinned-image H100 comparison and CPU-only profiling and iteration.
   url: ''
   video: ''
 final_review: false
