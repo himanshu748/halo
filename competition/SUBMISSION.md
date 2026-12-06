@@ -39,6 +39,8 @@ bash competition/ft_gpt_oss/eval.sh --adapter HIMANSHUKUMARJHA/halo-gpt-oss-tick
 
 The paired eval took about 4 minutes on the pinned Hopper Halo image. The [adapter](https://huggingface.co/HIMANSHUKUMARJHA/halo-gpt-oss-ticket-routing) and [dataset](https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-gpt-oss-ticket-routing) are public.
 
+From an unmodified base checkout, use `run.command` in the manifest: it fetches only the pinned evaluation harness into a temporary directory, without changing the checkout or installing anything.
+
 ## What it builds on
 
 - [OpenAI GPT-OSS 20B](https://huggingface.co/openai/gpt-oss-20b)
