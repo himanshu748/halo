@@ -6,7 +6,7 @@ import pickle
 
 import numpy as np
 import pytest
-from datasets import Dataset
+from datasets import Dataset, Features, Value
 from PIL import Image
 
 from halo.data.preprocessed.metadata import PreprocessingConfig
@@ -116,11 +116,15 @@ def test_proxy_pickle_roundtrip():
     assert list(restored(text)["input_ids"]) == tokenizer(text)["input_ids"]
 
 
-def test_raw_text_bulk_opt_in_preserves_hf_rows(monkeypatch):
+@pytest.mark.parametrize("dtype", ["string", "large_string"])
+def test_raw_text_bulk_opt_in_preserves_hf_rows(monkeypatch, dtype):
     pytest.importorskip("gigatoken")
     monkeypatch.delenv("HALO_RAW_TEXT_GIGATOKEN", raising=False)
     tokenizer = load_cached_tokenizer(MODEL_NAME)
-    dataset = Dataset.from_dict({"text": ["", "A document.\n\n" * 50, "e\u0301 🚀", None, tokenizer.eos_token]})
+    dataset = Dataset.from_dict(
+        {"text": ["", "A document.\n\n" * 50, "e\u0301 🚀", None, tokenizer.eos_token]},
+        features=Features({"text": Value(dtype)}),
+    ).select([4, 0, 1, 3, 2])
     config = PreprocessingConfig(model_name_or_path=MODEL_NAME, mode="text", max_length=32, num_proc=1)
     expected = tokenize_dataset(dataset, tokenizer, config)[:]
     monkeypatch.setenv("HALO_RAW_TEXT_GIGATOKEN", "1")

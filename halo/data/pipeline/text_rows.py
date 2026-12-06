@@ -7,6 +7,7 @@ from typing import Any
 
 import numpy as np
 import pyarrow as pa
+import pyarrow.compute as pc
 from transformers import PreTrainedTokenizer
 
 from halo.data.chat_render import (
@@ -194,7 +195,7 @@ def build_text_batch_processor(
     append_eos: bool = True,
     truncate: bool = True,
     num_threads: int = 1,
-) -> Callable[[dict[str, list]], pa.Table]:
+) -> Callable[[dict[str, list] | pa.Table], pa.Table]:
     """The batched form of :func:`build_text_row_processor`, writing the Arrow a text bake stores: one encode call per
     batch instead of one tokenizer call per row, the ids assembled into Arrow lists instead of Python lists, and a row
     the row map answers with the rejection row left out, so the map writes each kept row once instead of writing every
@@ -203,6 +204,7 @@ def build_text_batch_processor(
     add_eos = append_eos and eos_id is not None
     cap = max_length - 1 if add_eos else max_length
     use_gigatoken = type(tokenizer) is GigatokenTokenizerProxy
+    parallel = False if num_threads == 1 else None
     fast_bpe = None if use_gigatoken else build_fast_bpe(tokenizer, num_threads)
     backend = tokenizer.backend_tokenizer
     if fast_bpe is None and num_threads > 1:
@@ -211,18 +213,26 @@ def build_text_batch_processor(
             os.environ["TOKENIZERS_PARALLELISM"] = "true"
         os.environ.setdefault("RAYON_NUM_THREADS", str(num_threads))
 
-    def process_batch(batch: dict[str, list]) -> pa.Table:
+    def encode_python_rows(batch: dict[str, list]) -> list:
         texts = [text for text in batch.get(text_field, ()) if isinstance(text, str) and text]
         if not texts:
-            encoded = []
-        elif use_gigatoken:
-            encoded = tokenizer.encode_batch(texts, parallel=False if num_threads == 1 else None)
-        elif fast_bpe is not None:
+            return []
+        if use_gigatoken:
+            return tokenizer.encode_batch(texts, parallel=parallel)
+        if fast_bpe is not None:
             encoded = fast_bpe.encode_batch(texts)
             if fast_bpe.returns_buffers:
-                encoded = [np.frombuffer(ids, dtype=np.uint32) if not isinstance(ids, list) else ids for ids in encoded]
+                return [np.frombuffer(ids, dtype=np.uint32) if not isinstance(ids, list) else ids for ids in encoded]
+            return encoded
+        return [encoding.ids for encoding in backend.encode_batch_fast(texts, add_special_tokens=False)]
+
+    def process_batch(batch: dict[str, list] | pa.Table) -> pa.Table:
+        if use_gigatoken and isinstance(batch, pa.Table):
+            column = batch[text_field]
+            strings = pc.filter(column, pc.not_equal(column, "")).combine_chunks()
+            encoded = tokenizer.encode_arrow_batch(strings, parallel=parallel) if len(strings) else []
         else:
-            encoded = [encoding.ids for encoding in backend.encode_batch_fast(texts, add_special_tokens=False)]
+            encoded = encode_python_rows(batch)
         if not add_eos:
             encoded = [ids for ids in encoded if len(ids)]
         # Reserve the last slot for EOS before appending, so an at/over-max_length doc keeps its EOS.

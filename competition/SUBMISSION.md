@@ -12,7 +12,7 @@
 
 ## What changed and why
 
-Batches raw-text preparation and builds Arrow rows from native token ID buffers. The opt-in gigatoken path avoids converting individual IDs to Python integers. The reference comparison verified identical token IDs.
+Batches raw-text preparation with gigatoken's Rust tokenizer core, already installed in the judge image. Halo builds Arrow rows from the native output buffers without converting individual IDs to Python integers. The reference comparison verified identical token IDs across the sample.
 
 ## Result
 

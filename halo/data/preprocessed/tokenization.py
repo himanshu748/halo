@@ -174,8 +174,18 @@ def _map_text_rows(
 ) -> Dataset:
     """Raw-text rows through the batched processor, which leaves the rejected rows out itself."""
     num_threads = resolve_map_num_proc(config.num_proc)
+    use_gigatoken = type(tokenizer) is GigatokenTokenizerProxy
+    feature = dataset.features.get(config.text_field)
+    input_format = dataset.format
+    use_arrow = (
+        use_gigatoken
+        and isinstance(feature, Value)
+        and feature.dtype in ("string", "large_string")
+        and input_format["type"] is None
+        and config.text_field in input_format["columns"]
+    )
     tokenized = coordinated_map(
-        dataset,
+        dataset.with_format("arrow") if use_arrow else dataset,
         build_text_batch_processor(
             tokenizer=tokenizer,
             max_length=config.max_length,
@@ -189,7 +199,7 @@ def _map_text_rows(
         # Every source column goes, as at runtime: a source `labels` column would otherwise be baked as targets.
         remove_columns=list(dataset.column_names),
         batched=True,
-        batch_size=_GIGATOKEN_MAP_BATCH_ROWS if type(tokenizer) is GigatokenTokenizerProxy else _TEXT_MAP_BATCH_ROWS,
+        batch_size=_GIGATOKEN_MAP_BATCH_ROWS if use_gigatoken else _TEXT_MAP_BATCH_ROWS,
         features=_TEXT_OUTPUT_FEATURES,
     )
     _report_dropped_rows(
@@ -204,7 +214,7 @@ def _map_text_rows(
         context=f"tokenization of '{split_name}' (rows over max_length={config.max_length})",
         max_length=config.max_length,
     )
-    return tokenized
+    return tokenized.with_format(None) if use_arrow else tokenized
 
 
 def _reject_fully_masked_labels(tokenized: Dataset, split_name: str) -> None:

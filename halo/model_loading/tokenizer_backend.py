@@ -7,11 +7,13 @@ import logging
 from typing import TYPE_CHECKING, Any, Literal, get_args
 
 import numpy as np
+import pyarrow as pa
 
 if TYPE_CHECKING:
     from transformers import PreTrainedTokenizer
 
 try:
+    import awkward as ak
     import gigatoken
 except ImportError:
     gigatoken = None
@@ -63,7 +65,7 @@ class GigatokenTokenizerProxy:
             object.__setattr__(self, "_compat", self._encoder.as_hf())
         return self._compat(text, **kwargs)
 
-    def encode_batch(self, texts: list[str], *, parallel: bool | None) -> list[np.ndarray]:
+    def encode_batch(self, texts: list[str] | ak.Array, *, parallel: bool | None) -> list[np.ndarray]:
         """The unpadded, untruncated token IDs as views into the native encoder's buffer."""
         if self._encoder is None:
             object.__setattr__(self, "_encoder", gigatoken.Tokenizer(self._wrapped))
@@ -71,6 +73,18 @@ class GigatokenTokenizerProxy:
         values = encoded.content.data
         offsets = encoded.offsets.data
         return [values[start:end] for start, end in zip(offsets[:-1], offsets[1:], strict=True)]
+
+    def encode_arrow_batch(self, texts: pa.Array, *, parallel: bool | None) -> list[np.ndarray]:
+        """Encode a non-null Arrow string array from its UTF-8 buffer."""
+        _, index, data = texts.buffers()
+        dtype = np.int64 if pa.types.is_large_string(texts.type) else np.int32
+        offsets = np.frombuffer(index, dtype=dtype)[texts.offset : texts.offset + len(texts) + 1]
+        strings = ak.contents.ListOffsetArray(
+            ak.index.Index64(offsets.astype(np.int64, copy=False)),
+            ak.contents.NumpyArray(np.frombuffer(data, dtype=np.uint8), parameters={"__array__": "char"}),
+            parameters={"__array__": "string"},
+        )
+        return self.encode_batch(ak.Array(strings), parallel=parallel)
 
     @property  # type: ignore[misc]
     def __class__(self) -> type:

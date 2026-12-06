@@ -2,8 +2,8 @@ schema: 1
 track: opt-hf
 partner_tracks: [modal]
 title: Native bulk tokenization for raw-text preparation
-description: Batches raw-text preparation and builds Arrow rows from native token ID buffers. The opt-in gigatoken path
-  reads the native batch encoder's arrays without converting individual token IDs to Python integers.
+description: Batches raw-text preparation with gigatoken's Rust tokenizer core, already installed in the judge image,
+  and builds Arrow rows from its native output buffers without converting individual token IDs to Python integers.
 base_commit: "f872dce7b4711790923f7981f4140d48be60b4d3"
 run:
   command: HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HALO_RAW_TEXT_GIGATOKEN=1
