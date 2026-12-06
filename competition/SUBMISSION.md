@@ -14,11 +14,13 @@
 
 The raw-text map reads Arrow string buffers directly and runs byte-level BPE in C++. It takes the split, vocabulary and merge ranks from the loaded tokenizer. The map builds the encoder with the image's `g++` inside the tokenization clock, in a temporary directory, with no install or persistent cache. Unsupported configurations, build failures, added-token matches and Unicode property differences use Hugging Face Tokenizers instead.
 
+For bounded local inputs, the preparation tool reads Parquet through a memory map and the tokenizer shares one encoder across threads. It returns the token table without starting Python workers or writing map shards. Short BPE pieces update only the merge ranks next to each new token.
+
 On the entire pinned sample, the native path and Hugging Face produced identical token IDs and attention masks.
 
 ## Result
 
-Median throughput rose from 4,010,965.2 to 10,301,565.4 text-tokens/s (2.5684×). Median launch-to-exit time fell from 52.7 to 36.3 seconds. Three interleaved measured launches per side followed the discarded warm-ups. Inputs, batch digests, cold launches and whole launches passed the reference kit checks.
+Median throughput rose from 4,680,663.9 to 17,746,599.5 text-tokens/s (3.7915×). Median launch-to-exit time fell from 41.7 to 23.1 seconds. Three interleaved measured launches per side followed the discarded warm-ups. Inputs, batch digests, cold launches and whole launches passed the reference kit checks.
 
 [Kit report](artifacts/mistral-small-4-tokenization-cpu16/report.txt) · [Raw result](artifacts/mistral-small-4-tokenization-cpu16/result.json) · [Launch logs](artifacts/mistral-small-4-tokenization-cpu16/launches.tar.gz)
 
@@ -32,7 +34,7 @@ Run the command from the base and measured code checkouts. To reproduce the pair
 
 ## What it builds on
 
-The encoder uses Halo's raw-text pipeline, Apache Arrow, Oniguruma and Hugging Face Tokenizers. It follows the in-tree BPE and temporary-build approach reported by the team's opt-nemotron and opt-inkling tracks; no encoder source was copied. The team's opt-gemma session supplied the Modal harness.
+The encoder uses Halo's raw-text pipeline, Apache Arrow, Oniguruma and Hugging Face Tokenizers. The team's opt-nemotron and opt-inkling tracks demonstrated in-tree BPE and temporary builds. Opt-nemotron also demonstrated direct Parquet reads and threaded Arrow encoding. No encoder source was copied. The team's opt-gemma session supplied the Modal harness.
 
 ## Platforms used
 
@@ -40,7 +42,7 @@ Modal ran the paired comparisons and standalone reproduction commands in the unm
 
 ## Limits
 
-The native path handles compatible byte-level BPE configurations on raw-text Arrow strings. The result covers only the pinned CPU tokenization row. Chat, VLM and gigatoken paths are unchanged. The result does not measure GPU training throughput.
+The native path handles compatible byte-level BPE configurations on raw-text Arrow strings. Indexed, larger and multi-rank inputs retain the coordinated map. The result covers only the pinned CPU tokenization row.
 
 ## Acknowledgment
 

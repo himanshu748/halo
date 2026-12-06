@@ -3,8 +3,8 @@ track: opt-mistral
 partner_tracks:
 - modal
 title: Native byte-level BPE for Mistral raw-text preparation
-description: Encodes compatible byte-level BPEs directly from Arrow string buffers. Builds the in-tree C++ source inside the
-  tokenization clock in a temporary directory and uses the Hugging Face path where needed.
+description: Runs compatible byte-level BPE directly on Arrow strings. Bounded inputs share a native encoder across threads
+  without map IPC, and small local Parquet inputs skip intermediate Arrow staging. The C++ build remains inside the clock.
 base_commit: "f872dce7b4711790923f7981f4140d48be60b4d3"
 run:
   command: HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure mistral-small-4-tokenization-cpu16
@@ -12,25 +12,25 @@ run:
   config: scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml
   gpus: 1
   hardware: H100
-  minutes: 1.4362833333333334
+  minutes: 0.9169166666666667
 result:
   metric: text-tokens per second over the whole pinned text sample, on 16 pinned CPUs
   unit: text-tokens/s
   repeats: 3
-  baseline: 4010965.2
-  value: 10301565.4
+  baseline: 4680663.9
+  value: 17746599.5
   conditions: 'reference row mistral-small-4-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map
     workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved
-    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 2.5684 (+156.84%): the geometric mean of the speedups
+    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 3.7915 (+279.15%): the geometric mean of the speedups
     of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
     repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 52.7/36.3, 34.4. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 15.9/16.4. The head''s warm-up launch in the clock over its measured median: whole sample 0.95. CPU
-    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.71/0.37 by process tree, -/- by cgroup.'
+    head''s warm-up launch: whole sample 41.7/23.1, 25.3. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 16.5/18.6. The head''s warm-up launch in the clock over its measured median: whole sample 1.05. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.72/0.36 by process tree, -/- by cgroup.'
   points:
   - label: whole sample
-    baseline: 4010965.2
-    value: 10301565.4
+    baseline: 4680663.9
+    value: 17746599.5
   seed: null
 optimization:
   category: tokenization
@@ -58,6 +58,7 @@ trajectories: []
 builds_on:
 - Halo's raw-text pipeline, Apache Arrow, Oniguruma and Hugging Face Tokenizers
 - The team's opt-nemotron and opt-inkling tracks' in-tree BPE and temporary-build approach; no source copied
+- The team's opt-nemotron direct Parquet reads and threaded Arrow encoding approach; no source copied
 - Modal sandbox harness supplied by the team's opt-gemma session
 writeup: ''
 artifacts:
@@ -69,7 +70,7 @@ agents:
   model: not disclosed
 - name: Devin (Cognition AI)
   model: Not exposed in session; owner confirmation pending
-notes: Measured code 8d2af1499cabb8f41d1cf31982489b21a1ee11de. The result block comes from the unmodified reference kit. The
+notes: Measured code 6970ba9b9e655210333faeff16eb55c6d0c087b7. The result block comes from the unmodified reference kit. The
   runtime is the standalone head reproduction command, including setup and launch.
 limitations: Native tokenization is limited to compatible byte-level BPE configurations on raw-text Arrow strings. The measured
   result covers one CPU tokenization row, not GPU training throughput.
