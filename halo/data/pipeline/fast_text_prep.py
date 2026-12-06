@@ -38,13 +38,13 @@ _PACKED_TEXT_FEATURES = Features(
 
 _PACK_BATCH_ROWS = 1000
 _PIPELINE_DIR = Path(__file__).resolve().parent
-_CPP_SRC = _PIPELINE_DIR / "_fast_text_prep.cpp"
+_C_SRC = _PIPELINE_DIR / "_fast_text_prep.c"
 
 
 @functools.lru_cache(maxsize=1)
 def _load_library() -> ctypes.CDLL | None:
-    """Compile ``_fast_text_prep.cpp`` inside a per-process temp dir with the host ``g++`` (no cross-launch cache)."""
-    if not _CPP_SRC.is_file() or shutil.which("g++") is None:
+    """Compile ``_fast_text_prep.c`` inside a per-process temp dir with the host ``gcc`` (no cross-launch cache)."""
+    if not _C_SRC.is_file() or shutil.which("gcc") is None:
         return None
     build_dir = tempfile.mkdtemp(prefix="halo-fast-text-prep-")
     atexit.register(shutil.rmtree, build_dir, True)
@@ -52,17 +52,15 @@ def _load_library() -> ctypes.CDLL | None:
     try:
         subprocess.run(
             [
-                "g++",
+                "gcc",
                 "-O2",
-                "-fno-exceptions",
-                "-fno-rtti",
                 "-march=x86-64-v3",
-                "-std=c++17",
+                "-std=c11",
                 "-shared",
                 "-fPIC",
                 "-pthread",
                 f"-I{_PIPELINE_DIR}",
-                str(_CPP_SRC),
+                str(_C_SRC),
                 "-o",
                 so_path,
             ],
@@ -221,6 +219,20 @@ def _resolve_token_string(value: object) -> str | None:
     return None
 
 
+class _PackedOutputOwner:
+    """Keeps a native packed output buffer alive until Arrow releases all zero-copy foreign buffers."""
+
+    def __init__(self, lib: ctypes.CDLL, handle: int):
+        self._lib = lib
+        self._handle = handle
+
+    def __del__(self) -> None:
+        handle = getattr(self, "_handle", None)
+        if handle:
+            self._lib.fast_packed_output_destroy(ctypes.c_void_p(handle))
+            self._handle = None
+
+
 class FastTextPreparer:
     """Native o200k_base tokenizer + exact BFD packer operating zero-copy on Arrow string columns."""
 
@@ -273,42 +285,45 @@ class FastTextPreparer:
         if not out_handle:
             return None
 
-        try:
-            kept_rows = ctypes.c_int64()
-            num_packs = ctypes.c_int64()
-            total_tokens = ctypes.c_int64()
-            total_seqs = ctypes.c_int64()
-            p_ids = ctypes.POINTER(ctypes.c_int32)()
-            p_id_off = ctypes.POINTER(ctypes.c_int32)()
-            p_seq = ctypes.POINTER(ctypes.c_int32)()
-            p_seq_off = ctypes.POINTER(ctypes.c_int32)()
-            self._lib.fast_packed_output_info(
-                ctypes.c_void_p(out_handle),
-                ctypes.byref(kept_rows),
-                ctypes.byref(num_packs),
-                ctypes.byref(total_tokens),
-                ctypes.byref(total_seqs),
-                ctypes.byref(p_ids),
-                ctypes.byref(p_id_off),
-                ctypes.byref(p_seq),
-                ctypes.byref(p_seq_off),
-            )
-            n_packs = num_packs.value
-            n_toks = total_tokens.value
-            n_seqs = total_seqs.value
-            ids_np = np.ctypeslib.as_array(p_ids, shape=(n_toks,)).copy() if n_toks else np.empty(0, dtype=np.int32)
-            id_off_np = np.ctypeslib.as_array(p_id_off, shape=(n_packs + 1,)).copy()
-            seq_np = np.ctypeslib.as_array(p_seq, shape=(n_seqs,)).copy() if n_seqs else np.empty(0, dtype=np.int32)
-            seq_off_np = np.ctypeslib.as_array(p_seq_off, shape=(n_packs + 1,)).copy()
-            kept = kept_rows.value
-        finally:
-            self._lib.fast_packed_output_destroy(ctypes.c_void_p(out_handle))
+        owner = _PackedOutputOwner(self._lib, out_handle)
+        kept_rows = ctypes.c_int64()
+        num_packs = ctypes.c_int64()
+        total_tokens = ctypes.c_int64()
+        total_seqs = ctypes.c_int64()
+        p_ids = ctypes.c_void_p()
+        p_attn = ctypes.c_void_p()
+        p_id_off = ctypes.c_void_p()
+        p_seq = ctypes.c_void_p()
+        p_seq_off = ctypes.c_void_p()
+        self._lib.fast_packed_output_info(
+            ctypes.c_void_p(out_handle),
+            ctypes.byref(kept_rows),
+            ctypes.byref(num_packs),
+            ctypes.byref(total_tokens),
+            ctypes.byref(total_seqs),
+            ctypes.byref(p_ids),
+            ctypes.byref(p_attn),
+            ctypes.byref(p_id_off),
+            ctypes.byref(p_seq),
+            ctypes.byref(p_seq_off),
+        )
+        n_packs = num_packs.value
+        n_toks = total_tokens.value
+        n_seqs = total_seqs.value
+        kept = kept_rows.value
 
-        ones_np = np.ones(n_toks, dtype=np.int8)
-        id_off_arr = pa.array(id_off_np, type=pa.int32())
-        input_ids_arr = pa.ListArray.from_arrays(id_off_arr, pa.array(ids_np, type=pa.int32()))
-        attn_arr = pa.ListArray.from_arrays(id_off_arr, pa.array(ones_np, type=pa.int8()))
-        seq_arr = pa.ListArray.from_arrays(pa.array(seq_off_np, type=pa.int32()), pa.array(seq_np, type=pa.int32()))
+        ids_buf = pa.foreign_buffer(p_ids.value, n_toks * 4, base=owner)
+        attn_buf = pa.foreign_buffer(p_attn.value, n_toks, base=owner)
+        id_off_buf = pa.foreign_buffer(p_id_off.value, (n_packs + 1) * 4, base=owner)
+        seq_buf = pa.foreign_buffer(p_seq.value, n_seqs * 4, base=owner)
+        seq_off_buf = pa.foreign_buffer(p_seq_off.value, (n_packs + 1) * 4, base=owner)
+
+        ids_vals = pa.Array.from_buffers(pa.int32(), n_toks, [None, ids_buf])
+        attn_vals = pa.Array.from_buffers(pa.int8(), n_toks, [None, attn_buf])
+        seq_vals = pa.Array.from_buffers(pa.int32(), n_seqs, [None, seq_buf])
+        input_ids_arr = pa.Array.from_buffers(pa.list_(pa.int32()), n_packs, [None, id_off_buf], children=[ids_vals])
+        attn_arr = pa.Array.from_buffers(pa.list_(pa.int8()), n_packs, [None, id_off_buf], children=[attn_vals])
+        seq_arr = pa.Array.from_buffers(pa.list_(pa.int32()), n_packs, [None, seq_off_buf], children=[seq_vals])
         table = pa.table(
             {"input_ids": input_ids_arr, "attention_mask": attn_arr, "seq_lengths": seq_arr},
             schema=_PACKED_TEXT_FEATURES.arrow_schema,
@@ -350,6 +365,16 @@ class FastTextTokenizer:
         return self._total_vocab_size
 
 
+def _is_noop_post_processor(post_processor: dict | None) -> bool:
+    if post_processor is None or post_processor.get("type") == "ByteLevel":
+        return True
+    return (
+        post_processor.get("type") == "TemplateProcessing"
+        and post_processor.get("single") == [{"Sequence": {"id": "A", "type_id": 0}}]
+        and not post_processor.get("special_tokens")
+    )
+
+
 def load_fast_text_tokenizer(
     model_name_or_path: str,
     *,
@@ -380,8 +405,7 @@ def load_fast_text_tokenizer(
         return None
     if not spec.get("model", {}).get("ignore_merges"):
         return None
-    post_processor = spec.get("post_processor")
-    if post_processor is not None and post_processor.get("type") != "ByteLevel":
+    if not _is_noop_post_processor(spec.get("post_processor")):
         return None
 
     added_tokens = spec.get("added_tokens", [])
