@@ -157,7 +157,7 @@ final_review: false
 #      for example trajectories.tar.gz.
 trajectories: []
 builds_on: ["https://huggingface.co/openai/gpt-oss-20b", "https://github.com/whitecircle/halo/tree/competition"]
-writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
+writeup: "https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-gpt-oss-ticket-routing"
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
@@ -174,4 +174,4 @@ extra:
   routing_baseline_sample_sd: "0.0563656219102862"
   routing_adapter_sample_sd: "0.019094065395649326"
   regression_baseline_sample_sd: "0.0"
-  regression_adapter_sample_sd: "0.048112522432468774"
+  regression_adapter_sample_sd: "0.048112522432468836"

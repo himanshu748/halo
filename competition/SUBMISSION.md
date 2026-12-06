@@ -10,6 +10,7 @@ update this file in the same commit as the manifest, and state no number here th
 - Best-use tracks: OpenRouter, Modal
 - Team lead: @himanshu748
 - Branch of the public fork that holds the final code: `work-ft-gpt-oss`
+- [Public writeup](https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-gpt-oss-ticket-routing)
 
 ## What changed and why
 
