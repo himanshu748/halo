@@ -5,6 +5,8 @@ import os
 import pickle
 from collections.abc import Mapping
 
+import pyarrow as pa
+import pyarrow.parquet as pq
 from datasets import Dataset, DatasetDict, concatenate_datasets, load_dataset, load_from_disk
 
 from halo.data.pipeline.coordinated_map import datasets_cache_dir, run_load_rank_first
@@ -44,7 +46,7 @@ from halo.runtime.consensus import (
     store_join_recorded_failure,
 )
 from halo.runtime.filesystem import agree_input_probe_across_ranks, is_fs_load_rank, is_input_shared_filesystem
-from halo.runtime.ranks import get_node_rank, is_global_main_process
+from halo.runtime.ranks import get_local_world_size, get_node_rank, is_global_main_process
 
 # INFO: this module's lines are the run's only record of what data actually loaded.
 logger = info_logger(__name__)
@@ -56,6 +58,9 @@ _DEFAULT_DATA_SEED = 42
 
 # Separates the ``conversation`` fallback from a declared column, the only one worth failing on.
 _UNDECLARED = object()
+
+# Single-process local Parquet files up to this size load directly into an in-memory Arrow table.
+_IN_MEMORY_PARQUET_MAX_BYTES = 1 << 30
 
 
 def load_dataset_from_source(path: str) -> Dataset | DatasetDict:
@@ -90,6 +95,14 @@ def load_dataset_from_source(path: str) -> Dataset | DatasetDict:
         if is_global_main_process():
             logger.info(f"Loading dataset from local {'file' if builder else 'path'}: {key}")
         try:
+            if (
+                builder == "parquet"
+                and os.path.isfile(key)
+                and get_local_world_size() == 1
+                and os.path.getsize(key) <= _IN_MEMORY_PARQUET_MAX_BYTES
+            ):
+                table = pq.read_table(pa.memory_map(key, "r"), use_threads=True, pre_buffer=False)
+                return DatasetDict({"train": Dataset(table)})
             if builder is not None:
                 return load_dataset(builder, data_files=key, keep_in_memory=False)
             return load_from_disk(key, keep_in_memory=False)

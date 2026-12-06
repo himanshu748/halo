@@ -1,15 +1,203 @@
-"""Compatible byte-level BPEs through tiktoken's native CoreBPE (tiktoken 0.14.0, MIT)."""
+"""Compatible byte-level BPEs through native C++ Arrow-to-Arrow BPE and tiktoken's CoreBPE (MIT)."""
 
+import ctypes
 import functools
+import importlib.util
 import json
+import os
 import re
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
-try:
-    from halo.data.pipeline import _tiktoken
-except ImportError:
-    _tiktoken = None
+import numpy as np
+import pyarrow as pa
+from datasets import Dataset, DatasetInfo, Features, Value
+
+
+def _load_bundled_tiktoken():
+    for candidate in Path(__file__).parent.glob("_tiktoken*.so"):
+        spec = importlib.util.spec_from_file_location("_tiktoken", candidate)
+        if spec is None or spec.loader is None:
+            continue
+        module = importlib.util.module_from_spec(spec)
+        try:
+            spec.loader.exec_module(module)
+        except OSError:
+            continue
+        return module
+    return None
+
+
+_tiktoken = _load_bundled_tiktoken()
+
+_NATIVE_SO_PATH = Path(__file__).with_name("_fast_bpe_native.so")
+_TEXT_ARROW_FEATURES = Features({"input_ids": [Value("int32")], "attention_mask": [Value("int8")]})
+
+
+class _ArrowStringChunk(ctypes.Structure):
+    _fields_ = [
+        ("data", ctypes.c_void_p),
+        ("offsets", ctypes.c_void_p),
+        ("validity", ctypes.c_void_p),
+        ("length", ctypes.c_int64),
+        ("array_offset", ctypes.c_int64),
+        ("is_large", ctypes.c_int32),
+    ]
+
+
+class _OutputChunkView(ctypes.Structure):
+    _fields_ = [
+        ("offsets", ctypes.c_void_p),
+        ("ids", ctypes.c_void_p),
+        ("num_rows", ctypes.c_int64),
+        ("num_tokens", ctypes.c_int64),
+    ]
+
+
+class _NativeResultOwner:
+    def __init__(self, lib: ctypes.CDLL, handle: int) -> None:
+        self._lib = lib
+        self._handle = handle
+
+    def __del__(self) -> None:
+        if self._handle:
+            self._lib.bpe_free_result(self._handle)
+            self._handle = None
+
+
+@functools.lru_cache(maxsize=1)
+def _load_native_bpe_lib() -> ctypes.CDLL | None:
+    if not _NATIVE_SO_PATH.is_file():
+        return None
+    try:
+        lib = ctypes.CDLL(str(_NATIVE_SO_PATH))
+    except OSError:
+        return None
+    lib.bpe_load_json.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.c_int]
+    lib.bpe_load_json.restype = ctypes.c_void_p
+    lib.bpe_free.argtypes = [ctypes.c_void_p]
+    lib.bpe_free.restype = None
+    lib.bpe_encode_arrow_chunks.argtypes = [
+        ctypes.c_void_p,
+        ctypes.c_int,
+        ctypes.POINTER(_ArrowStringChunk),
+        ctypes.c_int32,
+        ctypes.c_int32,
+        ctypes.c_int32,
+        ctypes.c_int32,
+        ctypes.c_int32,
+        ctypes.POINTER(ctypes.c_int64),
+        ctypes.POINTER(ctypes.c_int64),
+        ctypes.POINTER(ctypes.c_int64),
+        ctypes.POINTER(ctypes.c_int64),
+    ]
+    lib.bpe_encode_arrow_chunks.restype = ctypes.c_void_p
+    lib.bpe_result_views.argtypes = [ctypes.c_void_p]
+    lib.bpe_result_views.restype = ctypes.POINTER(_OutputChunkView)
+    lib.bpe_free_result.argtypes = [ctypes.c_void_p]
+    lib.bpe_free_result.restype = None
+    return lib
+
+
+def encode_arrow_text_dataset(
+    dataset: Dataset,
+    tokenizer,
+    *,
+    text_field: str,
+    max_length: int,
+    append_eos: bool,
+    truncate: bool,
+    num_threads: int,
+) -> Dataset | None:
+    """Native multi-threaded Arrow-to-Arrow BPE for compatible byte-level tokenizers; ``None`` to fall back."""
+    lib = _load_native_bpe_lib()
+    backend = getattr(tokenizer, "backend_tokenizer", None)
+    if lib is None or backend is None:
+        return None
+
+    col = dataset.data.table.column(text_field)
+    if not (pa.types.is_string(col.type) or pa.types.is_large_string(col.type)):
+        return None
+
+    eng = None
+    name_or_path = getattr(tokenizer, "name_or_path", "")
+    json_file = os.path.join(name_or_path, "tokenizer.json") if isinstance(name_or_path, str) and name_or_path else ""
+    if json_file and os.path.isfile(json_file) and len(tokenizer) == backend.get_vocab_size(with_added_tokens=True):
+        path_bytes = json_file.encode("utf-8")
+        eng = lib.bpe_load_json(path_bytes, len(path_bytes), 1)
+    if not eng:
+        spec_bytes = backend.to_str().encode("utf-8")
+        eng = lib.bpe_load_json(spec_bytes, len(spec_bytes), 0)
+    if not eng:
+        return None
+
+    try:
+        c_chunks = (_ArrowStringChunk * len(col.chunks))()
+        for i, arr in enumerate(col.chunks):
+            bufs = arr.buffers()
+            c_chunks[i] = _ArrowStringChunk(
+                data=bufs[2].address if bufs[2] is not None else 0,
+                offsets=bufs[1].address if bufs[1] is not None else 0,
+                validity=bufs[0].address if bufs[0] is not None else 0,
+                length=len(arr),
+                array_offset=arr.offset,
+                is_large=1 if pa.types.is_large_string(arr.type) else 0,
+            )
+
+        eos_id = tokenizer.eos_token_id
+        kept_rows = ctypes.c_int64(0)
+        total_tokens = ctypes.c_int64(0)
+        num_out = ctypes.c_int64(0)
+        max_chunk_tok = ctypes.c_int64(0)
+        res_h = lib.bpe_encode_arrow_chunks(
+            eng,
+            len(col.chunks),
+            c_chunks,
+            -1 if eos_id is None else int(eos_id),
+            1 if (append_eos and eos_id is not None) else 0,
+            1 if truncate else 0,
+            int(max_length),
+            max(1, int(num_threads)),
+            ctypes.byref(kept_rows),
+            ctypes.byref(total_tokens),
+            ctypes.byref(num_out),
+            ctypes.byref(max_chunk_tok),
+        )
+    finally:
+        lib.bpe_free(eng)
+
+    owner = _NativeResultOwner(lib, res_h)
+    n_out = num_out.value
+    if n_out == 0:
+        empty_tbl = pa.table(
+            {
+                "input_ids": pa.array([], type=pa.list_(pa.int32())),
+                "attention_mask": pa.array([], type=pa.list_(pa.int8())),
+            }
+        )
+        return Dataset(empty_tbl, info=DatasetInfo(features=_TEXT_ARROW_FEATURES))
+
+    views = lib.bpe_result_views(res_h)
+    shared_ones = pa.array(np.ones(max_chunk_tok.value, dtype=np.int8))
+    id_chunks = []
+    mask_chunks = []
+    for i in range(n_out):
+        view = views[i]
+        off_buf = pa.foreign_buffer(view.offsets, (view.num_rows + 1) * 4, base=owner)
+        id_buf = pa.foreign_buffer(view.ids, view.num_tokens * 4, base=owner)
+        off_arr = pa.Array.from_buffers(pa.int32(), view.num_rows + 1, [None, off_buf])
+        id_arr = pa.Array.from_buffers(pa.int32(), view.num_tokens, [None, id_buf])
+        id_chunks.append(pa.ListArray.from_arrays(off_arr, id_arr))
+        mask_chunks.append(pa.ListArray.from_arrays(off_arr, shared_ones.slice(0, view.num_tokens)))
+
+    out_tbl = pa.table(
+        {
+            "input_ids": pa.chunked_array(id_chunks, type=pa.list_(pa.int32())),
+            "attention_mask": pa.chunked_array(mask_chunks, type=pa.list_(pa.int8())),
+        }
+    )
+    return Dataset(out_tbl, info=DatasetInfo(features=_TEXT_ARROW_FEATURES))
 
 
 @functools.lru_cache(maxsize=1)
@@ -26,7 +214,7 @@ def _byte_decoder() -> dict[str, int]:
             values.append(value)
             chars.append(256 + extra)
             extra += 1
-    return {chr(char): value for value, char in zip(values, chars)}
+    return {chr(char): value for value, char in zip(values, chars, strict=True)}
 
 
 def _merge_ranks_match_ids(model: dict) -> bool:

@@ -228,7 +228,7 @@ def build_text_batch_processor(
         np.cumsum(lengths, out=offsets[1:])
         values = np.empty(int(offsets[-1]), dtype=np.int32)
         at = 0
-        for ids, length in zip(encoded, lengths):
+        for ids, length in zip(encoded, lengths, strict=True):
             kept = int(length) - 1 if add_eos else int(length)
             if kept < len(ids):
                 ids = ids[:kept]
