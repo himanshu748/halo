@@ -68,7 +68,7 @@ _LABEL_PROBE_ROWS = 64
 # batch holding no kept row still types them and the map's Arrow is the row map's.
 _TEXT_OUTPUT_FEATURES = Features({"input_ids": [Value("int32")], "attention_mask": [Value("int8")]})
 # The rows a batched raw-text map encodes at once.
-_TEXT_MAP_BATCH_ROWS = 1000
+_TEXT_MAP_BATCH_ROWS = 256
 
 
 def _completion_only_labels(
@@ -297,7 +297,11 @@ def tokenize_dataset(
         eos_token_ids = resolve_label_eos_token_ids(config, tokenizer)
 
     logger.info(f"Tokenizing {split_name} split ({len(dataset)} examples)...")
-    if config.mode == "text" and config.tokenizer_backend == "hf":
+    if (
+        config.mode == "text"
+        and config.tokenizer_backend == "hf"
+        and callable(getattr(getattr(tokenizer, "backend_tokenizer", None), "encode_batch_fast", None))
+    ):
         # The batched map leaves the rejected rows out itself, so nothing filters them afterwards.
         tokenized = _map_text_rows(dataset, tokenizer, config, split_name)
     else:

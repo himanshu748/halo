@@ -202,10 +202,12 @@ def build_text_batch_processor(
 
     def process_batch(batch: dict[str, list]) -> pa.Table:
         texts = [text for text in batch[text_field] if isinstance(text, str) and text]
-        encoded = backend.encode_batch_fast(texts, add_special_tokens=False) if texts else []
+        encoded = (
+            [encoding.ids for encoding in backend.encode_batch_fast(texts, add_special_tokens=False)] if texts else []
+        )
         # Reserve the last slot for EOS before appending, so an at/over-max_length doc keeps its EOS.
         lengths = np.fromiter(
-            (min(len(encoding.ids), cap) if truncate else len(encoding.ids) for encoding in encoded),
+            (min(len(ids), cap) if truncate else len(ids) for ids in encoded),
             dtype=np.int64,
             count=len(encoded),
         )
@@ -215,8 +217,7 @@ def build_text_batch_processor(
         np.cumsum(lengths, out=offsets[1:])
         values = np.empty(int(offsets[-1]), dtype=np.int32)
         at = 0
-        for encoding, length in zip(encoded, lengths):
-            ids = encoding.ids
+        for ids, length in zip(encoded, lengths, strict=True):
             kept = int(length) - 1 if add_eos else int(length)
             if kept < len(ids):
                 ids = ids[:kept]

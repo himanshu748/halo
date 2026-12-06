@@ -242,6 +242,16 @@ def test_tokenize_dataset_all_rejected_still_fails_loud():
         tokenize_dataset(dataset, _WordTokenizer(), config)
 
 
+def test_text_bake_without_batch_encoder_preserves_row_tokens():
+    dataset = Dataset.from_dict({"text": ["one two three four", None, "", "one"]})
+    config = PreprocessingConfig(model_name_or_path="fake/model", mode="text", max_length=3, num_proc=1)
+
+    result = tokenize_dataset(dataset, _WordTokenizer(), config)
+
+    assert list(result["input_ids"]) == [[2, 3, 7], [2, 7]]
+    assert list(result["attention_mask"]) == [[1, 1, 1], [1, 1]]
+
+
 def test_map_and_filter_survives_all_rejected_string_writer_batch():
     """A string prompt column: None rows infer a null column and crash the cast, and the filter must drop the blank
     rows."""
