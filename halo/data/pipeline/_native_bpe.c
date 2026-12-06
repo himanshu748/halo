@@ -604,7 +604,7 @@ static inline size_t sm_match_at(const SpecialMatcher *sm, const uint8_t *p, con
 /* -------------------------------------------------------------------------
  * Thread-local direct-mapped cache for multi-token BPE chunks
  * ------------------------------------------------------------------------- */
-#define CHUNK_CACHE_SIZE 4096
+#define CHUNK_CACHE_SIZE 16384
 #define CHUNK_CACHE_MASK (CHUNK_CACHE_SIZE - 1)
 
 typedef struct {
@@ -1298,7 +1298,8 @@ static void encode_doc(const NativeBPEEngine *e, const uint8_t *data, size_t len
  * ------------------------------------------------------------------------- */
 typedef struct {
     I32Vec tokens;
-    I32Vec row_lens;
+    I32Vec offsets;
+    int64_t kept_rows;
 } BlockResult;
 
 typedef struct {
@@ -1317,7 +1318,7 @@ typedef struct {
     atomic_int_fast64_t next_block;
 } EncodeCtx;
 
-#define BLOCK_ROWS 128
+#define BLOCK_ROWS 1024
 
 static void *encode_worker(void *arg) {
     EncodeCtx *ctx = (EncodeCtx *)arg;
@@ -1329,63 +1330,71 @@ static void *encode_worker(void *arg) {
         int64_t r1 = r0 + BLOCK_ROWS;
         if (r1 > ctx->arr_len) r1 = ctx->arr_len;
         BlockResult *br = &ctx->blocks[b];
-        iv_reserve(&br->row_lens, (size_t)(r1 - r0));
-        iv_reserve(&br->tokens, (size_t)(r1 - r0) * 256);
+        int64_t idx0 = ctx->arr_offset + r0;
+        int64_t idx1 = ctx->arr_offset + r1;
+        int64_t s0 = ctx->offset_is_64 ? ctx->off64[idx0] : (int64_t)ctx->off32[idx0];
+        int64_t s1 = ctx->offset_is_64 ? ctx->off64[idx1] : (int64_t)ctx->off32[idx1];
+        size_t est_toks = (size_t)((s1 > s0 ? (s1 - s0) / 3 : 0) + (r1 - r0) * 4 + 64);
+        iv_reserve(&br->offsets, (size_t)(r1 - r0 + 1));
+        iv_reserve(&br->tokens, est_toks);
+        iv_push(&br->offsets, 0);
+        int64_t kept = 0;
         for (int64_t r = r0; r < r1; ++r) {
             int64_t idx = ctx->arr_offset + r;
             if (ctx->valid_bits != NULL && (((ctx->valid_bits[idx >> 3] >> (idx & 7)) & 1) == 0)) continue;
             int64_t s = ctx->offset_is_64 ? ctx->off64[idx] : (int64_t)ctx->off32[idx];
             int64_t e = ctx->offset_is_64 ? ctx->off64[idx + 1] : (int64_t)ctx->off32[idx + 1];
             if (e <= s) continue;
-            size_t before = br->tokens.len;
             encode_doc(ctx->eng, ctx->raw_data + s, (size_t)(e - s), ctx->eos_id, ctx->cap, cache, &br->tokens);
-            iv_push(&br->row_lens, (int32_t)(br->tokens.len - before));
+            iv_push(&br->offsets, (int32_t)br->tokens.len);
+            ++kept;
         }
+        br->kept_rows = kept;
     }
     free(cache);
     return NULL;
 }
 
 typedef struct {
-    int64_t n_blocks;
-    const BlockResult *blocks;
-    const int64_t *block_row_off;
-    const int64_t *block_tok_off;
-    char *dst_off_ptr;
-    int32_t *dst_ids_ptr;
-    uint8_t *dst_mask_ptr;
-    bool out_off64;
-    atomic_int_fast64_t next_block;
-} CopyCtx;
+    PyObject_HEAD
+    void *ptr;
+    Py_ssize_t nbytes;
+} PyOwnedBuf;
 
-static void *copy_worker(void *arg) {
-    CopyCtx *ctx = (CopyCtx *)arg;
-    for (;;) {
-        int64_t b = atomic_fetch_add_explicit(&ctx->next_block, 1, memory_order_relaxed);
-        if (b >= ctx->n_blocks) break;
-        const BlockResult *br = &ctx->blocks[b];
-        int64_t r_off = ctx->block_row_off[b];
-        int64_t t_off = ctx->block_tok_off[b];
-        if (br->tokens.len > 0) {
-            memcpy(ctx->dst_ids_ptr + t_off, br->tokens.data, br->tokens.len * sizeof(int32_t));
-            memset(ctx->dst_mask_ptr + t_off, 1, br->tokens.len);
-        }
-        int64_t cur = t_off;
-        if (ctx->out_off64) {
-            int64_t *o = (int64_t *)ctx->dst_off_ptr + r_off;
-            for (size_t i = 0; i < br->row_lens.len; ++i) {
-                o[i] = cur;
-                cur += br->row_lens.data[i];
-            }
-        } else {
-            int32_t *o = (int32_t *)ctx->dst_off_ptr + r_off;
-            for (size_t i = 0; i < br->row_lens.len; ++i) {
-                o[i] = (int32_t)cur;
-                cur += br->row_lens.data[i];
-            }
-        }
+static void PyOwnedBuf_dealloc(PyOwnedBuf *self) {
+    free(self->ptr);
+    self->ptr = NULL;
+    Py_TYPE(self)->tp_free((PyObject *)self);
+}
+
+static int PyOwnedBuf_getbuffer(PyObject *obj, Py_buffer *view, int flags) {
+    PyOwnedBuf *self = (PyOwnedBuf *)obj;
+    return PyBuffer_FillInfo(view, obj, self->ptr ? self->ptr : (void *)"", self->nbytes, 1, flags);
+}
+
+static PyBufferProcs PyOwnedBuf_as_buffer = {
+    .bf_getbuffer = PyOwnedBuf_getbuffer,
+    .bf_releasebuffer = NULL,
+};
+
+static PyTypeObject PyOwnedBufType = {
+    PyVarObject_HEAD_INIT(NULL, 0)
+    .tp_name = "_native_bpe.OwnedBuf",
+    .tp_basicsize = sizeof(PyOwnedBuf),
+    .tp_dealloc = (destructor)PyOwnedBuf_dealloc,
+    .tp_as_buffer = &PyOwnedBuf_as_buffer,
+    .tp_flags = Py_TPFLAGS_DEFAULT,
+};
+
+static PyObject *make_owned_buf(void *ptr, Py_ssize_t nbytes) {
+    PyOwnedBuf *obj = PyObject_New(PyOwnedBuf, &PyOwnedBufType);
+    if (!obj) {
+        free(ptr);
+        return NULL;
     }
-    return NULL;
+    obj->ptr = ptr;
+    obj->nbytes = nbytes;
+    return (PyObject *)obj;
 }
 
 /* -------------------------------------------------------------------------
@@ -1491,8 +1500,6 @@ static PyObject *PyNativeBPE_encode_arrow(PyNativeBPE *self, PyObject *args) {
     if (num_threads < 1) num_threads = 1;
     int64_t n_blocks = (arr_len + BLOCK_ROWS - 1) / BLOCK_ROWS;
     BlockResult *blocks = (BlockResult *)calloc((size_t)(n_blocks > 0 ? n_blocks : 1), sizeof(BlockResult));
-    int64_t *block_row_off = (int64_t *)malloc((size_t)(n_blocks + 1) * sizeof(int64_t));
-    int64_t *block_tok_off = (int64_t *)malloc((size_t)(n_blocks + 1) * sizeof(int64_t));
 
     EncodeCtx ectx;
     ectx.eng = self->engine;
@@ -1509,8 +1516,6 @@ static PyObject *PyNativeBPE_encode_arrow(PyNativeBPE *self, PyObject *args) {
     ectx.blocks = blocks;
     atomic_init(&ectx.next_block, 0);
 
-    int64_t kept_rows = 0;
-    int64_t total_tokens = 0;
     int n_spawn = num_threads - 1;
     if (n_blocks - 1 < n_spawn) n_spawn = (int)(n_blocks > 0 ? n_blocks - 1 : 0);
 
@@ -1520,62 +1525,59 @@ static PyObject *PyNativeBPE_encode_arrow(PyNativeBPE *self, PyObject *args) {
     encode_worker(&ectx);
     for (int t = 0; t < n_spawn; ++t) pthread_join(threads[t], NULL);
     free(threads);
-
-    for (int64_t b = 0; b < n_blocks; ++b) {
-        block_row_off[b] = kept_rows;
-        block_tok_off[b] = total_tokens;
-        kept_rows += (int64_t)blocks[b].row_lens.len;
-        total_tokens += (int64_t)blocks[b].tokens.len;
-    }
-    block_row_off[n_blocks] = kept_rows;
-    block_tok_off[n_blocks] = total_tokens;
     Py_END_ALLOW_THREADS
 
     PyBuffer_Release(&data_buf);
     PyBuffer_Release(&offsets_buf);
     if (has_validity) PyBuffer_Release(&validity_buf);
 
-    bool out_off64 = total_tokens > (int64_t)INT32_MAX;
-    size_t off_elem_sz = out_off64 ? sizeof(int64_t) : sizeof(int32_t);
-    PyObject *py_offsets = PyByteArray_FromStringAndSize(NULL, (Py_ssize_t)((kept_rows + 1) * off_elem_sz));
-    PyObject *py_ids = py_offsets ? PyByteArray_FromStringAndSize(NULL, (Py_ssize_t)(total_tokens * sizeof(int32_t))) : NULL;
-    PyObject *py_mask = py_ids ? PyByteArray_FromStringAndSize(NULL, (Py_ssize_t)total_tokens) : NULL;
-    if (!py_offsets || !py_ids || !py_mask) {
-        Py_XDECREF(py_offsets);
-        Py_XDECREF(py_ids);
-        Py_XDECREF(py_mask);
-        for (int64_t b = 0; b < n_blocks; ++b) { iv_free(&blocks[b].tokens); iv_free(&blocks[b].row_lens); }
-        free(blocks); free(block_row_off); free(block_tok_off);
+    PyObject *result_list = PyList_New(0);
+    if (!result_list) {
+        for (int64_t b = 0; b < n_blocks; ++b) {
+            iv_free(&blocks[b].tokens);
+            iv_free(&blocks[b].offsets);
+        }
+        free(blocks);
         return NULL;
     }
 
-    CopyCtx cctx;
-    cctx.n_blocks = n_blocks;
-    cctx.blocks = blocks;
-    cctx.block_row_off = block_row_off;
-    cctx.block_tok_off = block_tok_off;
-    cctx.dst_off_ptr = PyByteArray_AS_STRING(py_offsets);
-    cctx.dst_ids_ptr = (int32_t *)PyByteArray_AS_STRING(py_ids);
-    cctx.dst_mask_ptr = (uint8_t *)PyByteArray_AS_STRING(py_mask);
-    cctx.out_off64 = out_off64;
-    atomic_init(&cctx.next_block, 0);
-
-    Py_BEGIN_ALLOW_THREADS
-    if (out_off64) ((int64_t *)cctx.dst_off_ptr)[kept_rows] = total_tokens;
-    else ((int32_t *)cctx.dst_off_ptr)[kept_rows] = (int32_t)total_tokens;
-
-    pthread_t *threads = n_spawn > 0 ? (pthread_t *)malloc((size_t)n_spawn * sizeof(pthread_t)) : NULL;
-    for (int t = 0; t < n_spawn; ++t) pthread_create(&threads[t], NULL, copy_worker, &cctx);
-    copy_worker(&cctx);
-    for (int t = 0; t < n_spawn; ++t) pthread_join(threads[t], NULL);
-    free(threads);
-
-    for (int64_t b = 0; b < n_blocks; ++b) { iv_free(&blocks[b].tokens); iv_free(&blocks[b].row_lens); }
-    free(blocks); free(block_row_off); free(block_tok_off);
-    Py_END_ALLOW_THREADS
-
-    return Py_BuildValue("(NNNiLL)", py_offsets, py_ids, py_mask, out_off64 ? 1 : 0,
-                         (long long)kept_rows, (long long)total_tokens);
+    for (int64_t b = 0; b < n_blocks; ++b) {
+        BlockResult *br = &blocks[b];
+        if (br->kept_rows == 0) {
+            iv_free(&br->tokens);
+            iv_free(&br->offsets);
+            continue;
+        }
+        PyObject *py_off = make_owned_buf(br->offsets.data, (Py_ssize_t)((br->kept_rows + 1) * sizeof(int32_t)));
+        br->offsets.data = NULL;
+        PyObject *py_ids = make_owned_buf(br->tokens.data, (Py_ssize_t)(br->tokens.len * sizeof(int32_t)));
+        br->tokens.data = NULL;
+        if (!py_off || !py_ids) {
+            Py_XDECREF(py_off);
+            Py_XDECREF(py_ids);
+            Py_DECREF(result_list);
+            for (int64_t j = b + 1; j < n_blocks; ++j) {
+                iv_free(&blocks[j].tokens);
+                iv_free(&blocks[j].offsets);
+            }
+            free(blocks);
+            return NULL;
+        }
+        PyObject *tup = Py_BuildValue("(NNLL)", py_off, py_ids, (long long)br->kept_rows, (long long)br->tokens.len);
+        if (!tup || PyList_Append(result_list, tup) < 0) {
+            Py_XDECREF(tup);
+            Py_DECREF(result_list);
+            for (int64_t j = b + 1; j < n_blocks; ++j) {
+                iv_free(&blocks[j].tokens);
+                iv_free(&blocks[j].offsets);
+            }
+            free(blocks);
+            return NULL;
+        }
+        Py_DECREF(tup);
+    }
+    free(blocks);
+    return result_list;
 }
 
 static PyMethodDef PyNativeBPE_methods[] = {
@@ -1605,6 +1607,7 @@ static PyModuleDef native_bpe_module = {
 };
 
 PyMODINIT_FUNC PyInit__native_bpe(void) {
+    if (PyType_Ready(&PyOwnedBufType) < 0) return NULL;
     if (PyType_Ready(&PyNativeBPEType) < 0) return NULL;
     PyObject *m = PyModule_Create(&native_bpe_module);
     if (!m) return NULL;

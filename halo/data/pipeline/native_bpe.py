@@ -265,8 +265,8 @@ class NativeBPE:
         out_eos = int(eos_id) if add_eos else -1
         cap = (max_length - 1 if add_eos else max_length) if truncate else -1
 
-        id_chunks: list[pa.Array] = []
-        mask_chunks: list[pa.Array] = []
+        raw_blocks: list[tuple[object, object, int, int]] = []
+        max_block_toks = 0
         for chunk in column.chunks:
             chunk_len = len(chunk)
             if chunk_len == 0:
@@ -275,7 +275,7 @@ class NativeBPE:
             for start in range(0, chunk_len, _MAX_CHUNK_ROWS):
                 part = chunk.slice(start, min(_MAX_CHUNK_ROWS, chunk_len - start))
                 buffers = part.buffers()
-                off_bytes, ids_bytes, mask_bytes, out_is_64, kept, ntok = self._engine.encode_arrow(
+                blocks = self._engine.encode_arrow(
                     buffers[2],
                     buffers[1],
                     is_large,
@@ -286,18 +286,29 @@ class NativeBPE:
                     cap,
                     self._num_threads,
                 )
-                if kept == 0:
-                    continue
-                if out_is_64:
-                    raise OverflowError(
-                        f"Tokenized chunk holds {ntok} tokens, exceeding 32-bit Arrow list offsets; "
-                        "split the dataset into smaller shards."
-                    )
-                off_arr = pa.Array.from_buffers(pa.int32(), kept + 1, [None, pa.py_buffer(off_bytes)])
-                ids_arr = pa.Array.from_buffers(pa.int32(), ntok, [None, pa.py_buffer(ids_bytes)])
-                mask_arr = pa.Array.from_buffers(pa.int8(), ntok, [None, pa.py_buffer(mask_bytes)])
+                for off_buf, ids_buf, kept, ntok in blocks:
+                    if ntok > 0x7FFFFFFF:
+                        raise OverflowError(
+                            f"Tokenized block holds {ntok} tokens, exceeding 32-bit Arrow list offsets; "
+                            "split the dataset into smaller shards."
+                        )
+                    raw_blocks.append((off_buf, ids_buf, kept, ntok))
+                    if ntok > max_block_toks:
+                        max_block_toks = ntok
+
+        id_chunks: list[pa.Array] = []
+        mask_chunks: list[pa.Array] = []
+        if raw_blocks:
+            ones_arr = pa.Array.from_buffers(
+                pa.int8(),
+                max_block_toks,
+                [None, pa.py_buffer(b"\x01" * max_block_toks)],
+            )
+            for off_buf, ids_buf, kept, ntok in raw_blocks:
+                off_arr = pa.Array.from_buffers(pa.int32(), kept + 1, [None, pa.py_buffer(off_buf)])
+                ids_arr = pa.Array.from_buffers(pa.int32(), ntok, [None, pa.py_buffer(ids_buf)])
                 id_chunks.append(pa.ListArray.from_arrays(off_arr, ids_arr))
-                mask_chunks.append(pa.ListArray.from_arrays(off_arr, mask_arr))
+                mask_chunks.append(pa.ListArray.from_arrays(off_arr, ones_arr.slice(0, ntok)))
 
         return pa.Table.from_arrays(
             [
