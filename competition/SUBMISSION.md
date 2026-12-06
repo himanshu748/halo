@@ -8,7 +8,7 @@
 - Reference row: `inkling2-small-data-processing-cpu16`
 - Best-use tracks: `modal`
 - Team lead: `@himanshu748`
-- Public fork branch: `work` (`final_review: false`, held for owner review)
+- Public fork branch: `work-opt-inkling` (`final_review: false`, held for owner review)
 
 ## What changed and why
 
