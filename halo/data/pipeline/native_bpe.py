@@ -5,6 +5,7 @@ import hashlib
 import json
 import shutil
 import subprocess
+import weakref
 from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -13,6 +14,48 @@ import numpy as np
 import pyarrow as pa
 
 _ABSENT = (1 << 32) - 1
+_ADAPTER = Path(__file__)
+_SOURCE = _ADAPTER.with_suffix(".cpp")
+_PENDING_BUILDS = weakref.WeakKeyDictionary()
+
+
+class NativeBpeBuild:
+    def __init__(self, compiler):
+        self.directory = TemporaryDirectory(prefix="halo-bpe-")
+        self.library = str(Path(self.directory.name) / "bpe.so")
+        try:
+            self.process = subprocess.Popen(
+                [compiler, "-std=c++20", "-O3", "-march=native", "-shared", "-fPIC", str(_SOURCE), "-o", self.library]
+            )
+        except BaseException:
+            self.directory.cleanup()
+            raise
+
+    def finish(self):
+        if status := self.process.wait():
+            raise subprocess.CalledProcessError(status, self.process.args)
+
+    def close(self):
+        if self.process.poll() is None:
+            self.process.wait()
+        self.directory.cleanup()
+
+
+def start_native_bpe_build():
+    compiler = shutil.which("g++")
+    return NativeBpeBuild(compiler) if compiler and _SOURCE.is_file() else None
+
+
+def stage_native_bpe_build(tokenizer, build):
+    _PENDING_BUILDS[tokenizer] = (build, weakref.finalize(tokenizer, build.close))
+
+
+def _take_native_bpe_build(tokenizer):
+    if pending := _PENDING_BUILDS.pop(tokenizer, None):
+        build, cleanup = pending
+        cleanup.detach()
+        return build
+    return None
 
 
 def _model_options(backend, state):
@@ -216,36 +259,31 @@ class NativeBpeLibrary:
 
 
 @contextmanager
-def native_bpe_library(backend, *, enabled=True):
-    compiler = shutil.which("g++")
-    if not enabled or not callable(getattr(backend, "to_str", None)) or compiler is None:
-        yield None
-        return
+def native_bpe_library(backend, *, enabled=True, tokenizer=None):
+    build = _take_native_bpe_build(tokenizer) if tokenizer is not None else None
     try:
-        serialized = backend.to_str()
-        state = json.loads(serialized)
-    except Exception:
-        yield None
-        return
-    options = _model_options(backend, state)
-    adapter = Path(__file__)
-    source = adapter.with_suffix(".cpp")
-    if options is None or not source.is_file():
-        yield None
-        return
-    with TemporaryDirectory(prefix="halo-bpe-") as directory:
-        library = str(Path(directory) / "bpe.so")
-        command = [compiler, "-std=c++20", "-O3", "-march=native", "-shared", "-fPIC", str(source), "-o", library]
-        with subprocess.Popen(command) as compile_process:
-            data = _model_data(state["model"], state["added_tokens"], *options)
-            if data is not None:
-                digest = hashlib.sha256(serialized.encode())
-                digest.update(adapter.read_bytes())
-                digest.update(source.read_bytes())
-            status = compile_process.wait()
+        if not enabled or not callable(getattr(backend, "to_str", None)):
+            yield None
+            return
+        try:
+            serialized = backend.to_str()
+            state = json.loads(serialized)
+        except Exception:
+            yield None
+            return
+        options = _model_options(backend, state)
+        if options is None or (build is None and (build := start_native_bpe_build()) is None):
+            yield None
+            return
+        data = _model_data(state["model"], state["added_tokens"], *options)
         if data is None:
             yield None
             return
-        if status:
-            raise subprocess.CalledProcessError(status, command)
-        yield NativeBpeLibrary(library, data, digest.hexdigest())
+        digest = hashlib.sha256(serialized.encode())
+        digest.update(_ADAPTER.read_bytes())
+        digest.update(_SOURCE.read_bytes())
+        build.finish()
+        yield NativeBpeLibrary(build.library, data, digest.hexdigest())
+    finally:
+        if build is not None:
+            build.close()

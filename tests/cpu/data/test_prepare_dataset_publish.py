@@ -9,6 +9,8 @@ import re
 import sys
 import types
 
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 from datasets import Dataset, DatasetDict
 from filelock import FileLock
@@ -20,6 +22,15 @@ from halo.data.pipeline import coordinated_map
 from halo.data.preprocessed import prepare_dataset_tool
 from halo.model_loading import tokenizer_setup
 from scripts.before_training import prepare_dataset
+
+
+def test_load_local_plain_parquet_preserves_columns_and_order(tmp_path):
+    path = tmp_path / "rows.parquet"
+    table = pa.table({"text": ["second", None, "first"], "id": ["2", "3", "1"]})
+    pq.write_table(table, path, row_group_size=1)
+    args = prepare_dataset_tool.PrepareDatasetArguments(input=str(path), output="unused")
+    loaded = prepare_dataset_tool.load_input_dataset(args)["train"]
+    assert loaded[:] == table.to_pydict()
 
 
 def _fill(directory) -> str:
