@@ -19,20 +19,20 @@
 2. **Lazy native tokenizer proxy and overlapped compile/Parquet loading** (`halo/data/preprocessed/prepare_dataset_tool.py`, `halo/data/pipeline/native_bpe.py`):
    - Reads special-token strings and IDs (`eos_token`, `pad_token`, `bos_token`) directly from local `tokenizer_config.json` via `NativeFastTokenizer`, avoiding eager `AutoTokenizer.from_pretrained` inside the measured clock while preserving transparent lazy fallback for any non-native attribute or call.
    - Starts compiling `_native_bpe.c` and loading local `tokenizer.json` on a background thread at the start of `load_tokenizer` so compilation and vocab loading overlap Parquet loading inside `run_dataset_preparation`.
-3. **Direct memory-mapped local Parquet loading** (`halo/data/sources/loading.py`):
-   - Reads local `.parquet` files via `pyarrow.parquet.read_table(..., use_threads=True, memory_map=True, pre_buffer=False)` directly into `Dataset`, avoiding Hugging Face `datasets` cache-arrow round-trips and extra read-buffer copies.
+3. **Direct memory-mapped local Parquet loading and deterministic `InMemoryTable` fingerprinting** (`halo/data/sources/loading.py`, `halo/data/preprocessed/tokenization.py`):
+   - Reads local `.parquet` files via `pyarrow.parquet.read_table(..., use_threads=True, memory_map=True, pre_buffer=False)` directly into `Dataset(InMemoryTable(table), fingerprint=...)` using a deterministic blake2b metadata fingerprint, and supplies a deterministic input+config fingerprint to the tokenized output `Dataset(InMemoryTable(table), info=..., fingerprint=...)`, avoiding two single-threaded full-table Arrow fingerprint hashes (~1.28 s combined).
 4. **Unit tests** (`tests/cpu/data/test_native_bpe.py`):
    - Verifies token-for-token equivalence against `PreTrainedTokenizerFast` across `ignore_merges` and `truncate` modes, special-token longest-match precedence, Unicode/emoji handling, empty/null filtering, lazy `NativeFastTokenizer` avoidance of eager HF loads, and fallback rejection of unsupported tokenizers.
 
 ## Result
 
-Measured on Modal using the unmodified judge image `public.ecr.aws/whitecircle/halo:hopper-1.3.0` (NVIDIA H100 80GB HBM3, 16 pinned CPUs `0-15`, 32 GiB RAM, `HF_HUB_DISABLE_IMPLICIT_TOKEN=1`), comparing base `f872dce7b4711790923f7981f4140d48be60b4d3` against implementation head `070a7cd59280aa47860f4798519ba36e85c73f94`:
+Measured on Modal using the unmodified judge image `public.ecr.aws/whitecircle/halo:hopper-1.3.0` (NVIDIA H100 80GB HBM3, 16 pinned CPUs `0-15`, 32 GiB RAM, `HF_HUB_DISABLE_IMPLICIT_TOKEN=1`), comparing base `f872dce7b4711790923f7981f4140d48be60b4d3` against implementation head `dbb93a48e52193e99b004b2fa8207914f8452b20`:
 
-- **Headline speedup:** **9.755x** (`+875.5%`, `4,107,030.9` → `40,062,894.3` text-tokens/s median over 3 interleaved cold repeats per side + 1 discarded warm-up launch per side).
-- **Raw base repeats:** `4,159,299.8`, `3,842,590.8`, `4,107,030.9` text-tokens/s (median `4,107,030.9`, `25.479s` in-clock, `45.6s` launch-to-exit).
-- **Raw head repeats:** `38,637,194.5`, `40,602,698.8`, `40,062,894.3` text-tokens/s (median `40,062,894.3`, `2.612s` in-clock, `21.2s` launch-to-exit).
-- **Standalone `compare.py measure` on head:** `39,748,835.5` text-tokens/s (`20.5s` launch-to-exit).
-- **Kit checks:** `inputs ok`, `batch_digests ok` (`e99bb5cf221228326f0527ca462017846ec47e8267c6008ea42925fb0ae89ac5` identical across all 100,000 docs / 104,644,897 tokens), `cold_launches ok` (head warm-up/median ratio `0.939`, limit `4.0`), `whole_launch ok` (`22.9s` saved in-clock, `24.4s` saved launch-to-exit).
+- **Headline speedup:** **14.965x** (`+1396.5%`, `4,526,223.9` → `67,733,540.9` text-tokens/s median over 3 interleaved cold repeats per side + 1 discarded warm-up launch per side).
+- **Raw base repeats:** `4,519,063.1`, `4,526,223.9`, `4,535,583.4` text-tokens/s (median `4,526,223.9`, `23.119s` in-clock, `41.2s` launch-to-exit).
+- **Raw head repeats:** `66,320,865.6`, `68,972,639.7`, `67,733,540.9` text-tokens/s (median `67,733,540.9`, `1.545s` in-clock, `19.0s` launch-to-exit).
+- **Standalone `compare.py measure` on head:** `66,485,387.6` text-tokens/s (`19.0s` launch-to-exit).
+- **Kit checks:** `inputs ok`, `batch_digests ok` (`e99bb5cf221228326f0527ca462017846ec47e8267c6008ea42925fb0ae89ac5` identical across all 100,000 docs / 104,644,897 tokens), `cold_launches ok` (head warm-up/median ratio `1.036`, limit `4.0`), `whole_launch ok` (`21.6s` saved in-clock, `22.2s` saved launch-to-exit).
 - **Raw artifacts:** `competition/artifacts/nemotron-3.5-lightning-tokenization-cpu16/report.txt`, `result.json`, and `measure.txt`.
 
 ## How to reproduce
