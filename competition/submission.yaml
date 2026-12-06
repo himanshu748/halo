@@ -1,9 +1,10 @@
 schema: 1
 track: opt-gemma
 partner_tracks: [modal]
-title: Batched raw-text tokenization with fork-inherited tokenizers
-description: Raw-text map workers inherit the tokenizer under fork instead of serializing it.
-  The batched path reuses token IDs during Arrow assembly and preserves the emitted rows.
+title: Source-built BPE tokenization with merge-safe chunk caching
+description: Compatible raw-text BPE tokenizers encode from Arrow string buffers into Arrow token buffers.
+  Fork workers inherit the encoder and cache short normalized chunks only at merge-safe boundaries.
+  Unsupported configurations use the Hugging Face tokenizer.
 base_commit: "f872dce7b4711790923f7981f4140d48be60b4d3"
 run:
   command: HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure gemma4-26b-a4b-tokenization-cpu16
@@ -11,26 +12,26 @@ run:
   config: scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml
   gpus: 1
   hardware: H100
-  minutes: null
+  minutes: 3.55
 result:
   metric: text-tokens per second over the whole pinned text sample, on 16 pinned CPUs
   unit: text-tokens/s
-  baseline: 3308859.2
-  value: 7782350.8
+  baseline: 3464629.1
+  value: 11572051.1
   repeats: 3
   seed: null
   conditions: 'reference row gemma4-26b-a4b-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map
     workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved
-    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 2.3520 (+135.20%): the geometric mean of the speedups
+    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 3.3401 (+234.01%): the geometric mean of the speedups
     of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
     repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 56.1/37.0, 39.3. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 18.0/19.1. The head''s warm-up launch in the clock over its measured median: whole sample 1.07. CPU
-    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.59/0.62 by process tree, -/- by cgroup.'
+    head''s warm-up launch: whole sample 48.5/27.0, 28.5. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 20.9/21.5. The head''s warm-up launch in the clock over its measured median: whole sample 0.99. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.59/0.22 by process tree, -/- by cgroup.'
   points:
   - label: whole sample
-    baseline: 3308859.2
-    value: 7782350.8
+    baseline: 3464629.1
+    value: 11572051.1
 optimization:
   category: tokenization
   dataset: HuggingFaceFW/fineweb-edu
@@ -58,14 +59,15 @@ writeup: ''
 artifacts:
 - competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/report.txt
 - competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/result.json
-- competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/round2-evidence.tar.gz
+- competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/round3-evidence.tar.gz
 agents:
 - name: Qoder
   model: not disclosed
 - name: Devin by Cognition AI
   model: not disclosed
-notes: Provisional private draft measured at 9bfbc72160d865165b960d95f780c53f1215788e on Modal. The row used the host CPUs,
-  not its H100. run.minutes is pending a fresh-checkout reproduce check. Attribution and model disclosures require confirmation.
+notes: Provisional result measured at 1e88396000f5ee34e6fd9c387fb060d919b682e8 on Modal. The row used the host CPUs,
+  not its H100. The standalone command took 232 seconds on base and 213 seconds on the candidate from empty caches.
+  Attribution and model disclosures require confirmation.
 limitations: 'Applies only to raw-text datasets with tokenizer_backend: hf. Chat, VLM and gigatoken paths are unchanged. The
   fork-inheritance speedup requires fork workers. Only the listed CPU reference row was measured; GPU training throughput
   and other datasets were not tested.'

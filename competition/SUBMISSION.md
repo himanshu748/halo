@@ -8,7 +8,7 @@
 - Reference row (optimization tracks): gemma4-26b-a4b-tokenization-cpu16
 - Best-use tracks: none
 - Team lead: @himanshu748
-- Intended public branch: `work-opt-gemma`. This candidate is private.
+- Public submission branch: `work-opt-gemma`.
 
 ## What changed and why
 
@@ -16,7 +16,7 @@ Raw-text datasets using the Hugging Face backend encode in batches. Compatible B
 
 ## Result
 
-Provisional: **3,308,859.2 → 7,782,350.8 text-tokens/s (2.3520×)** against the competition base. Median whole launch was **56.1 → 37.0 s** on 16 pinned CPUs in the pinned Halo image on Modal. Three cold repeats per side passed the kit's inputs, batch digests, cold launches and whole-launch checks. See the [kit report](artifacts/gemma4-26b-a4b-tokenization-cpu16/report.txt).
+Provisional: **3,464,629.1 → 11,572,051.1 text-tokens/s (3.3401×)** against the competition base. Median whole launch was **48.5 → 27.0 s** on 16 pinned CPUs in the pinned Halo image on Modal. Three cold repeats per side passed the kit's inputs, batch digests, cold launches and whole-launch checks. See the [kit report](artifacts/gemma4-26b-a4b-tokenization-cpu16/report.txt).
 
 ## How to reproduce
 
@@ -24,7 +24,7 @@ Provisional: **3,308,859.2 → 7,782,350.8 text-tokens/s (2.3520×)** against th
 HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure gemma4-26b-a4b-tokenization-cpu16 --root "/tmp/halo-reference-$(git rev-parse HEAD)"
 ```
 
-The host had an H100; the tokenization row did not use it. The standalone command still needs a fresh-checkout reproduction.
+The host had an H100; the tokenization row did not use it. The standalone command was verified on both revisions with separate empty cache and output roots.
 
 ## Platforms used
 
