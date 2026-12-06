@@ -5,7 +5,8 @@ title: Arrow-direct threaded native BPE tokenization
 description: Compatible raw-text BPE tokenizers encode from Arrow string buffers into Arrow token buffers.
   Single-rank bakes without Arrow index indirection encode on native threads using shared model tables,
   with no forked encode workers, scratch shards or concatenation. Arrow reuses the native token buffers.
-  Native model tables are prepared during input loading; the encoder caches short normalized chunks only at merge-safe boundaries.
+  For compatible local Gemma tokenizers, a lazy proxy reads special tokens from the local tokenizer files and a
+  separately compiled C11 parser prepares native BPE tables during Parquet loading.
   Unsupported configurations use the Hugging Face tokenizer.
 base_commit: "f872dce7b4711790923f7981f4140d48be60b4d3"
 run:
@@ -14,25 +15,25 @@ run:
   config: scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml
   gpus: 1
   hardware: H100
-  minutes: 0.9333333333333333
+  minutes: 1.7
 result:
   metric: text-tokens per second over the whole pinned text sample, on 16 pinned CPUs
   unit: text-tokens/s
   repeats: 3
-  baseline: 3682178.9
-  value: 22744070.6
+  baseline: 3738595.7
+  value: 41385102.4
   conditions: 'reference row gemma4-26b-a4b-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map
     workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved
-    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 6.1768 (+517.68%): the geometric mean of the speedups
+    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 11.0697 (+1006.97%): the geometric mean of the speedups
     of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
     repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 47.1/23.6, 24.4. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 23.6/23.5. The head''s warm-up launch in the clock over its measured median: whole sample 1.04. CPU
-    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.59/0.37 by process tree, -/- by cgroup.'
+    head''s warm-up launch: whole sample 47.5/22.4, 23.1. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 25.2/25.1. The head''s warm-up launch in the clock over its measured median: whole sample 1.01. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.61/0.59 by process tree, -/- by cgroup.'
   points:
   - label: whole sample
-    baseline: 3682178.9
-    value: 22744070.6
+    baseline: 3738595.7
+    value: 41385102.4
   seed: null
 optimization:
   category: tokenization
@@ -58,6 +59,7 @@ final_review: false
 trajectories: []
 builds_on:
 - https://github.com/himanshu748/halo/commit/8de5d15477cc5749dfd4d92f8d465f942350871b
+- https://github.com/himanshu748/halo/commit/ef35b2028134ec28bebbd2c6ab75d07c08ee681c
 writeup: ''
 artifacts:
 - competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/report.txt
@@ -71,13 +73,15 @@ artifacts:
 - competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/round7-reproduction.tar.gz
 - competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/round9-evidence.tar.gz
 - competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/round9-reproduction.tar.gz
+- competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/round10-evidence.tar.gz
+- competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/round10-reproduction.tar.gz
 agents:
 - name: Qoder
   model: not disclosed
 - name: Devin by Cognition AI
   model: not disclosed
-notes: Provisional result measured at 2cd73d63cdc7806c5912067a2ce882b2964b1814 on Modal. The row used the host CPUs,
-  not its H100. From empty caches, the standalone command took 76 seconds on the base and 56 seconds on the measured
+notes: Provisional result measured at f4c6d1ca9067821fc3c04ce2aec351a4a12be1da on Modal. The row used the host CPUs,
+  not its H100. From empty caches, the standalone command took 126 seconds on the base and 102 seconds on the measured
   revision. Agent names are recorded; underlying model IDs are not disclosed.
 limitations: 'Applies only to raw-text datasets with tokenizer_backend: hf. Chat, VLM and gigatoken paths are unchanged. The
   threaded fast path requires a single rank and no Arrow index indirection. Only the listed CPU reference row was measured; GPU training throughput
