@@ -74,6 +74,7 @@ _LABEL_PROBE_ROWS = 64
 _TEXT_OUTPUT_FEATURES = Features({"input_ids": [Value("int32")], "attention_mask": [Value("int8")]})
 # The rows a batched raw-text map encodes at once.
 _TEXT_MAP_BATCH_ROWS = 1000
+_GIGATOKEN_MAP_BATCH_ROWS = 4000
 
 
 def _completion_only_labels(
@@ -188,7 +189,7 @@ def _map_text_rows(
         # Every source column goes, as at runtime: a source `labels` column would otherwise be baked as targets.
         remove_columns=list(dataset.column_names),
         batched=True,
-        batch_size=_TEXT_MAP_BATCH_ROWS,
+        batch_size=_GIGATOKEN_MAP_BATCH_ROWS if type(tokenizer) is GigatokenTokenizerProxy else _TEXT_MAP_BATCH_ROWS,
         features=_TEXT_OUTPUT_FEATURES,
     )
     _report_dropped_rows(
