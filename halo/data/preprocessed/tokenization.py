@@ -1,6 +1,7 @@
 """Offline tokenization of a corpus: text and VLM rows to input_ids, attention_mask and baked labels."""
 
 import functools
+import hashlib
 import logging
 from collections.abc import Callable
 from typing import Any
@@ -188,7 +189,18 @@ def _map_text_rows(
             append_eos=config.append_eos,
             truncate=not config.pack_sequences,
         )
-        tokenized = Dataset(InMemoryTable(table), info=DatasetInfo(features=_TEXT_OUTPUT_FEATURES))
+        fingerprint = hashlib.blake2b(
+            (
+                f"{dataset._fingerprint}:{tokenizer.name_or_path}:{config.text_field}:"
+                f"{tokenizer.eos_token_id}:{config.max_length}:{config.append_eos}:{config.pack_sequences}"
+            ).encode(),
+            digest_size=8,
+        ).hexdigest()
+        tokenized = Dataset(
+            InMemoryTable(table),
+            info=DatasetInfo(features=_TEXT_OUTPUT_FEATURES),
+            fingerprint=fingerprint,
+        )
     else:
         tokenized = coordinated_map(
             dataset,

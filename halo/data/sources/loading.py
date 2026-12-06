@@ -7,6 +7,7 @@ from collections.abc import Mapping
 
 import pyarrow.parquet as pq
 from datasets import Dataset, DatasetDict, concatenate_datasets, load_dataset, load_from_disk
+from datasets.table import InMemoryTable
 
 from halo.data.pipeline.coordinated_map import datasets_cache_dir, run_load_rank_first
 from halo.data.pipeline.map_cache_key import stamp_cache_key
@@ -92,9 +93,13 @@ def load_dataset_from_source(path: str) -> Dataset | DatasetDict:
             logger.info(f"Loading dataset from local {'file' if builder else 'path'}: {key}")
         try:
             if builder == "parquet" and os.path.isfile(key):
-                return DatasetDict(
-                    {"train": Dataset(pq.read_table(key, use_threads=True, memory_map=True, pre_buffer=False))}
-                )
+                st = os.stat(key)
+                fingerprint = hashlib.blake2b(
+                    f"{os.path.abspath(key)}:{st.st_size}:{st.st_mtime_ns}".encode(),
+                    digest_size=8,
+                ).hexdigest()
+                table = pq.read_table(key, use_threads=True, memory_map=True, pre_buffer=False)
+                return DatasetDict({"train": Dataset(InMemoryTable(table), fingerprint=fingerprint)})
             if builder is not None:
                 return load_dataset(builder, data_files=key, keep_in_memory=False)
             return load_from_disk(key, keep_in_memory=False)
