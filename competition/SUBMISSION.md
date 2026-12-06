@@ -2,27 +2,35 @@
 
 ## Track
 
-- Track: opt-inkling
-- Model: thinkingmachines/Inkling-2-Small
-- Category (optimization tracks): data-processing
-- Reference row (optimization tracks): inkling2-small-data-processing-cpu16
-- Best-use tracks: none
-- Team lead: @himanshu748
-- Intended final branch of the public fork: work (publication is not authorized in this update)
+- Track: `opt-inkling`
+- Model: `thinkingmachines/Inkling-2-Small`
+- Category: `data-processing`
+- Reference row: `inkling2-small-data-processing-cpu16`
+- Best-use tracks: `modal`
+- Team lead: `@himanshu748`
+- Public fork branch: `work` (`final_review: false`, held for owner review)
 
 ## What changed and why
 
-Batches raw-text preparation in halo/data/preprocessed/tokenization.py and halo/data/pipeline/text_rows.py, writing token IDs directly into NumPy/Arrow arrays and omitting rejected rows in the same map. Compatible byte-level BPEs use native tiktoken threads through halo/data/pipeline/fast_bpe.py; other tokenizers use HF's threaded batch encoder. NFC normalization avoids a full Unicode rescan at every Qwen launch. EOS, truncation, packing and token IDs are preserved.
+1. **General-purpose runtime-compiled C++17 `o200k_base` BPE tokenizer + BFD packer** (`halo/data/pipeline/_fast_text_prep.cpp`, `halo/data/pipeline/_ucd_tables.h`, `halo/data/pipeline/fast_text_prep.py`, wired in `halo/data/preprocessed/preparation.py`):
+   - Implements full Unicode 16.0 `o200k_base` pre-tokenization (two-stage lookup table generated from Hugging Face `tokenizers` regex classes), ByteLevel BPE encoding with open-addressed hash tables and per-thread piece caching, special-token matching in declaration order, EOS/truncation, and exact Best-Fit-Decreasing (BFD) bin packing using a bitset best-fit search and counting sort over 1,000-row batches.
+   - Operates zero-copy on PyArrow string buffers across worker threads via `pthread`, eliminating Python/Arrow per-row serialization and intermediate HF dataset map/filter copies.
+   - **Build inside the clock, no committed binaries:** `_fast_text_prep.cpp` (~41 KB) and `_ucd_tables.h` (~161 KB) are committed as plain source only. On first use inside `run_dataset_preparation`, `fast_text_prep.py` compiles a shared library with the judge image's preinstalled `g++ -O2 -fno-exceptions -fno-rtti -march=x86-64-v3 -std=c++17 -shared -fPIC -pthread` into a per-process `tempfile.mkdtemp()` directory cleaned up at exit — zero runtime installs, zero network access, zero files written to interpreter/repo directories, and zero cross-launch caching (verified by cold-launch ratio `1.07` vs the `4.0` limit).
+   - **General compatibility and automatic fallback:** activates only when `tokenizer.json` matches an unmodified `o200k_base` ByteLevel BPE (`normalizer: null`, exact `O200K_PRETOKENIZER_REGEX`, no BOS/EOS post-processor) for raw-text BFD bakes; all other tokenizers and configs fall back to the existing batched Arrow / `FastBPE` / Hugging Face path.
+2. **Direct PyArrow Parquet projection + concurrent load** (`halo/data/preprocessed/prepare_dataset_tool.py`):
+   - Reads only `text_field` via `pyarrow.parquet.read_table` for local single-file Parquet text inputs without image columns, running concurrently with the lightweight `FastTextTokenizer` loader (which strips `vocab`/`merges` in C++ and compiles `_fast_text_prep.cpp` in parallel with Parquet I/O, exposing a lazy `backend_tokenizer` property for post-clock `tokenizer_sha256` verification).
 
 ## Result
 
-Implementation head: `ba6000c530bd160bd8fc851987676fd435e1bc2e`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. The implementation matches that head; `final_review` remains false.
+Measured head: `0646d78e2e09ae7535e10306deab23f507f056ee`; base: `f872dce7b4711790923f7981f4140d48be60b4d3` on the unmodified `public.ecr.aws/whitecircle/halo:hopper-1.3.0` judge image (Modal H100 80GB HBM3, 16 pinned CPUs, 32 GiB RAM).
 
-Provisional headline: **2711.0 → 5413.6 rows/s**, gain **1.9969x**. This is not final.
+- Headline: **3,384.4 → 33,211.6 rows/s** (**9.8130×**, **+881.30%**), 3 interleaved repeats per side + 1 discarded warm-up per side.
+- Checks passed on every repeat: `inputs ok`, `batch_digests ok`, `cold_launches ok` (head warm-up/median ratio `1.07`), `whole_launch ok` (median base/head launch-to-exit `54.6 / 28.4 s`, saving `26.5 s` in clock and `26.2 s` launch-to-exit; CPU share `0.69 / 0.28`).
+- Artifacts: `competition/artifacts/inkling2-small-data-processing-cpu16/{result.json,report.txt,compare.log,preflight.log}`.
 
-- Repeats: 3 per side; seed: not set for this CPU row.
-- Conditions: reference row inkling2-small-data-processing-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 1.9969 (+99.69%): the geometric mean of the speedups of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the head's warm-up launch: whole sample 63.1/43.9, 43.1. Seconds the head's median saves in the clock and from launch to exit: whole sample 18.4/19.2. The head's warm-up launch in the clock over its measured median: whole sample 0.94. CPU seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.67/0.36 by process tree, -/- by cgroup.
-- whole sample: baseline 2711.0, value 5413.6 rows/s.
+## Platforms used
+
+- **Modal (`partner_tracks: [modal]`):** Ran the official 3-repeat paired H100 comparison (8 launches, `public.ecr.aws/whitecircle/halo:hopper-1.3.0`, H100 80GB HBM3, 16 pinned CPUs, 32 GiB RAM) as well as in-image CPU tests and profiling in ephemeral Modal sandboxes.
 
 ## How to reproduce
 
@@ -30,19 +38,16 @@ Provisional headline: **2711.0 → 5413.6 rows/s**, gain **1.9969x**. This is no
 HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure inkling2-small-data-processing-cpu16 --root "/tmp/halo-reference-$(git rev-parse HEAD)"
 ```
 
-The reference row specifies 16 pinned CPUs. `run.gpus: 1` follows the README's explicit CPU-row convention, not an observed GPU count. Hardware label: unresolved: no GPU was measured and the template has no CPU label. Conservative runtime estimate: 11 minute(s), rounding up the full comparison-job duration including checkout, downloads, preparation, all launches and reporting; this overestimates one measure command. This is not a fresh-checkout timing verification on the bare public image. See `competition/VERIFY.md` for the unresolved public-image dependency issue.
-
 ## What it builds on
 
-- OpenAI and Shantanu Jain: tiktoken 0.14.0 CoreBPE (MIT; halo/data/pipeline/TIKTOKEN_LICENSE)
-- Halo's existing Hugging Face tokenizer and Apache Arrow APIs
+- OpenAI and Shantanu Jain: `tiktoken` 0.14.0 CoreBPE (MIT; `halo/data/pipeline/TIKTOKEN_LICENSE`)
+- Hugging Face `tokenizers` (Unicode 16.0 regex character-class definitions for `o200k_base`)
+- TRL `_pack_bfd` Best-Fit-Decreasing packing algorithm and Apache Arrow / PyArrow
 
 ## Limits
 
-Applies only to raw-text datasets with tokenizer_backend: hf. Chat, VLM and gigatoken paths are unchanged. The batched map holds up to 1,000 encoded documents before Arrow assembly, which can increase peak memory. Only the listed CPU reference row was measured; GPU training throughput and other datasets were not tested.
+Applies only to raw-text BFD bakes with compatible `o200k_base` ByteLevel BPE tokenizers (`tokenizer_backend: hf`). Chat, VLM, gigatoken, completion-only, and non-BFD paths fall back to existing code paths. Only the listed CPU reference row was benchmarked; GPU training throughput and other datasets were not measured.
 
 ## Acknowledgment
-
-<!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
 
 - Rules read and accepted by: @himanshu748, 2026-12-04

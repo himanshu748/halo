@@ -1,0 +1,32 @@
+[compare] scratch root /tmp/halo-scratch/reference (from --root)
+[compare] inkling2-small-data-processing-cpu16: 6 measured launches and 2 discarded warm-up launches, each a cold data-processing run over the whole sample on 16 pinned CPUs. A launch an earlier run of the same base, head and kit finished is read back.
+/usr/local/lib/python3.12/dist-packages/fla/utils/hardware.py:62: UserWarning: Triton is not supported on current platform, roll back to CPU.
+  _cpu_device_warning()
+{
+ "repo": "HuggingFaceFW/fineweb-edu",
+ "revision": "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9",
+ "file": "sample/10BT/000_00000.parquet",
+ "rows": 100000,
+ "columns": [
+  "id",
+  "text"
+ ],
+ "file_sha256": "6c28be092469c33d983d50786511908b4a77261e8dda3c677e8c2d04f1889bcf",
+ "text_sha256": "387c4828c71b4461d730216b73216f3bd748445a3dada02bd49e5a1d554933c5"
+}
+Fetching 10 files:   0%|          | 0/10 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 10 files:  10%|█         | 1/10 [00:00<00:01,  8.09it/s]Fetching 10 files:  80%|████████  | 8/10 [00:00<00:00, 35.72it/s]Fetching 10 files: 100%|██████████| 10/10 [00:00<00:00, 11.85it/s]
+[compare] inkling2-small-data-processing-cpu16 whole sample head in /tmp/halo-job/results/sample/warm-up-head
+[compare] inkling2-small-data-processing-cpu16 whole sample base in /tmp/halo-job/results/sample/warm-up-base
+[compare] inkling2-small-data-processing-cpu16 whole sample base in /tmp/halo-job/results/sample/base-1
+[compare] inkling2-small-data-processing-cpu16 whole sample head in /tmp/halo-job/results/sample/head-1
+[compare] inkling2-small-data-processing-cpu16 whole sample head in /tmp/halo-job/results/sample/head-2
+[compare] inkling2-small-data-processing-cpu16 whole sample base in /tmp/halo-job/results/sample/base-2
+[compare] inkling2-small-data-processing-cpu16 whole sample base in /tmp/halo-job/results/sample/base-3
+[compare] inkling2-small-data-processing-cpu16 whole sample head in /tmp/halo-job/results/sample/head-3
+inkling2-small-data-processing-cpu16: base f872dce7b471, head 0646d78e2e09
+CPU only: 16 map workers on CPUs 0-15
+point                          base rows/s         head rows/s  speedup  checks
+whole sample                       3,384.4            33,211.6    9.813  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
+gain (geometric mean over 1 of 1 points): 9.813 (+881.3%, 1 points outside noise)
+[compare] wrote /tmp/halo-job/results/result.json
