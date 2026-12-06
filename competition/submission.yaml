@@ -28,7 +28,7 @@ track: "ft-gpt-oss"
 # Best-use tracks this project also enters, one per partner platform you used:
 #   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
 # They aren't separate projects. Each is judged on its own.
-partner_tracks: []
+partner_tracks: [openrouter]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
 title: "Structured support-ticket routing with GPT-OSS"
@@ -106,11 +106,11 @@ finetune:
                         # make it public for your final submission.
   recipe: "competition/ft_gpt_oss/sft.yaml"
   command: ""           # the training command you ran. Its seed goes in result.seed.
-  dataset: ""           # where your FULL training dataset is, on HuggingFace
+  dataset: "https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-gpt-oss-ticket-routing"
   dataset_code: "competition/ft_gpt_oss/data.py"
-  generated_with: []    # models that generated the data, each as "<service>: <model>"
+  generated_with: ["openrouter: openai/gpt-5.4-nano"]
   eval_command: "bash competition/ft_gpt_oss/eval.sh"
-  eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
+  eval_data: "https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-gpt-oss-ticket-routing/tree/704aa2cf09b4a1c8042053ce9ba3de63cabbcd1b"
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
@@ -120,8 +120,8 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: ""          # which partner platforms you used, and for what
-  url: ""           # where to look at what you built, for example a demo
+  used: "OpenRouter routed two training-only generation calls to openai/gpt-5.4-nano on Azure for $0.00047775. Six validated frames diversify 305 training inputs; labels and holdouts remain rule-based."
+  url: "https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-gpt-oss-ticket-routing"
   video: ""
 
 # ------------------------------------------------------------------------------------------------------------

@@ -4,6 +4,7 @@ import argparse
 import json
 import random
 import re
+import string
 import sys
 from itertools import product
 from pathlib import Path
@@ -43,6 +44,7 @@ TEST_FRAMES = (
     "[{site}] {impact}; the underlying problem is that {issue}. For reference: {context}.",
     "Chat handover — {context}. The customer confirmed that, at {site}, {issue}, and that {impact}.",
 )
+TEACHER_SNAPSHOT = Path(__file__).with_name("teacher_frames.json")
 TRAIN_IMPACTS = (
     ("all affected staff cannot continue work", "our entire production workflow stopped"),
     ("a single user can continue using a workaround", "the problem is limited to a nonblocking test run"),
@@ -72,10 +74,30 @@ REGRESSION = (
 )
 
 
-def _build_split(split, seed):
+def validate_teacher_frames(frames):
+    known = {_ticket_signature(frame) for frame in TRAIN_FRAMES + TEST_FRAMES}
+    accepted = []
+    for frame in frames:
+        parts = list(string.Formatter().parse(frame))
+        fields = [name for _, name, _, _ in parts if name is not None]
+        if sorted(fields) != ["context", "impact", "issue", "site"] or any(
+            spec or conversion for _, _, spec, conversion in parts
+        ):
+            raise ValueError("Teacher frames must preserve each rule source slot exactly once")
+        signature = _ticket_signature(frame)
+        if signature in known:
+            raise ValueError("Duplicate teacher or rule frame")
+        known.add(signature)
+        accepted.append(frame)
+    if not accepted:
+        raise ValueError("No teacher frames")
+    return tuple(accepted)
+
+
+def _build_split(split, seed, teacher=()):
     train = split == "train"
     rng = random.Random(seed)
-    frames = TRAIN_FRAMES if train else TEST_FRAMES
+    frames = TRAIN_FRAMES + teacher if train else TEST_FRAMES
     impacts = TRAIN_IMPACTS if train else TEST_IMPACTS
     sites = ("Orchid", "Cobalt", "Cedar", "Onyx") if train else ("Harbor", "Summit", "Vale", "Dune")
     contexts = (
@@ -104,6 +126,8 @@ def _build_split(split, seed):
                         ],
                     }
                 )
+                if train:
+                    rows[-1]["template_source"] = "openrouter" if frame in teacher else "rule"
     rng.shuffle(rows)
     return rows
 
@@ -130,7 +154,9 @@ def verify_disjoint(train, test):
 
 
 def build_bundle():
-    train = _build_split("train", SEED)
+    snapshot = json.loads(TEACHER_SNAPSHOT.read_text(encoding="utf-8"))
+    teacher = validate_teacher_frames([frame for request in snapshot["requests"] for frame in request["accepted"]])
+    train = _build_split("train", SEED, teacher=teacher)
     test = _build_split("test", SEED + 1)
     regression = [
         {"id": f"general-{index:02d}", "prompt": f"Answer concisely. {prompt}", "answer": answer}
@@ -145,7 +171,11 @@ def write_bundle(output):
     output.mkdir(parents=True, exist_ok=True)
     for split, rows in splits.items():
         (output / f"{split}.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
-    return {**{split: len(rows) for split, rows in splits.items()}, "max_cross_split_trigram_jaccard": maximum}
+    return {
+        **{split: len(rows) for split, rows in splits.items()},
+        "openrouter_train_rows": sum(row["template_source"] == "openrouter" for row in splits["train"]),
+        "max_cross_split_trigram_jaccard": maximum,
+    }
 
 
 def main():

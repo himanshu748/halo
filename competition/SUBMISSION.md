@@ -7,13 +7,17 @@ update this file in the same commit as the manifest, and state no number here th
 
 - Track: `ft-gpt-oss` (draft)
 - Model: `openai/gpt-oss-20b`
-- Best-use tracks: none declared yet
+- Best-use tracks: OpenRouter
 - Team lead: @himanshu748
 - Branch of the public fork that holds the final code: `work-ft-gpt-oss`
 
 ## What changed and why
 
 This Halo SFT recipe trains an attention-only LoRA adapter to route a synthetic English support ticket to a queue and assign urgency. The response must be a JSON object with exactly two fields. Training and evaluation use different issue families, phrasing templates, and contextual details to test whether the model can generalize beyond the training examples.
+
+## Platforms used
+
+OpenRouter routed two calls to `openai/gpt-5.4-nano` on Azure ($0.00047775 total); six validated teacher frames diversify 305 training inputs. Rule-based labels and the two holdouts were unchanged.
 
 ## Result
 

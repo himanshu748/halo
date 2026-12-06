@@ -3,7 +3,7 @@
 Train with Halo on the pinned Hopper 1.3.0 image. Run these commands from the submission checkout root:
 
 ```bash
-bash competition/ft_gpt_oss/train.sh /tmp/halo-ft-data /tmp/halo-ft-checkpoints
+python -m competition.ft_gpt_oss.train --data-dir /tmp/halo-ft-data --output-dir /tmp/halo-ft-checkpoints
 bash competition/ft_gpt_oss/eval.sh --adapter /tmp/halo-ft-checkpoints/checkpoint-60 --paired
 ```
 
@@ -14,9 +14,10 @@ Use the actual adapter checkpoint directory if changing the schedule. Both comma
 Confirm the available allowance on workspace `jhahimanshu653` before invoking anything. Run once per stage in order, with the same unique run ID and no retries:
 
 ```bash
-modal run competition/ft_gpt_oss/modal_runner.py --run-id routing-01 --stage smoke
-modal run competition/ft_gpt_oss/modal_runner.py --run-id routing-01 --stage train
-modal run competition/ft_gpt_oss/modal_runner.py --run-id routing-01 --stage eval
+export MODAL_IMAGE_BUILDER_VERSION=2025.06
+modal run competition/ft_gpt_oss/modal_runner.py --run-id routing-02 --stage smoke
+modal run competition/ft_gpt_oss/modal_runner.py --run-id routing-02 --stage train
+modal run competition/ft_gpt_oss/modal_runner.py --run-id routing-02 --stage eval
 ```
 
 One H100, 8 CPU cores, and 96 GiB at list rates cost approximately $5.44/hour. The cold smoke is capped at 20 minutes ($1.81), full training at 75 minutes ($6.80), and paired eval at 55 minutes ($4.98), for 150 minutes and approximately $13.59 of maximum compute before storage, network or service rounding. The smoke runs two Halo optimization steps, saves the adapter, and tests a short paired reload and eval; stop if it fails. The eval runs three base and three adapter assessments in one allocation. The Modal volume shares the HF cache across stages and retains the adapter and `evaluation.json`. Download results and the adapter promptly, then remove unneeded draft cache and artifacts to limit ongoing storage cost.

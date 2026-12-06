@@ -1,0 +1,28 @@
+{
+  "model": "openai/gpt-5.4-nano",
+  "provider": "Azure",
+  "requests": [
+    {
+      "prompt_tokens": 160,
+      "completion_tokens": 172,
+      "cost_usd": 0.000247,
+      "candidate_count": 9,
+      "accepted": [
+        "Hello support team—{site}: {issue}. {impact}. {context}.",
+        "Attention support—{site} reports {issue}. {impact}. {context}."
+      ]
+    },
+    {
+      "prompt_tokens": 210,
+      "completion_tokens": 151,
+      "cost_usd": 0.00023075,
+      "candidate_count": 9,
+      "accepted": [
+        "From {site}, intake received: {issue}. {context}. {impact}.",
+        "Ticket intake for {site}: {issue}. {impact}. {context}.",
+        "Conversation update from {site}: {issue}. {context}. {impact}.",
+        "For {site}, the report states {issue}. {impact}. {context}."
+      ]
+    }
+  ]
+}

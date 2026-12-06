@@ -3,20 +3,30 @@ from collections import Counter
 
 import pytest
 import torch
+import yaml
 from peft import LoraConfig, get_peft_model
 from tokenizers import Tokenizer
 from tokenizers.models import WordLevel
 from tokenizers.pre_tokenizers import Whitespace
 from transformers import GPT2Config, GPT2LMHeadModel, PreTrainedTokenizerFast
 
-from competition.ft_gpt_oss.data import ROUTES, SEED, build_bundle, verify_disjoint, write_bundle
+from competition.ft_gpt_oss.data import (
+    ROUTES,
+    SEED,
+    build_bundle,
+    validate_teacher_frames,
+    verify_disjoint,
+    write_bundle,
+)
 from competition.ft_gpt_oss.evaluate import SEEDS, evaluate, extract_response, score_response
+from competition.ft_gpt_oss.train import write_training_config
 
 
 def test_bundle_is_deterministic_balanced_and_disjoint(tmp_path):
     first = write_bundle(tmp_path / "first")
     assert first == write_bundle(tmp_path / "second")
     assert first["max_cross_split_trigram_jaccard"] < 0.75
+    assert first["openrouter_train_rows"] == 305
     splits = build_bundle()
     for split, count in (("train", 48), ("test", 8)):
         rows = splits[split]
@@ -59,6 +69,23 @@ def test_exact_schema_and_harmony_final():
         extract_response("<|channel|>analysis<|message|>thinking<|channel|>final<|message|>{}<|return|>", tokenizer)
         == "{}"
     )
+
+
+def test_teacher_frames_cannot_change_rule_slots():
+    with pytest.raises(ValueError, match="each rule source slot"):
+        validate_teacher_frames(["{site}: {issue}. {context}."])
+    with pytest.raises(ValueError, match="each rule source slot"):
+        validate_teacher_frames(["{site}: {issue!r}. {impact}. {context}."])
+
+
+def test_dataset_override_is_written_to_halo_recipe(tmp_path):
+    data = tmp_path / "data"
+    write_bundle(data)
+    checkpoint_dir = tmp_path / "checkpoints"
+    config = yaml.safe_load(write_training_config(data, checkpoint_dir).read_text())
+    assert config["dataset"] == str(data / "train.jsonl")
+    assert config["output_dir"] == str(checkpoint_dir)
+    assert config["seed"] == SEED
 
 
 def test_tiny_model_cpu_train_save_reload_and_matched_eval(tmp_path, monkeypatch):

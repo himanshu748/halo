@@ -9,7 +9,6 @@ import modal
 
 PACKAGE = "competition.ft_gpt_oss"
 ROOT = Path("/mnt/halo-ft")
-SOURCE = Path("/submission/competition/ft_gpt_oss")
 WORKSPACE = "/workspace"
 SMOKE_SECONDS, TRAIN_SECONDS, EVAL_SECONDS = 20 * 60, 75 * 60, 55 * 60
 
@@ -26,7 +25,7 @@ image = (
             "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
         }
     )
-    .add_local_dir(Path(__file__).parent, remote_path=str(SOURCE), ignore=["__pycache__"])
+    .add_local_dir(Path(__file__).parent, remote_path="/submission/competition/ft_gpt_oss", ignore=["__pycache__"])
 )
 RESOURCES = {"image": image, "gpu": "H100", "cpu": 8, "memory": 98304, "volumes": {str(ROOT): volume}, "retries": 0}
 
@@ -46,12 +45,8 @@ def _train(run_dir, *, smoke):
     stage_dir = run_dir / ("smoke" if smoke else "train")
     stage_dir.mkdir(parents=True)
     data_dir = run_dir / "data"
-    overrides = ("--max_steps=2",) if smoke else ()
-    subprocess.run(
-        ["bash", SOURCE / "train.sh", data_dir, stage_dir / "checkpoints", *overrides],
-        cwd=WORKSPACE,
-        check=True,
-    )
+    overrides = ("--max-steps", 2) if smoke else ()
+    _run(f"{PACKAGE}.train", "--data-dir", data_dir, "--output-dir", stage_dir / "checkpoints", *overrides)
     checkpoint = _checkpoint(stage_dir)
     if smoke:
         _run(
