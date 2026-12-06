@@ -131,7 +131,7 @@ class NativeBpe:
         parts = [token.encode() for token in tokens]
         offsets = np.cumsum([0, *map(len, parts)], dtype=np.int32)
         ids = np.asarray(ids, dtype=np.uint32)
-        rules = np.asarray(rules, dtype=np.uint32)
+        rules = np.frombuffer(rules, dtype=np.uint32)
         byte_ids = np.asarray(byte_ids, dtype=np.uint32)
         self._lib = ct.CDLL(library)
         pointer, u32 = ct.c_void_p, ct.c_uint32
@@ -184,7 +184,7 @@ class NativeBpe:
             ids.ctypes.data,
             len(ids),
             rules.ctypes.data,
-            len(rules),
+            rules.size // 3,
             byte_ids.ctypes.data,
             unk,
             fuse,

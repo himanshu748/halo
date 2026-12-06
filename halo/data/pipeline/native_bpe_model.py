@@ -3,6 +3,7 @@
 import json
 import marshal
 import sys
+from array import array
 from pathlib import Path
 
 _ABSENT = (1 << 32) - 1
@@ -62,7 +63,7 @@ def model_data(model, added_tokens, delimiter, replacement):
         ):
             return None
         symbols.append((content, idx))
-    rules = []
+    rules = array("I")
     blocked = set()
     can_split = len(replacement) == 1 and replacement in vocab
     fallback_symbols = {f"<0x{i:02X}>" for i in range(256)} if model["byte_fallback"] else set()
@@ -70,7 +71,7 @@ def model_data(model, added_tokens, delimiter, replacement):
     for left, right in model["merges"]:
         merged = left + right
         try:
-            rules.append((vocab[left], vocab[right], vocab[merged]))
+            rules.extend((vocab[left], vocab[right], vocab[merged]))
         except KeyError:
             return None
         if left in fallback_symbols or right in fallback_symbols or merged in fallback_symbols:
@@ -89,7 +90,7 @@ def model_data(model, added_tokens, delimiter, replacement):
     return (
         tokens,
         ids,
-        rules,
+        rules.tobytes(),
         byte_ids,
         unk,
         model["fuse_unk"],

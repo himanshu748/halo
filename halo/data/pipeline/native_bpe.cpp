@@ -338,6 +338,8 @@ extern "C" int bpe_encode_parallel(
                     if (i >= count) break;
                     const auto& job = jobs[i];
                     auto values = std::make_unique<Tokens>();
+                    const auto bytes = static_cast<size_t>(job.offsets[job.row_count] - job.offsets[0]);
+                    values->reserve(std::min(bytes / 4, job.row_count * (cap + (eos >= 0))));
                     encode_rows(encoder, job.text, job.offsets, job.row_count, job.valid,
                                 job.valid_offset, cap, eos, job.lengths, *values);
                     results[i] = std::move(values);
