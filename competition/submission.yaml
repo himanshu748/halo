@@ -2,13 +2,15 @@ schema: 1
 track: opt-gpt-oss
 partner_tracks:
 - modal
-title: Source-only C11 Arrow-to-Arrow BPE, lazy native tokenizer loader, and direct Parquet loading
+title: Source-only C11 Arrow-to-Arrow BPE, lazy native tokenizer, direct Parquet load, and deterministic metadata fingerprints
 description: Replaces Python/Rust tokenizer overhead for compatible byte-level BPE tokenizers with an in-tree C11 BPE engine
-  (halo/data/pipeline/fast_bpe_native.c + fast_bpe_unicode.h) compiled per-process with gcc -O2 inside the measured clock into
+  (halo/data/pipeline/fast_bpe_native.c + fast_bpe_unicode.h) compiled per-process with gcc -O1 inside the measured clock into
   a temporary directory, with compilation and tokenizer.json loading overlapped with direct multi-threaded PyArrow Parquet
   loading via a lazy NativeFastTokenizer proxy. Reads Arrow string buffers directly across 16 pthreads, returns zero-copy
-  Arrow foreign buffers wrapped in InMemoryTable, and falls back automatically to AutoTokenizer/HF for unsupported tokenizers
-  or non-native attributes. Exact token IDs, EOS, truncation, and digests are preserved.
+  Arrow foreign buffers wrapped in InMemoryTable, passes deterministic blake2b metadata fingerprints (resolved path, stat,
+  Parquet footer tail, tokenizer/encode config; never persisted) to avoid single-threaded full-table Arrow hashing, and falls
+  back automatically to AutoTokenizer/HF for unsupported tokenizers or non-native attributes. Exact token IDs, EOS, truncation,
+  and digests are preserved.
 base_commit: "f872dce7b4711790923f7981f4140d48be60b4d3"
 run:
   command: HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure gpt-oss-20b-tokenization-cpu16
@@ -16,26 +18,26 @@ run:
   config: scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml
   gpus: 1
   hardware: H100
-  minutes: 8
+  minutes: 6
 result:
   metric: text-tokens per second over the whole pinned text sample, on 16 pinned CPUs
   unit: text-tokens/s
   repeats: 3
-  baseline: 3832774.0
-  value: 38454967.9
+  baseline: 4701193.0
+  value: 79302878.8
   conditions: 'reference row gpt-oss-20b-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map workers
     on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved repeats
-    per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 10.0332 (+903.32%): the geometric mean of the speedups of
-    the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every repeat:
-    inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the head''s
-    warm-up launch: whole sample 50.4/27.7, 28.0. Seconds the head''s median saves in the clock and from launch to exit: whole
-    sample 23.6/22.7. The head''s warm-up launch in the clock over its measured median: whole sample 1.04. CPU seconds in
-    the clock per pinned CPU and second, the median base/head: whole sample 0.68/0.25 by process tree, -/- by cgroup.'
+    per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 16.8687 (+1586.87%): the geometric mean of the speedups
+    of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
+    repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
+    head''s warm-up launch: whole sample 38.3/19.0, 20.0. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 20.1/19.3. The head''s warm-up launch in the clock over its measured median: whole sample 1.11. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.71/0.38 by process tree, -/- by cgroup.'
   seed: null
   points:
   - label: whole sample
-    baseline: 3832774.0
-    value: 38454967.9
+    baseline: 4701193.0
+    value: 79302878.8
 optimization:
   category: tokenization
   dataset: HuggingFaceFW/fineweb-edu
@@ -61,6 +63,7 @@ trajectories: []
 builds_on:
 - Halo's existing Hugging Face tokenizer, datasets, and Apache Arrow APIs
 - Compact Unicode category lookup table derived from the o200k pre-tokenizer regex via tokenizers
+- Deterministic in-memory blake2b metadata fingerprint pattern (avoiding full-table Arrow hashing on Dataset construction)
 writeup: competition/SUBMISSION.md
 artifacts:
 - competition/artifacts/gpt-oss-20b-tokenization-cpu16/report.txt
@@ -71,8 +74,8 @@ agents:
 - name: Qoder
   model: not disclosed
 notes: 'Measured on the unmodified judge image public.ecr.aws/whitecircle/halo:hopper-1.3.0 in a Modal H100 80GB HBM3 sandbox
-  with 16 pinned CPUs and 32 GiB RAM (wall_seconds: 438.8s for the full 8-launch comparison job). Implementation commit measured:
-  9b791204d37212ab48e658ea619f6f2e1a92174f; final_review remains false pending owner approval.'
+  with 16 pinned CPUs and 32 GiB RAM (wall_seconds: 308.7s for the full 8-launch comparison job). Implementation commit measured:
+  be5e4ecb28e821bf41ec73292c049d99887cd594; final_review remains false pending owner approval.'
 limitations: 'Native C11 fast path applies to single-process raw-text datasets with tokenizer_backend: hf and compatible byte-level
   BPE tokenizers (o200k-style regex, ignore_merges, ByteLevel decoder); unsupported tokenizers, non-native attributes, and
   multi-rank runs fall back automatically to AutoTokenizer and the existing batched/HF encoder. Chat, VLM, and gigatoken paths
