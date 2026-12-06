@@ -15,8 +15,7 @@ import pyarrow as pa
 _ABSENT = (1 << 32) - 1
 
 
-def _model_data(backend):
-    state = json.loads(backend.to_str())
+def _model_data(backend, state):
     model = state["model"]
     post = state["post_processor"]
     normalizer = state["normalizer"] or {}
@@ -199,10 +198,10 @@ class NativeBpe:
 
 
 class NativeBpeLibrary:
-    def __init__(self, library, data, source_hash):
+    def __init__(self, library, data, cache_id):
         self.library = library
         self.data = data
-        self.source_hash = source_hash
+        self.cache_id = cache_id
 
     def load(self):
         return NativeBpe(self.library, self.data)
@@ -214,8 +213,15 @@ def native_bpe_library(backend, *, enabled=True):
     if not enabled or not callable(getattr(backend, "to_str", None)) or compiler is None:
         yield None
         return
-    data = _model_data(backend)
-    source = Path(__file__).with_suffix(".cpp")
+    try:
+        serialized = backend.to_str()
+        state = json.loads(serialized)
+    except Exception:
+        yield None
+        return
+    data = _model_data(backend, state)
+    adapter = Path(__file__)
+    source = adapter.with_suffix(".cpp")
     if data is None or not source.is_file():
         yield None
         return
@@ -225,4 +231,7 @@ def native_bpe_library(backend, *, enabled=True):
             [compiler, "-std=c++20", "-O3", "-march=native", "-shared", "-fPIC", str(source), "-o", library],
             check=True,
         )
-        yield NativeBpeLibrary(library, data, hashlib.sha256(source.read_bytes()).hexdigest())
+        digest = hashlib.sha256(serialized.encode())
+        digest.update(adapter.read_bytes())
+        digest.update(source.read_bytes())
+        yield NativeBpeLibrary(library, data, digest.hexdigest())

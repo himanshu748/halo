@@ -195,7 +195,7 @@ def _map_text_rows(
             batched=True,
             batch_size=_TEXT_MAP_BATCH_ROWS,
             features=_TEXT_OUTPUT_FEATURES,
-            cache_key_extras={"tokenizer": tokenizer, "native_source": native.source_hash} if native else None,
+            cache_key_extras={"native_bpe": native.cache_id} if native else None,
         )
         if native is not None:
             tokenized.reset_format()

@@ -12,7 +12,7 @@
 
 ## What changed and why
 
-Raw-text datasets using the Hugging Face backend encode in batches and assemble token IDs into Arrow arrays. Forked map workers inherit the tokenizer instead of serializing it. The batched path materializes each row's token IDs once and preserves EOS, truncation and row order.
+Raw-text datasets using the Hugging Face backend encode in batches. Compatible BPE tokenizers use a source-built encoder over Arrow string buffers. It caches short normalized chunks only at boundaries no merge can cross, writes token IDs into Arrow buffers, and preserves EOS, truncation and row order. Other tokenizers use the Hugging Face path.
 
 ## Result
 
@@ -32,7 +32,7 @@ Modal ran the H100 comparison in the pinned judge image and the CPU-only profili
 
 ## What it builds on
 
-Builds on the public `work-opt-gemma` batching implementation (`2969f828`) and Halo's Hugging Face tokenizer and Arrow APIs. Participant attribution is pending. The opt-nemotron and opt-inkling reports motivated a separate native BPE experiment; this candidate does not include it.
+Builds on the public `work-opt-gemma` batching implementation (`2969f828`) and Halo's Hugging Face tokenizer and Arrow APIs. The opt-nemotron and opt-inkling sessions suggested compiling an in-tree BPE encoder over Arrow buffers inside the clock. This implementation is Gemma-compatible and uses no code from those sessions.
 
 ## Limits
 

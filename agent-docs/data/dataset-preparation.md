@@ -275,6 +275,9 @@ A map's callable is pickled once per map, not per worker task (`_PickledOnceCall
 `halo/data/pipeline/coordinated_map.py`), so a 190-worker bake of `HuggingFaceH4/ultrachat_200k` takes 69 s as chat
 rows and 50 s as packed text. When workers fork, the batched raw-text map inherits its tokenizer
 instead of serializing it.
+On UTF-8 Arrow columns, compatible Hugging Face BPE tokenizers can use a source-built batch encoder. It
+reads Arrow buffers directly, caches short normalized chunks split at boundaries its merge table cannot
+cross, and falls back to the Hugging Face encoder for unsupported configurations.
 
 The pack runs on the `--num_proc` workers too. TRL packs each 1000-row batch on its own, so every worker
 packs whole batches and the artifact holds the same rows at any worker count. Packed rows store no
