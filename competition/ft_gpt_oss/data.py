@@ -59,18 +59,30 @@ INSTRUCTION = (
     'workaround; otherwise use "normal". Route by the underlying issue, not the incidental context.'
 )
 REGRESSION = (
-    ("What is 13 plus 19?", "32"),
-    ("What is 72 divided by 9?", "8"),
-    ("What is the capital of Japan?", "Tokyo"),
-    ("What is the capital of Kenya?", "Nairobi"),
-    ("Which planet is known as the Red Planet?", "Mars"),
-    ("What is the chemical symbol for gold?", "Au"),
-    ("What is the opposite of empty?", "full"),
-    ("What is the third letter in the English alphabet?", "C"),
-    ("How many sides does a hexagon have?", "6"),
-    ("How many months are in two years?", "24"),
-    ("What is 15 percent of 200?", "30"),
-    ("Write the English plural of child.", "children"),
+    ("What is 54 minus 27?", "27"),
+    ("What is 7 multiplied by 6?", "42"),
+    ("What is the square root of 81?", "9"),
+    ("What is the remainder when 17 is divided by 5?", "2"),
+    ("What is the next number in the sequence 4, 9, 14, 19?", "24"),
+    ("How many minutes are in three hours?", "180"),
+    ("How many vertices does a cube have?", "8"),
+    ("What is 12 squared?", "144"),
+    ("On which continent is Peru?", "South America"),
+    ("Which is the largest planet in the Solar System?", "Jupiter"),
+    ("What is the chemical symbol for helium?", "He"),
+    ("Which organ pumps blood around the human body?", "heart"),
+    ("Which ocean lies between California and Japan?", "Pacific Ocean"),
+    ("What is the SI base unit of mass?", "kilogram"),
+    ("Which material are solid ice cubes made of?", "water"),
+    ("Which gas makes up most of Earth's atmosphere?", "nitrogen"),
+    ("Write the English past tense of teach.", "taught"),
+    ("Write the English plural of mouse, the animal.", "mice"),
+    ("What is the usual English opposite of awake?", "asleep"),
+    ("What is the first letter of the word bridge?", "B"),
+    ("Which word comes first alphabetically: lemon or lime?", "lemon"),
+    ("What language is the word bonjour from?", "French"),
+    ("Which word in 'The quiet dog barked' is an adjective?", "quiet"),
+    ("What is the comparative form of the adjective good?", "better"),
 )
 
 
@@ -159,7 +171,7 @@ def build_bundle():
     train = _build_split("train", SEED, teacher=teacher)
     test = _build_split("test", SEED + 1)
     regression = [
-        {"id": f"general-{index:02d}", "prompt": f"Answer concisely. {prompt}", "answer": answer}
+        {"id": f"general-fresh-{index:02d}", "prompt": f"Answer concisely. {prompt}", "answer": answer}
         for index, (prompt, answer) in enumerate(REGRESSION)
     ]
     return {"train": train, "test": test, "regression": regression}

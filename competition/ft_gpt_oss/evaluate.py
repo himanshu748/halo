@@ -83,9 +83,9 @@ def extract_response(raw, tokenizer):
     return raw.strip()
 
 
-def _load_suite(data_dir, limit):
+def _load_suite(data_dir, limit, splits):
     suites = {}
-    for split in ("test", "regression"):
+    for split in splits:
         rows = [json.loads(line) for line in (data_dir / f"{split}.jsonl").read_text(encoding="utf-8").splitlines()]
         if not rows:
             raise ValueError(f"No rows in {split}")
@@ -127,8 +127,20 @@ def _sample(model, tokenizer, rows, seed, batch_size, max_new_tokens, harmony):
     return predictions
 
 
-def evaluate(model_id, revision, adapter, paired, data_dir, seeds, batch_size, max_new_tokens, limit=None):
-    suites = _load_suite(data_dir, limit)
+def evaluate(
+    model_id,
+    revision,
+    adapter,
+    paired,
+    data_dir,
+    seeds,
+    batch_size,
+    max_new_tokens,
+    limit=None,
+    *,
+    splits=("test", "regression"),
+):
+    suites = _load_suite(data_dir, limit, splits)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision, padding_side="left")
     if tokenizer.pad_token_id is None:
@@ -177,6 +189,7 @@ def main():
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--max-new-tokens", type=int, default=256)
     parser.add_argument("--limit", type=int)
+    parser.add_argument("--split", choices=("test", "regression"))
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if args.paired and not args.adapter:
@@ -196,6 +209,7 @@ def main():
         args.batch_size,
         args.max_new_tokens,
         args.limit,
+        splits=(args.split,) if args.split else ("test", "regression"),
     )
     serialized = json.dumps(payload, indent=2) + "\n"
     if args.output:

@@ -11,6 +11,7 @@ PACKAGE = "competition.ft_gpt_oss"
 ROOT = Path("/mnt/halo-ft")
 WORKSPACE = "/workspace"
 SMOKE_SECONDS, TRAIN_SECONDS, EVAL_SECONDS = 20 * 60, 75 * 60, 55 * 60
+REGRESSION_SECONDS = 15 * 60
 
 app = modal.App("halo-ft-gpt-oss")
 volume = modal.Volume.from_name("halo-ft-gpt-oss", create_if_missing=True, version=2)
@@ -102,11 +103,35 @@ def eval_job(run_id):
     return output.read_text(encoding="utf-8")
 
 
+@app.function(**RESOURCES, timeout=REGRESSION_SECONDS)
+def regression_job(run_id):
+    run_dir = ROOT / run_id
+    stage_dir = run_dir / "fresh-regression"
+    stage_dir.mkdir()
+    data_dir = stage_dir / "data"
+    output = stage_dir / "evaluation.json"
+    _run(f"{PACKAGE}.data", "--output", data_dir)
+    _run(
+        f"{PACKAGE}.evaluate",
+        "--data-dir",
+        data_dir,
+        "--adapter",
+        _checkpoint(run_dir / "train"),
+        "--paired",
+        "--split",
+        "regression",
+        "--output",
+        output,
+    )
+    volume.commit()
+    return str(output)
+
+
 @app.local_entrypoint()
 def main(run_id: str, stage: str):
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}", run_id):
         raise ValueError("run_id must be a single alphanumeric, underscore, or hyphen path segment")
-    jobs = {"smoke": smoke_job, "train": train_job, "eval": eval_job}
+    jobs = {"smoke": smoke_job, "train": train_job, "eval": eval_job, "regression": regression_job}
     if stage not in jobs:
-        raise ValueError("stage must be smoke, train, or eval")
+        raise ValueError("stage must be smoke, train, eval, or regression")
     sys.stdout.write(jobs[stage].remote(run_id) + "\n")

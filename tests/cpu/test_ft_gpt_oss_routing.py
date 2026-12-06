@@ -18,7 +18,7 @@ from competition.ft_gpt_oss.data import (
     verify_disjoint,
     write_bundle,
 )
-from competition.ft_gpt_oss.evaluate import SEEDS, evaluate, extract_response, score_response
+from competition.ft_gpt_oss.evaluate import SEEDS, _load_suite, evaluate, extract_response, score_response
 from competition.ft_gpt_oss.train import write_training_config
 
 
@@ -85,6 +85,15 @@ def test_exact_schema_and_harmony_final():
 )
 def test_concise_numeric_answers(response, correct):
     assert score_response(response, "21", "How many weeks are left?") is correct
+
+
+def test_fresh_general_suite_can_run_independently(tmp_path):
+    splits = build_bundle()
+    rows = splits["regression"]
+    assert len(rows) == len({row["id"] for row in rows}) == len({row["prompt"] for row in rows}) == 24
+    assert {row["prompt"] for row in rows}.isdisjoint(row["messages"][0]["content"] for row in splits["train"])
+    (tmp_path / "regression.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    assert _load_suite(tmp_path, None, ("regression",)) == {"regression": rows}
 
 
 def test_teacher_frames_cannot_change_rule_slots():
