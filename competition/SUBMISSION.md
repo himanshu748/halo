@@ -23,13 +23,17 @@ The frozen test uses different layout templates, vendors and references from tra
 
 | Metric | Base | Trained |
 | --- | ---: | ---: |
-| Strict JSON record exact match | 0% | 98.9583% |
-| JSON object rate | 0% | 100% |
-| Field accuracy with strict JSON | 0% | 99.5833% |
+| Standalone JSON record exact match | 17.71% | 98.96% |
+| Standalone JSON object rate | 100% | 100% |
+| Standalone field accuracy | 68.19% | 99.58% |
+| Lenient field accuracy | 68.19% | 99.58% |
 | Unrelated short-answer accuracy | 41.6667% | 55.5556% |
 
-Means over decoding seeds 17, 31 and 53, on 96 frozen extraction records. Exact match was the same for
-every seed. The training seed was 42. The per-seed and per-field results are in [eval.json](ft_hf/artifacts/eval.json).
+Means over decoding seeds 17, 31 and 53 on 96 frozen extraction records. Both models used the same Qwen3
+chat template with thinking disabled. Standalone scoring removes leading thinking blocks and a surrounding
+JSON fence; lenient scoring extracts the first parseable object. The base fenced every answer, which explains its
+0% raw JSON object rate. Neither model emitted a leading thinking block.
+See [eval.json](ft_hf/artifacts/eval.json) for per-seed scores and example outputs. Training used seed 42.
 
 ## How to reproduce
 
@@ -37,7 +41,7 @@ Run `run.command` in the manifest on the public Halo Hopper image. From this che
 `finetune.command` generates the same training bytes locally and runs the same Halo config.
 Use `finetune.eval_command` to score the base and the published adapter together, or pass
 a local adapter checkpoint to the eval script. Training took about two minutes on one Modal H100.
-Modal metered $0.22309077 for training and evaluation, including a startup retry.
+The evaluation-only rerun cost $0.10763306, bringing total Modal metered cost to $0.35974790.
 
 ## What it builds on
 
@@ -47,8 +51,7 @@ The Apache-2.0 [Qwen3-0.6B base checkpoint](https://huggingface.co/Qwen/Qwen3-0.
 
 This uses synthetic English text and does not measure OCR, complex real-world layouts, other languages,
 or broad general ability. The unrelated short-answer check is a limited regression signal.
-Strict JSON scoring gives unparseable outputs zero field credit; it does not tell us whether the
-base could identify fields in free-form text.
+Field scores require exact values, including date and amount formatting.
 
 ## Acknowledgment
 

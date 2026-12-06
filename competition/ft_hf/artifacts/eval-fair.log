@@ -1,0 +1,208 @@
+
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]
+Loading weights: 100%|██████████| 311/311 [00:00<00:00, 6154.10it/s]
+{
+  "split": "test",
+  "audit": {
+    "max_token_trigram_jaccard": {
+      "train/dev": 0.034483,
+      "train/test": 0.032258,
+      "dev/test": 0.054054
+    },
+    "near_duplicate_threshold": 0.5,
+    "splits": {
+      "train": {
+        "count": 2048,
+        "sha256": "56aa43132e952a0fbcd2c2db9ab438d62afb884402e6bffd5728316fb1d593cd"
+      },
+      "dev": {
+        "count": 64,
+        "sha256": "45f81fb6635a53e4130ec1c7da879d628eb0190266dee1345a4ba18a5854710d"
+      },
+      "test": {
+        "count": 96,
+        "sha256": "a1047ccecf8a4a868b85cf453a5990c7a2773391df70f1e7dbba1033cfb775a1"
+      },
+      "regression": {
+        "count": 12,
+        "sha256": "f7aa3d960ef6dbf36ff68bd14c6a9a013ed3ebb2f883164ac3dd52f3284fe7c1"
+      }
+    }
+  },
+  "base": {
+    "seeds": [
+      {
+        "seed": 17,
+        "exact_match": 0.20833333333333334,
+        "json_object_rate": 1.0,
+        "field_accuracy": 0.6854166666666667,
+        "lenient_field_accuracy": 0.6854166666666667,
+        "raw_json_object_rate": 0.0,
+        "thinking_wrapper_rate": 0.0,
+        "fenced_wrapper_rate": 1.0,
+        "embedded_object_rate": 0.0,
+        "field_vendor": 0.6145833333333334,
+        "field_reference": 0.8125,
+        "field_issued": 0.6458333333333334,
+        "field_currency": 0.7916666666666666,
+        "field_total": 0.5625,
+        "regression_accuracy": 0.4166666666666667
+      },
+      {
+        "seed": 31,
+        "exact_match": 0.16666666666666666,
+        "json_object_rate": 1.0,
+        "field_accuracy": 0.68125,
+        "lenient_field_accuracy": 0.68125,
+        "raw_json_object_rate": 0.0,
+        "thinking_wrapper_rate": 0.0,
+        "fenced_wrapper_rate": 1.0,
+        "embedded_object_rate": 0.0,
+        "field_vendor": 0.625,
+        "field_reference": 0.7395833333333334,
+        "field_issued": 0.6666666666666666,
+        "field_currency": 0.8333333333333334,
+        "field_total": 0.5416666666666666,
+        "regression_accuracy": 0.4166666666666667
+      },
+      {
+        "seed": 53,
+        "exact_match": 0.15625,
+        "json_object_rate": 1.0,
+        "field_accuracy": 0.6791666666666667,
+        "lenient_field_accuracy": 0.6791666666666667,
+        "raw_json_object_rate": 0.0,
+        "thinking_wrapper_rate": 0.0,
+        "fenced_wrapper_rate": 1.0,
+        "embedded_object_rate": 0.0,
+        "field_vendor": 0.6145833333333334,
+        "field_reference": 0.7916666666666666,
+        "field_issued": 0.6354166666666666,
+        "field_currency": 0.78125,
+        "field_total": 0.5729166666666666,
+        "regression_accuracy": 0.4166666666666667
+      }
+    ],
+    "mean": {
+      "exact_match": 0.17708333333333334,
+      "json_object_rate": 1.0,
+      "field_accuracy": 0.6819444444444445,
+      "lenient_field_accuracy": 0.6819444444444445,
+      "raw_json_object_rate": 0.0,
+      "thinking_wrapper_rate": 0.0,
+      "fenced_wrapper_rate": 1.0,
+      "embedded_object_rate": 0.0,
+      "field_vendor": 0.6180555555555556,
+      "field_reference": 0.78125,
+      "field_issued": 0.6493055555555555,
+      "field_currency": 0.8020833333333334,
+      "field_total": 0.5590277777777778,
+      "regression_accuracy": 0.4166666666666667
+    },
+    "example_outputs": [
+      {
+        "id": "EV-00000",
+        "seed": 17,
+        "output": "```json\n{\n  \"vendor\": null,\n  \"reference\": \"EV-00000\",\n  \"issued\": \"null\",\n  \"currency\": \"USD\",\n  \"total\": \"123.45\"\n}\n```"
+      },
+      {
+        "id": "EV-00001",
+        "seed": 17,
+        "output": "```json\n{\n  \"vendor\": \"Ivy Works\",\n  \"reference\": \"EV-00001\",\n  \"issued\": \"02/13/2024\",\n  \"currency\": \"GBP\",\n  \"total\": \"5517.18\"\n}\n```"
+      },
+      {
+        "id": "EV-00002",
+        "seed": 17,
+        "output": "```json\n{\n  \"vendor\": \"Birch Logistics\",\n  \"reference\": \"EV-00002\",\n  \"issued\": \"2022-09-24\",\n  \"currency\": \"GBP\",\n  \"total\": \"5379.79\"\n}\n```"
+      }
+    ]
+  },
+  "trained": {
+    "seeds": [
+      {
+        "seed": 17,
+        "exact_match": 0.9895833333333334,
+        "json_object_rate": 1.0,
+        "field_accuracy": 0.9958333333333333,
+        "lenient_field_accuracy": 0.9958333333333333,
+        "raw_json_object_rate": 1.0,
+        "thinking_wrapper_rate": 0.0,
+        "fenced_wrapper_rate": 0.0,
+        "embedded_object_rate": 0.0,
+        "field_vendor": 1.0,
+        "field_reference": 1.0,
+        "field_issued": 1.0,
+        "field_currency": 0.9895833333333334,
+        "field_total": 0.9895833333333334,
+        "regression_accuracy": 0.5833333333333334
+      },
+      {
+        "seed": 31,
+        "exact_match": 0.9895833333333334,
+        "json_object_rate": 1.0,
+        "field_accuracy": 0.9958333333333333,
+        "lenient_field_accuracy": 0.9958333333333333,
+        "raw_json_object_rate": 1.0,
+        "thinking_wrapper_rate": 0.0,
+        "fenced_wrapper_rate": 0.0,
+        "embedded_object_rate": 0.0,
+        "field_vendor": 1.0,
+        "field_reference": 1.0,
+        "field_issued": 1.0,
+        "field_currency": 0.9895833333333334,
+        "field_total": 0.9895833333333334,
+        "regression_accuracy": 0.5
+      },
+      {
+        "seed": 53,
+        "exact_match": 0.9895833333333334,
+        "json_object_rate": 1.0,
+        "field_accuracy": 0.9958333333333333,
+        "lenient_field_accuracy": 0.9958333333333333,
+        "raw_json_object_rate": 1.0,
+        "thinking_wrapper_rate": 0.0,
+        "fenced_wrapper_rate": 0.0,
+        "embedded_object_rate": 0.0,
+        "field_vendor": 1.0,
+        "field_reference": 1.0,
+        "field_issued": 1.0,
+        "field_currency": 0.9895833333333334,
+        "field_total": 0.9895833333333334,
+        "regression_accuracy": 0.5833333333333334
+      }
+    ],
+    "mean": {
+      "exact_match": 0.9895833333333334,
+      "json_object_rate": 1.0,
+      "field_accuracy": 0.9958333333333332,
+      "lenient_field_accuracy": 0.9958333333333332,
+      "raw_json_object_rate": 1.0,
+      "thinking_wrapper_rate": 0.0,
+      "fenced_wrapper_rate": 0.0,
+      "embedded_object_rate": 0.0,
+      "field_vendor": 1.0,
+      "field_reference": 1.0,
+      "field_issued": 1.0,
+      "field_currency": 0.9895833333333334,
+      "field_total": 0.9895833333333334,
+      "regression_accuracy": 0.5555555555555556
+    },
+    "example_outputs": [
+      {
+        "id": "EV-00000",
+        "seed": 17,
+        "output": "{\"vendor\":\"Spruce Studio\",\"reference\":\"EV-00000\",\"issued\":null,\"currency\":null,\"total\":null}"
+      },
+      {
+        "id": "EV-00001",
+        "seed": 17,
+        "output": "{\"vendor\":\"Ivy Works\",\"reference\":\"EV-00001\",\"issued\":\"2024-02-13\",\"currency\":\"GBP\",\"total\":\"5517.18\"}"
+      },
+      {
+        "id": "EV-00002",
+        "seed": 17,
+        "output": "{\"vendor\":\"Birch Logistics\",\"reference\":\"EV-00002\",\"issued\":\"2022-09-24\",\"currency\":\"GBP\",\"total\":\"5379.79\"}"
+      }
+    ]
+  }
+}

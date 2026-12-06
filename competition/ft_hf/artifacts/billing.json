@@ -1,27 +1,35 @@
 [
   {
-    "object_id": "ap-Q58oGIVNFpPDinXfuXXLWj",
+    "object_id": "ap-972hVQX3e9UXl6VRH9OtGZ",
     "description": "halo-competition-ft-hf",
     "environment": "main",
     "interval_start": "2026-12-06T08:00:00",
-    "resource": "Memory",
-    "cost": "0.00590223"
+    "resource": "H100",
+    "cost": "0.10010064"
   },
   {
-    "object_id": "ap-Q58oGIVNFpPDinXfuXXLWj",
+    "object_id": "ap-972hVQX3e9UXl6VRH9OtGZ",
     "description": "halo-competition-ft-hf",
     "environment": "main",
     "interval_start": "2026-12-06T08:00:00",
     "resource": "Network Egress",
-    "cost": "0.00016859"
+    "cost": "0.00013104"
   },
   {
-    "object_id": "ap-Q58oGIVNFpPDinXfuXXLWj",
+    "object_id": "ap-972hVQX3e9UXl6VRH9OtGZ",
+    "description": "halo-competition-ft-hf",
+    "environment": "main",
+    "interval_start": "2026-12-06T08:00:00",
+    "resource": "Memory",
+    "cost": "0.00298669"
+  },
+  {
+    "object_id": "ap-972hVQX3e9UXl6VRH9OtGZ",
     "description": "halo-competition-ft-hf",
     "environment": "main",
     "interval_start": "2026-12-06T08:00:00",
     "resource": "CPU",
-    "cost": "0.00890629"
+    "cost": "0.00441469"
   },
   {
     "object_id": "ap-Q58oGIVNFpPDinXfuXXLWj",
@@ -29,7 +37,39 @@
     "environment": "main",
     "interval_start": "2026-12-06T08:00:00",
     "resource": "H100",
-    "cost": "0.19781709"
+    "cost": "0.22484287"
+  },
+  {
+    "object_id": "ap-Q58oGIVNFpPDinXfuXXLWj",
+    "description": "halo-competition-ft-hf",
+    "environment": "main",
+    "interval_start": "2026-12-06T08:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00016860"
+  },
+  {
+    "object_id": "ap-Q58oGIVNFpPDinXfuXXLWj",
+    "description": "halo-competition-ft-hf",
+    "environment": "main",
+    "interval_start": "2026-12-06T08:00:00",
+    "resource": "Memory",
+    "cost": "0.00670860"
+  },
+  {
+    "object_id": "ap-Q58oGIVNFpPDinXfuXXLWj",
+    "description": "halo-competition-ft-hf",
+    "environment": "main",
+    "interval_start": "2026-12-06T08:00:00",
+    "resource": "CPU",
+    "cost": "0.01009820"
+  },
+  {
+    "object_id": "ap-YUsgd9MpaZSaNJUIGbMZGG",
+    "description": "halo-competition-ft-hf",
+    "environment": "main",
+    "interval_start": "2026-12-06T08:00:00",
+    "resource": "H100",
+    "cost": "0.00953277"
   },
   {
     "object_id": "ap-YUsgd9MpaZSaNJUIGbMZGG",
@@ -46,13 +86,5 @@
     "interval_start": "2026-12-06T08:00:00",
     "resource": "CPU",
     "cost": "0.00047084"
-  },
-  {
-    "object_id": "ap-YUsgd9MpaZSaNJUIGbMZGG",
-    "description": "halo-competition-ft-hf",
-    "environment": "main",
-    "interval_start": "2026-12-06T08:00:00",
-    "resource": "H100",
-    "cost": "0.00953277"
   }
 ]

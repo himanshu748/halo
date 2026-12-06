@@ -81,6 +81,27 @@ def train_and_eval():
         volume.commit()
 
 
+@app.function(image=image, gpu="H100", timeout=600, cpu=4, memory=16384, volumes={"/results": volume})
+def evaluate_only():
+    OUTPUT.mkdir(exist_ok=True)
+    try:
+        run_logged(
+            [
+                "python",
+                "competition/ft_hf/evaluate.py",
+                "--adapter",
+                "HIMANSHUKUMARJHA/halo-ft-hf-qwen3-06b-invoice-lora",
+                "--adapter-revision",
+                "ed21edef046448ebe2730b5e1d4cdf87960dbde5",
+                "--output",
+                str(OUTPUT / "eval-fair.json"),
+            ],
+            "eval-fair.log",
+        )
+    finally:
+        volume.commit()
+
+
 @app.local_entrypoint()
 def main():
     train_and_eval.remote()

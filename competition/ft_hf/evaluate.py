@@ -6,8 +6,9 @@ import re
 from pathlib import Path
 
 import torch
-from data import FIELDS, write_corpus
+from data import write_corpus
 from peft import PeftModel
+from scoring import extraction_scores
 from transformers import AutoModelForCausalLM, AutoTokenizer, set_seed
 
 MODEL = "Qwen/Qwen3-0.6B"
@@ -45,29 +46,6 @@ def generate(model, tokenizer, questions, *, limit):
     return answers
 
 
-def extraction_scores(predictions, targets):
-    exact, valid = 0, 0
-    field_hits = dict.fromkeys(FIELDS, 0)
-    for answer, target in zip(predictions, targets, strict=True):
-        try:
-            parsed = json.loads(answer)
-        except ValueError:
-            continue
-        if not isinstance(parsed, dict):
-            continue
-        valid += 1
-        for key in FIELDS:
-            field_hits[key] += key in parsed and parsed[key] == target[key]
-        exact += parsed == target
-    count = len(targets)
-    return {
-        "exact_match": exact / count,
-        "json_object_rate": valid / count,
-        "field_accuracy": sum(field_hits.values()) / (count * len(FIELDS)),
-        **{f"field_{key}": hits / count for key, hits in field_hits.items()},
-    }
-
-
 def norm_answer(answer):
     return re.sub(r"[^a-z0-9]+", "", answer.lower())
 
@@ -78,9 +56,16 @@ def score(model, tokenizer, examples, regression):
     targets = [json.loads(row["messages"][1]["content"]) for row in examples]
     quick_questions = [row["question"] + "\nReturn only the short answer." for row in regression]
     results = []
+    example_outputs = []
     for seed in SEEDS:
         set_seed(seed)
-        result = extraction_scores(generate(model, tokenizer, questions, limit=112), targets)
+        answers = generate(model, tokenizer, questions, limit=112)
+        if not example_outputs:
+            example_outputs = [
+                {"id": row["id"], "seed": seed, "output": answer}
+                for row, answer in zip(examples[:3], answers[:3], strict=True)
+            ]
+        result = extraction_scores(answers, targets)
         set_seed(seed)
         short_answers = generate(model, tokenizer, quick_questions, limit=16)
         result["regression_accuracy"] = sum(
@@ -91,6 +76,7 @@ def score(model, tokenizer, examples, regression):
     return {
         "seeds": results,
         "mean": {key: sum(run[key] for run in results) / len(results) for key in results[0] if key != "seed"},
+        "example_outputs": example_outputs,
     }
 
 

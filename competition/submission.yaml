@@ -72,28 +72,33 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: "Strict JSON record exact match"
+  metric: "Standalone JSON record exact match after wrapper removal"
   unit: "fraction of records"
-  baseline: 0.0
+  baseline: 0.17708333333333334
   value: 0.9895833333333334
   repeats: 3
   seed: 42
-  conditions: "96 frozen synthetic invoices and receipts. Paired decoding seeds 17, 31 and 53; batch size 24, temperature 0.3, top-p 0.9, thinking disabled, 112 new tokens for extraction and 16 for regression."
+  conditions: "96 frozen synthetic invoices and receipts. Both models use the same Qwen3 chat template with thinking disabled, paired seeds 17, 31 and 53, batch size 24, temperature 0.3, top-p 0.9, and 112 new tokens for extraction (16 for regression). Standalone scores strip leading thinking blocks and one surrounding JSON fence; lenient field accuracy takes the first parseable object."
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
   points:
-    - {label: "Exact match, eval seed 17", baseline: 0.0, value: 0.9895833333333334}
-    - {label: "Exact match, eval seed 31", baseline: 0.0, value: 0.9895833333333334}
-    - {label: "Exact match, eval seed 53", baseline: 0.0, value: 0.9895833333333334}
-    - {label: "JSON object rate", baseline: 0.0, value: 1.0}
-    - {label: "Field accuracy with strict JSON", baseline: 0.0, value: 0.9958333333333332}
-    - {label: "Vendor field", baseline: 0.0, value: 1.0}
-    - {label: "Reference field", baseline: 0.0, value: 1.0}
-    - {label: "Issued field", baseline: 0.0, value: 1.0}
-    - {label: "Currency field", baseline: 0.0, value: 0.9895833333333334}
-    - {label: "Total field", baseline: 0.0, value: 0.9895833333333334}
+    - {label: "Exact match, eval seed 17", baseline: 0.20833333333333334, value: 0.9895833333333334}
+    - {label: "Exact match, eval seed 31", baseline: 0.16666666666666666, value: 0.9895833333333334}
+    - {label: "Exact match, eval seed 53", baseline: 0.15625, value: 0.9895833333333334}
+    - {label: "Standalone JSON object rate", baseline: 1.0, value: 1.0}
+    - {label: "Standalone field accuracy", baseline: 0.6819444444444445, value: 0.9958333333333332}
+    - {label: "Lenient field accuracy", baseline: 0.6819444444444445, value: 0.9958333333333332}
+    - {label: "Raw JSON object rate", baseline: 0.0, value: 1.0}
+    - {label: "Thinking wrapper rate", baseline: 0.0, value: 0.0}
+    - {label: "JSON fence rate", baseline: 1.0, value: 0.0}
+    - {label: "Additional embedded object rate", baseline: 0.0, value: 0.0}
+    - {label: "Vendor field", baseline: 0.6180555555555556, value: 1.0}
+    - {label: "Reference field", baseline: 0.78125, value: 1.0}
+    - {label: "Issued field", baseline: 0.6493055555555555, value: 1.0}
+    - {label: "Currency field", baseline: 0.8020833333333334, value: 0.9895833333333334}
+    - {label: "Total field", baseline: 0.5590277777777778, value: 0.9895833333333334}
     - {label: "Unrelated short-answer accuracy", baseline: 0.4166666666666667, value: 0.5555555555555556}
 
 # ------------------------------------------------------------------------------------------------------------
@@ -137,7 +142,7 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: "Modal: ran LoRA training and paired three-seed evaluation on one H100. The Modal billing report recorded $0.22309077 metered for the two app IDs, including a startup retry."
+  used: "Modal: ran LoRA training and paired three-seed evaluation on one H100. Modal metered $0.25211484 for the initial run and startup retry and $0.10763306 for the evaluation-only rerun, for $0.35974790 total."
   url: "https://modal.com/apps/jhahimanshu653/main/ap-Q58oGIVNFpPDinXfuXXLWj"
   video: ""
 
@@ -177,8 +182,8 @@ artifacts:
   - "competition/ft_hf/artifacts/"
 agents:
   - {name: "Devin Sidekick", model: "Not exposed by the runtime"}
-notes: "Per-seed and per-field results, the split audit, the training log, GPU information and itemized Modal cost are under artifacts."
-limitations: "Strict JSON scoring gives unparseable outputs zero field credit. English synthetic text only; no OCR or real invoices. The unrelated short-answer check is limited."
+notes: "Every base output was fenced JSON, and neither model emitted a leading thinking block. After fence removal, both had 100% standalone JSON. Per-seed results, sample completions, and cost are under artifacts. Evaluation-only rerun: https://modal.com/apps/jhahimanshu653/main/ap-972hVQX3e9UXl6VRH9OtGZ"
+limitations: "Field scores require exact values, including date and amount formatting. English synthetic text only; no OCR or real invoices. The unrelated short-answer check is limited."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
