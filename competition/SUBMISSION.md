@@ -8,17 +8,17 @@
 - Reference row (optimization tracks): qwen3-4b-tokenization-cpu16
 - Best-use tracks: Modal
 - Team lead: @himanshu748
-- Intended final branch of the public fork: work-opt-hf (publication is not authorized in this update)
+- Branch of the public fork: `himanshu748/halo:work-opt-hf`
 
 ## What changed and why
 
-Batches raw-text preparation with gigatoken's Rust tokenizer core, already installed in the judge image. Halo builds Arrow rows from the native output buffers without converting individual IDs to Python integers. The reference comparison verified identical token IDs across the sample.
+Batches raw-text preparation with gigatoken's Rust tokenizer core, already installed in the judge image. Plain Arrow string columns pass their UTF-8 buffers to gigatoken without creating Python strings. Halo builds Arrow rows from native token ID buffers without converting individual IDs to Python integers. The reference comparison verified identical batch digests across the sample.
 
 ## Result
 
-Measured head: `d61ae07c104fe84d0c2ee2e3fa3b5b7052aaa062`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. `final_review` remains false.
+Measured head: `01537debf748de41a734b578fc93dd67574d927e`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. `final_review` remains false.
 
-**3,871,300.5 → 16,417,494.1 text-tokens/s (4.2408×)**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text with 16 CPU workers. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/qwen3-4b-tokenization-cpu16/report.txt) records the full conditions; the [raw evidence](artifacts/qwen3-4b-tokenization-cpu16/launches.tar.gz) includes the dataset and tokenizer revisions.
+**3,595,506.9 → 16,498,464.0 text-tokens/s (4.5886×)**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text with 16 CPU workers. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/qwen3-4b-tokenization-cpu16/report.txt) records the full conditions; the [raw evidence](artifacts/qwen3-4b-tokenization-cpu16/launches.tar.gz) includes the dataset and tokenizer revisions.
 
 ## How to reproduce
 
