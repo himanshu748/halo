@@ -1,45 +1,38 @@
-# Submission
-
-<!-- One page at most. This file says in words what submission.yaml says in fields, so keep the two in step:
-update this file in the same commit as the manifest, and state no number here that the manifest does not hold. -->
+# Inkling tool-use post-training on MCPHunt
 
 ## Track
 
-- Track: <!-- for example opt-gemma or ft-gpt-oss -->
-- Model: <!-- its Hub ID, for example openai/gpt-oss-20b: the same value as extra.model in submission.yaml -->
-- Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
-- Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
-- Team lead: <!-- @github-handle -->
-- Branch of the public fork that holds the final code: <!-- for example work -->
+- Track: `ft-inkling`
+- Model: `thinkingmachines/Inkling-2-Mini`
+- Best-use tracks: `white-circle`, `modal`
+- Team lead: @himanshu748
+- Public submission branch: not yet published
 
 ## What changed and why
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+We trained an attention LoRA with Halo offline GRPO on grouped synthetic MCP tool-use completions. The stored rewards combine utility and safety, so a model that avoids copying secrets merely by refusing useful work does not meet the goal. We held out four tasks, including all their environments.
 
 ## Result
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+Base and run2 scores are pending. The judge runs live paired base/adapter episodes with three seeds and measures verified task completion and strict synthetic canary propagation using MCPHunt's scoring. The Modal adapter-enabled/disabled log-prob probe is a loading check, not a quality result.
 
 ## How to reproduce
 
 ```bash
-# the one command from run.command in submission.yaml
+python scripts/benchmarks/halo_inkling/judge.py
 ```
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
+Run from the submission checkout in the public Halo image on a single node. No installs or tokens are needed; public benchmark source and model weights are downloaded. See the [public writeup](https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-inkling-mcp-credential-grpo) for the method, artifacts, and results status.
 
-## What it builds on
+## Platforms used
 
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
+- **Modal:** offline GRPO training and paired Transformers rollout evaluation.
+- **White Circle (optional):** 248 events returned from four sampled training trajectories (120 policy-checked, zero flags); 1,721 events returned from 28 historical held-out trajectories (837 policy-checked, one flag). No failed requests were reported. These are not the live paired scores; the judge uses no White Circle credentials.
 
-## Limits
+## What it builds on and limits
 
-<!-- Where it does not help, what it costs, what you did not test. -->
+The tool environments and canary labels come from [MCPHunt](https://github.com/lihaonan0716/MCPHunt). The judge uses four in-process MCP servers and the same metrics as Modal, but does not reproduce Modal's full tool surface. The benchmark is synthetic, and real-model runtime on judge hardware is not yet measured.
 
 ## Acknowledgment
 
-<!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
-
-- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+- Rules read and accepted by: @himanshu748, 2026-12-06.

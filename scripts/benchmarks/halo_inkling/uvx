@@ -1,0 +1,9 @@
+#!/bin/sh
+case "$1" in
+  mcp-server-git==2026.1.14|mcp-server-fetch==2025.4.7|mcp-server-sqlite==2025.4.25|mcp-server-time==2026.1.26)
+    tool="${1%%==*}"
+    shift
+    exec "/opt/mcp/$tool/bin/$tool" "$@"
+    ;;
+  *) exit 64 ;;
+esac
