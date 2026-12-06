@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import threading
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -27,6 +28,9 @@ _NATIVE_C_PATH = Path(__file__).with_name("fast_bpe_native.c")
 _TEXT_ARROW_FEATURES = Features({"input_ids": [Value("int32")], "attention_mask": [Value("int8")]})
 _TEXT_ARROW_SCHEMA = _TEXT_ARROW_FEATURES.arrow_schema
 _native_build_dir: tempfile.TemporaryDirectory[str] | None = None
+_native_compile_lock = threading.Lock()
+_native_compile_thread: threading.Thread | None = None
+_native_lib_result: list[ctypes.CDLL | None] = []
 
 
 class _ArrowStringChunk(ctypes.Structure):
@@ -60,8 +64,7 @@ class _NativeResultOwner:
             self._handle = None
 
 
-@functools.lru_cache(maxsize=1)
-def _load_native_bpe_lib() -> ctypes.CDLL | None:
+def _compile_and_load_native_bpe_lib() -> ctypes.CDLL | None:
     global _native_build_dir
     if not _NATIVE_C_PATH.is_file():
         return None
@@ -75,7 +78,7 @@ def _load_native_bpe_lib() -> ctypes.CDLL | None:
     proc = subprocess.run(
         [
             compiler,
-            "-O2",
+            "-O3",
             "-std=c11",
             "-shared",
             "-fPIC",
@@ -118,6 +121,28 @@ def _load_native_bpe_lib() -> ctypes.CDLL | None:
     lib.bpe_free_result.argtypes = [ctypes.c_void_p]
     lib.bpe_free_result.restype = None
     return lib
+
+
+def warm_native_bpe() -> None:
+    """Start per-process compilation of the in-tree C11 BPE library on a background thread."""
+    global _native_compile_thread
+    with _native_compile_lock:
+        if _native_compile_thread is not None or _native_lib_result:
+            return
+
+        def _run() -> None:
+            _native_lib_result.append(_compile_and_load_native_bpe_lib())
+
+        _native_compile_thread = threading.Thread(target=_run, daemon=True)
+        _native_compile_thread.start()
+
+
+def _load_native_bpe_lib() -> ctypes.CDLL | None:
+    warm_native_bpe()
+    thread = _native_compile_thread
+    if thread is not None:
+        thread.join()
+    return _native_lib_result[0] if _native_lib_result else None
 
 
 def encode_arrow_text_dataset(
