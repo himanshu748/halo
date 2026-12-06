@@ -12,13 +12,13 @@
 
 ## What changed and why
 
-Batches raw-text preparation with gigatoken's Rust tokenizer core, already installed in the judge image. Plain Arrow string columns pass their UTF-8 buffers to gigatoken without creating Python strings. Halo builds Arrow rows from native token ID buffers without converting individual IDs to Python integers. The reference comparison verified identical batch digests across the sample.
+Batches raw-text preparation with the judge image's gigatoken Rust encoder. On one rank, plain Arrow string columns pass their UTF-8 buffers to gigatoken without creating Python strings, and the resulting Arrow batches form an in-memory dataset without temporary map shards. The offline tool reads eligible local Parquet files directly and overlaps dataset and tokenizer loading for non-VLM local Parquet inputs. The reference runner still loads them sequentially. The reference comparison verified identical batch digests across the sample.
 
 ## Result
 
-Measured head: `01537debf748de41a734b578fc93dd67574d927e`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. `final_review` remains false.
+Measured head: `45ed260d9470500e4b1696ad1c9d356dc6b1af1a`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. `final_review` remains false.
 
-**3,595,506.9 → 16,498,464.0 text-tokens/s (4.5886×)**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text with 16 CPU workers. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/qwen3-4b-tokenization-cpu16/report.txt) records the full conditions; the [raw evidence](artifacts/qwen3-4b-tokenization-cpu16/launches.tar.gz) includes the dataset and tokenizer revisions.
+**3,782,850.4 → 29,891,971.1 text-tokens/s (7.9020×)**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text on 16 CPUs. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/qwen3-4b-tokenization-cpu16/report.txt) records the full conditions; the [raw evidence](artifacts/qwen3-4b-tokenization-cpu16/launches.tar.gz) includes the dataset and tokenizer revisions. The [prior public head comparison](artifacts/qwen3-4b-tokenization-cpu16/public-head-comparison.tar.gz) is separate from the result against the competition base.
 
 ## How to reproduce
 
@@ -35,10 +35,11 @@ Modal ran the comparison on the unmodified `public.ecr.aws/whitecircle/halo:hopp
 - OpenAI and Shantanu Jain: tiktoken 0.14.0 CoreBPE (MIT; halo/data/pipeline/TIKTOKEN_LICENSE)
 - Halo's existing Hugging Face tokenizer and Apache Arrow APIs
 - gigatoken 0.9.0 and Halo's existing gigatoken compatibility backend
+- [Halo opt-gpt-oss](https://github.com/himanshu748/halo/tree/c4e09d9cef9f7f0d58da6062a3b5c750145a4e0e) and [Halo opt-mistral](https://github.com/himanshu748/halo/tree/ca404c2045d6bbb13755b6220bccf94518993599): direct Arrow dataset construction and local Parquet loading patterns
 
 ## Limits
 
-The gigatoken path requires a compatible tokenizer and applies only to raw-text preparation. Chat, VLM and runtime training are unaffected. GPU training throughput and other datasets were not measured.
+The gigatoken path requires a compatible tokenizer and applies only to raw-text preparation. Direct Arrow tokenization holds the output in memory; other input formats and multi-rank jobs keep the map path. Chat and VLM tokenization and runtime training are unchanged. GPU training throughput and other datasets were not measured.
 
 ## Acknowledgment
 
