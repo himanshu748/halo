@@ -16,7 +16,7 @@ Raw-text datasets using the Hugging Face backend encode in batches. Compatible B
 
 ## Result
 
-Provisional: **3,464,629.1 → 11,572,051.1 text-tokens/s (3.3401×)** against the competition base. Median whole launch was **48.5 → 27.0 s** on 16 pinned CPUs in the pinned Halo image on Modal. Three cold repeats per side passed the kit's inputs, batch digests, cold launches and whole-launch checks. See the [kit report](artifacts/gemma4-26b-a4b-tokenization-cpu16/report.txt).
+Provisional: **3,581,990.2 → 12,322,577.8 text-tokens/s (3.4401×)** against the competition base. Median whole launch was **49.2 → 29.5 s** on 16 pinned CPUs in the pinned Halo image on Modal. Three cold repeats per side passed the kit's inputs, batch digests, cold launches and whole-launch checks. See the [kit report](artifacts/gemma4-26b-a4b-tokenization-cpu16/report.txt).
 
 ## How to reproduce
 
@@ -24,7 +24,7 @@ Provisional: **3,464,629.1 → 11,572,051.1 text-tokens/s (3.3401×)** against t
 HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure gemma4-26b-a4b-tokenization-cpu16 --root "/tmp/halo-reference-$(git rev-parse HEAD)"
 ```
 
-The host had an H100; the tokenization row did not use it. The standalone command was verified on both revisions with separate empty cache and output roots.
+The host had an H100; the tokenization row did not use it. The standalone command was verified from empty caches on the base and the preceding native revision, before the unknown-character fix.
 
 ## Platforms used
 
