@@ -2,9 +2,10 @@ schema: 1
 track: opt-meta
 partner_tracks: []
 title: Batched Arrow-native tokenization for raw-text preparation
-description: Adds a batched raw-text path for HF tokenizers in halo/data/preprocessed/tokenization.py and halo/data/pipeline/text_rows.py.
-  It encodes 1,000 documents per call, writes token IDs directly into NumPy/Arrow arrays, and removes the second rejected-row
-  filter while preserving EOS, truncation, packing and token IDs.
+description: Batches raw-text preparation in halo/data/preprocessed/tokenization.py and halo/data/pipeline/text_rows.py, writing
+  token IDs directly into NumPy/Arrow arrays and omitting rejected rows in the same map. Compatible byte-level BPEs use native
+  tiktoken threads through halo/data/pipeline/fast_bpe.py; other tokenizers use HF's threaded batch encoder. NFC normalization
+  avoids a full Unicode rescan at every Qwen launch. EOS, truncation, packing and token IDs are preserved.
 base_commit: "f872dce7b4711790923f7981f4140d48be60b4d3"
 run:
   command: HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure muse-glimmer-30b-tokenization-cpu16
@@ -44,20 +45,22 @@ partner:
   video: ''
 final_review: false
 trajectories: []
-builds_on: []
+builds_on:
+- 'OpenAI and Shantanu Jain: tiktoken 0.14.0 CoreBPE (MIT; halo/data/pipeline/TIKTOKEN_LICENSE)'
+- Halo's existing Hugging Face tokenizer and Apache Arrow APIs
 writeup: ''
 artifacts: []
 agents:
 - name: Qoder
   model: not disclosed
-notes: Provisional draft for head e0ad1ce69b63e9069597db65d8713b6bf1ac3fbd; not the final reviewed submission. No official
-  result block is available for muse-glimmer-30b-tokenization-cpu16; result fields are intentionally empty. run.hardware is
-  empty because the CPU-only measurement workers recorded no GPU type. run.minutes is empty pending verification of this row's
-  exact reproduce command. builds_on and the completeness of agents require participant confirmation. Regenerate from final
-  measurement reports before submission.
-limitations: 'Applies only to raw-text datasets with tokenizer_backend: hf. Chat, VLM and gigatoken paths are unchanged. The
-  batched map holds up to 1,000 encoded documents before Arrow assembly, which can increase peak memory. Only the listed CPU
-  reference row was measured; GPU training throughput and other datasets were not tested.'
+notes: 'Provisional draft for head ba6000c530bd160bd8fc851987676fd435e1bc2e; not the final reviewed submission. No official
+  result block is available for muse-glimmer-30b-tokenization-cpu16; result fields are intentionally empty. run.hardware remains
+  an empty string: the CPU-only workers recorded no GPU, and the template allows only GPU labels with no documented CPU alternative.
+  This is unresolved for final submission. run.gpus is 1 as README explicitly requires for data-processing and tokenization
+  rows, not an observed GPU count. run.minutes remains null because this row has no measurement. The completeness of builds_on
+  and agents still requires participant confirmation. The bare public image''s known dependency issue remains unresolved;
+  see competition/VERIFY.md.'
+limitations: Muse Glimmer has no measurement; no performance or correctness result is claimed.
 extra:
   model: "meta-models/Muse-Glimmer-30B"
   reference_row: "muse-glimmer-30b-tokenization-cpu16"

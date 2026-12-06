@@ -8,13 +8,15 @@
 - Reference row (optimization tracks): muse-glimmer-30b-tokenization-cpu16
 - Best-use tracks: none
 - Team lead: @himanshu748
-- Branch of the public fork that holds the final code: work-opt-meta
+- Intended final branch of the public fork: work-opt-meta (publication is not authorized in this update)
 
 ## What changed and why
 
-Raw-text datasets using the HF tokenizer backend now take a batched path in `halo/data/preprocessed/tokenization.py` and `halo/data/pipeline/text_rows.py`. Each map encodes 1,000 documents per call and assembles token IDs directly into NumPy/Arrow arrays. Empty and non-string inputs are omitted during that map, removing the second rejected-row filter. EOS reservation, truncation, packing and the emitted token IDs stay aligned with the row processor, reducing host overhead without changing training rows.
+Batches raw-text preparation in halo/data/preprocessed/tokenization.py and halo/data/pipeline/text_rows.py, writing token IDs directly into NumPy/Arrow arrays and omitting rejected rows in the same map. Compatible byte-level BPEs use native tiktoken threads through halo/data/pipeline/fast_bpe.py; other tokenizers use HF's threaded batch encoder. NFC normalization avoids a full Unicode rescan at every Qwen launch. EOS, truncation, packing and token IDs are preserved.
 
 ## Result
+
+Implementation head: `ba6000c530bd160bd8fc851987676fd435e1bc2e`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. The implementation matches that head; `final_review` remains false.
 
 No official result block is available for `muse-glimmer-30b-tokenization-cpu16`. Baseline, value, repeats and points are intentionally empty.
 
@@ -24,15 +26,16 @@ No official result block is available for `muse-glimmer-30b-tokenization-cpu16`.
 HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure muse-glimmer-30b-tokenization-cpu16 --root "/tmp/halo-reference-$(git rev-parse HEAD)"
 ```
 
-The reference row runs on 16 pinned CPUs; the manifest declares 1 GPU as the kit requires for CPU rows. Hardware label: pending: the CPU-only worker had no GPU. Runtime is not verified for this row.
+The reference row specifies 16 pinned CPUs. `run.gpus: 1` follows the README's explicit CPU-row convention, not an observed GPU count. Hardware label: unresolved: no GPU was measured and the template has no CPU label. Runtime is unknown because this row has no measurement. See `competition/VERIFY.md` for the unresolved public-image dependency issue.
 
 ## What it builds on
 
-Pending participant confirmation. The committed head uses Halo's existing Hugging Face tokenizer and Arrow APIs.
+- OpenAI and Shantanu Jain: tiktoken 0.14.0 CoreBPE (MIT; halo/data/pipeline/TIKTOKEN_LICENSE)
+- Halo's existing Hugging Face tokenizer and Apache Arrow APIs
 
 ## Limits
 
-Applies only to raw-text datasets with tokenizer_backend: hf. Chat, VLM and gigatoken paths are unchanged. The batched map holds up to 1,000 encoded documents before Arrow assembly, which can increase peak memory. Only the listed CPU reference row was measured; GPU training throughput and other datasets were not tested.
+Muse Glimmer has no measurement; no performance or correctness result is claimed.
 
 ## Acknowledgment
 
