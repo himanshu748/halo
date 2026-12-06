@@ -3,11 +3,14 @@
 ``list<null>``, which raises ``TypeError`` against real ``list<int64>`` shards. :func:`build_rejection_row` and
 :func:`blank_conversation` carry real types; the VLM map pins its schema via ``features=``."""
 
+import shutil
+
 import pyarrow as pa
 import pytest
 from datasets import Dataset
 from tokenizers import Tokenizer
-from tokenizers.models import WordLevel
+from tokenizers.models import BPE, WordLevel
+from tokenizers.normalizers import Replace
 from tokenizers.pre_tokenizers import WhitespaceSplit
 from transformers import PreTrainedTokenizerFast
 
@@ -15,6 +18,7 @@ from halo.configs.grpo_online import OnlineGRPOScriptArguments
 from halo.data.pipeline.coordinated_map import coordinated_map_and_filter
 from halo.data.pipeline.rejected_rows import blank_conversation, build_rejection_row, is_valid_example
 from halo.data.pipeline.text_rows import build_chat_row_processor
+from halo.data.preprocessed import tokenization
 from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.tokenization import tokenize_dataset, tokenize_vlm_dataset
 from halo.data.turn_markers import resolve_eos_token_ids
@@ -267,6 +271,30 @@ def test_text_bake_fast_workers_match_single_process(workers):
 
     assert result[:]["input_ids"] == [[2, 3, 1], [3, 2, 1], [2, 1], [0, 1]]
     assert result[:]["attention_mask"] == [[1, 1, 1], [1, 1, 1], [1, 1], [1, 1]]
+
+
+@pytest.mark.skipif(shutil.which("g++") is None, reason="native BPE requires g++")
+@pytest.mark.parametrize("workers", [1, 3])
+def test_text_bake_threads_encode_chunked_arrow_in_order(monkeypatch, workers):
+    backend = Tokenizer(
+        BPE({"<unk>": 0, "<eos>": 1, "a": 2, "b": 3, "▁": 4, "▁a": 5}, [("▁", "a")], unk_token="<unk>")
+    )
+    backend.normalizer = Replace(" ", "▁")
+    tokenizer = PreTrainedTokenizerFast(tokenizer_object=backend, eos_token="<eos>")
+    first = ["a b a", "b a", None, "", "a"]
+    second = ["?", "b b b", None, " a"]
+    column = pa.chunked_array([pa.array(["outside", *first]).slice(1), pa.array(second)])
+    dataset = Dataset(pa.table({"text": column}))
+    config = PreprocessingConfig(model_name_or_path="fake/model", mode="text", max_length=3, num_proc=workers)
+    monkeypatch.setattr(tokenization, "_TEXT_MAP_BATCH_ROWS", 2)
+    monkeypatch.setattr(tokenization, "coordinated_map", lambda *args, **kwargs: pytest.fail("text map used shards"))
+
+    result = tokenize_dataset(dataset, tokenizer, config)
+
+    expected = [backend.encode(text).ids[:2] + [1] for text in first + second if text]
+    assert result[:]["input_ids"] == expected
+    assert result[:]["attention_mask"] == [[1] * len(row) for row in expected]
+    assert result.data.column("input_ids").num_chunks > 1
 
 
 def test_map_and_filter_survives_all_rejected_string_writer_batch():

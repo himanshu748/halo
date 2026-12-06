@@ -30,7 +30,18 @@ class NativeBpeBuild:
         self.library = str(Path(self.directory.name) / "bpe.so")
         try:
             self.process = subprocess.Popen(
-                [compiler, "-std=c++20", "-O3", "-march=native", "-shared", "-fPIC", str(_SOURCE), "-o", self.library]
+                [
+                    compiler,
+                    "-std=c++20",
+                    "-O3",
+                    "-march=native",
+                    "-pthread",
+                    "-shared",
+                    "-fPIC",
+                    str(_SOURCE),
+                    "-o",
+                    self.library,
+                ]
             )
         except BaseException:
             self.directory.cleanup()
@@ -100,6 +111,20 @@ class _TokenBuffer:
         self.lib.bpe_free_tokens(self.owner)
 
 
+class _EncodeJob(ct.Structure):
+    _fields_ = [
+        ("text", ct.c_void_p),
+        ("offsets", ct.c_void_p),
+        ("validity", ct.c_void_p),
+        ("row_count", ct.c_size_t),
+        ("valid_offset", ct.c_size_t),
+        ("lengths", ct.c_void_p),
+        ("values", ct.c_void_p),
+        ("value_count", ct.c_size_t),
+        ("owner", ct.c_void_p),
+    ]
+
+
 class NativeBpe:
     def __init__(self, library: str, data):
         tokens, ids, rules, byte_ids, unk, fuse, delimiter, replacement, added, safe = data
@@ -144,6 +169,15 @@ class NativeBpe:
             ct.POINTER(pointer),
         ]
         self._lib.bpe_encode.restype = pointer
+        self._lib.bpe_encode_parallel.argtypes = [
+            pointer,
+            ct.POINTER(_EncodeJob),
+            ct.c_size_t,
+            ct.c_size_t,
+            ct.c_size_t,
+            ct.c_int32,
+        ]
+        self._lib.bpe_encode_parallel.restype = ct.c_int
         self._model = self._lib.bpe_create(
             b"".join(parts),
             offsets.ctypes.data,
@@ -182,10 +216,45 @@ class NativeBpe:
             ct.byref(count),
             ct.byref(owner),
         )
-        allocation = _TokenBuffer(self._lib, owner)
-        buffer = pa.foreign_buffer(address, 4 * count.value, base=allocation) if count.value else pa.py_buffer(b"")
-        values = pa.Array.from_buffers(pa.int32(), count.value, [None, buffer])
-        return lengths[lengths >= 0], values
+        return lengths[lengths >= 0], self._token_values(address, count.value, _TokenBuffer(self._lib, owner))
+
+    @staticmethod
+    def _token_values(address, count, allocation):
+        buffer = pa.foreign_buffer(address, 4 * count, base=allocation) if count else pa.py_buffer(b"")
+        return pa.Array.from_buffers(pa.int32(), count, [None, buffer])
+
+    def encode_column(self, column: pa.ChunkedArray, cap: int, eos: int, workers: int, batch_rows: int):
+        chunks = [
+            chunk.slice(start, batch_rows)
+            for chunk in column.iterchunks()
+            for start in range(0, len(chunk), batch_rows)
+        ]
+        if not chunks:
+            return []
+        lengths = [np.empty(len(strings), dtype=np.int32) for strings in chunks]
+        jobs = (_EncodeJob * len(chunks))()
+        for job, strings, sizes in zip(jobs, chunks, lengths, strict=True):
+            valid, offsets, text = strings.buffers()
+            job.text = text.address
+            job.offsets = offsets.address + 4 * strings.offset
+            job.validity = valid.address if valid else None
+            job.row_count = len(strings)
+            job.valid_offset = strings.offset
+            job.lengths = sizes.ctypes.data
+        if not self._lib.bpe_encode_parallel(self._model, jobs, len(jobs), workers, cap, eos):
+            raise RuntimeError("Native BPE worker failed to encode the Arrow column")
+        output = []
+        try:
+            for job, sizes in zip(jobs, lengths, strict=True):
+                allocation = _TokenBuffer(self._lib, job.owner)
+                job.owner = None
+                values = self._token_values(job.values, job.value_count, allocation)
+                output.append((sizes[sizes >= 0], values))
+        finally:
+            for job in jobs:
+                if job.owner:
+                    self._lib.bpe_free_tokens(job.owner)
+        return output
 
 
 class NativeBpeLibrary:

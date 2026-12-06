@@ -241,6 +241,24 @@ def build_text_batch_processor(
     return process_batch
 
 
+def native_text_limits(
+    tokenizer: PreTrainedTokenizer, max_length: int, append_eos: bool, truncate: bool
+) -> tuple[int, int]:
+    eos = tokenizer.eos_token_id if append_eos else None
+    cap = max_length - (eos is not None) if truncate else np.iinfo(np.int32).max
+    return cap, -1 if eos is None else eos
+
+
+def native_text_lists(lengths, values):
+    offsets = np.zeros(len(lengths) + 1, dtype=np.int64)
+    np.cumsum(lengths, out=offsets[1:])
+    arrow_offsets = pa.array(offsets, type=pa.int32())
+    return (
+        pa.ListArray.from_arrays(arrow_offsets, values),
+        pa.ListArray.from_arrays(arrow_offsets, pa.array(np.ones(len(values), dtype=np.int8))),
+    )
+
+
 def build_native_text_batch_processor(
     library: NativeBpeLibrary,
     tokenizer: PreTrainedTokenizer,
@@ -249,8 +267,7 @@ def build_native_text_batch_processor(
     append_eos: bool,
     truncate: bool,
 ) -> Callable[[pa.Table], pa.Table]:
-    eos = tokenizer.eos_token_id if append_eos else None
-    cap = max_length - (eos is not None) if truncate else np.iinfo(np.int32).max
+    cap, eos = native_text_limits(tokenizer, max_length, append_eos, truncate)
     encoder = library.load() if get_start_method() == "fork" else None
 
     def process_batch(batch: pa.Table) -> pa.Table:
@@ -259,17 +276,7 @@ def build_native_text_batch_processor(
             encoder = library.load()
         column = batch[text_field]
         strings = column.chunk(0) if column.num_chunks == 1 else column.combine_chunks()
-        lengths, values = encoder.encode(strings, cap, -1 if eos is None else eos)
-        offsets = np.zeros(len(lengths) + 1, dtype=np.int64)
-        np.cumsum(lengths, out=offsets[1:])
-        arrow_offsets = pa.array(offsets, type=pa.int32())
-        return pa.table(
-            {
-                "input_ids": pa.ListArray.from_arrays(arrow_offsets, values),
-                "attention_mask": pa.ListArray.from_arrays(
-                    arrow_offsets, pa.array(np.ones(len(values), dtype=np.int8))
-                ),
-            }
-        )
+        ids, masks = native_text_lists(*encoder.encode(strings, cap, eos))
+        return pa.table({"input_ids": ids, "attention_mask": masks})
 
     return process_batch

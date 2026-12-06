@@ -7,7 +7,8 @@ from typing import Any
 
 import pyarrow as pa
 import torch
-from datasets import Dataset, Features, Value
+from datasets import Dataset, DatasetInfo, Features, Value
+from datasets.fingerprint import Hasher
 from jinja2 import TemplateError
 from PIL import UnidentifiedImageError
 from PIL.Image import DecompressionBombError
@@ -23,13 +24,15 @@ from halo.data.completion_spans import (
 )
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS, reject_unsupported_media_parts, resolve_json_value
 from halo.data.pipeline.coordinated_map import coordinated_filter, coordinated_map, resolve_map_num_proc
-from halo.data.pipeline.native_bpe import native_bpe_library
+from halo.data.pipeline.native_bpe import NativeBpeLibrary, native_bpe_library
 from halo.data.pipeline.rejected_rows import is_valid_example, report_rejected_rows
 from halo.data.pipeline.text_rows import (
     build_chat_row_processor,
     build_native_text_batch_processor,
     build_text_batch_processor,
     build_text_row_processor,
+    native_text_limits,
+    native_text_lists,
     text_render_kwargs,
 )
 from halo.data.pipeline.vlm_rows import build_vlm_history
@@ -50,6 +53,7 @@ from halo.model_loading.tokenizer_setup import (
     reject_unrendered_reasoning_effort,
     resolve_tokenizer,
 )
+from halo.runtime.ranks import launcher_global_world_size
 
 logger = logging.getLogger(__name__)
 
@@ -166,6 +170,27 @@ def _drop_rejected_rows(
     return filtered
 
 
+def _tokenize_native_text(
+    dataset: Dataset,
+    native: NativeBpeLibrary,
+    tokenizer: PreTrainedTokenizer,
+    config: PreprocessingConfig,
+    workers: int,
+) -> Dataset:
+    cap, eos = native_text_limits(tokenizer, config.max_length, config.append_eos, not config.pack_sequences)
+    encoded = native.load().encode_column(
+        dataset.data.column(config.text_field), cap, eos, workers, _TEXT_MAP_BATCH_ROWS
+    )
+    ids, masks = zip(*(native_text_lists(*chunk) for chunk in encoded), strict=True) if encoded else ((), ())
+    schema = _TEXT_OUTPUT_FEATURES.arrow_schema
+    table = pa.Table.from_arrays(
+        [pa.chunked_array(chunks, type=field.type) for chunks, field in zip((ids, masks), schema, strict=True)],
+        schema=schema,
+    )
+    fingerprint = Hasher.hash((dataset._fingerprint, native.cache_id, config.text_field, cap, eos))
+    return Dataset(table, info=DatasetInfo(features=_TEXT_OUTPUT_FEATURES), fingerprint=fingerprint)
+
+
 def _map_text_rows(
     dataset: Dataset, tokenizer: PreTrainedTokenizer, config: PreprocessingConfig, split_name: str
 ) -> Dataset:
@@ -179,26 +204,30 @@ def _map_text_rows(
     }
     column_type = dataset.data.schema.field(config.text_field).type
     backend = tokenizer.backend_tokenizer
+    workers = resolve_map_num_proc(config.num_proc)
     with native_bpe_library(backend, enabled=pa.types.is_string(column_type), tokenizer=tokenizer) as native:
-        if native is None:
-            processor = build_text_batch_processor(**kwargs)
+        if native is not None and launcher_global_world_size() == 1 and dataset._indices is None and len(dataset):
+            tokenized = _tokenize_native_text(dataset, native, tokenizer, config, workers)
         else:
-            processor = build_native_text_batch_processor(native, **kwargs)
-            dataset = dataset.with_format("arrow")
-        tokenized = coordinated_map(
-            dataset,
-            processor,
-            desc=f"tokenizing {split_name}",
-            num_proc=resolve_map_num_proc(config.num_proc),
-            inherit_on_fork=True,
-            remove_columns=list(dataset.column_names),
-            batched=True,
-            batch_size=_TEXT_MAP_BATCH_ROWS,
-            features=_TEXT_OUTPUT_FEATURES,
-            cache_key_extras={"native_bpe": native.cache_id} if native else None,
-        )
-        if native is not None:
-            tokenized.reset_format()
+            if native is None:
+                processor = build_text_batch_processor(**kwargs)
+            else:
+                processor = build_native_text_batch_processor(native, **kwargs)
+                dataset = dataset.with_format("arrow")
+            tokenized = coordinated_map(
+                dataset,
+                processor,
+                desc=f"tokenizing {split_name}",
+                num_proc=workers,
+                inherit_on_fork=True,
+                remove_columns=list(dataset.column_names),
+                batched=True,
+                batch_size=_TEXT_MAP_BATCH_ROWS,
+                features=_TEXT_OUTPUT_FEATURES,
+                cache_key_extras={"native_bpe": native.cache_id} if native else None,
+            )
+            if native is not None:
+                tokenized.reset_format()
     _report_dropped_rows(
         len(dataset),
         len(tokenized),
