@@ -1,0 +1,186 @@
+"""Source-built batch encoder for literal-replacement BPE tokenizers."""
+
+import ctypes as ct
+import hashlib
+import json
+import shutil
+import subprocess
+from contextlib import contextmanager
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import numpy as np
+import pyarrow as pa
+
+_ABSENT = (1 << 32) - 1
+
+
+def _model_data(backend):
+    state = json.loads(backend.to_str())
+    model = state["model"]
+    post = state["post_processor"]
+    normalizer = state["normalizer"] or {}
+    split = state["pre_tokenizer"] or {}
+    delimiter = normalizer.get("pattern", {}).get("String")
+    replacement = normalizer.get("content")
+    if (
+        model.get("type") != "BPE"
+        or model.get("dropout") is not None
+        or model.get("ignore_merges")
+        or model.get("continuing_subword_prefix")
+        or model.get("end_of_word_suffix")
+        or state["truncation"]
+        or state["padding"]
+        or getattr(backend, "encode_special_tokens", False)
+        or (
+            post is not None
+            and (
+                post.get("type") != "TemplateProcessing"
+                or post.get("single") != [{"Sequence": {"id": "A", "type_id": 0}}]
+            )
+        )
+        or normalizer.get("type") != "Replace"
+        or not delimiter
+        or not isinstance(replacement, str)
+        or not replacement
+        or "\0" in delimiter + replacement
+        or split
+        != {"type": "Split", "pattern": {"String": delimiter}, "behavior": "MergedWithPrevious", "invert": False}
+        or len(delimiter) != 1
+        or delimiter in replacement
+    ):
+        return None
+    vocab = model["vocab"]
+    unk = vocab.get(model.get("unk_token"))
+    if unk is None or len(set(vocab.values())) != len(vocab) or any(not 0 <= i < (1 << 31) for i in vocab.values()):
+        return None
+    tokens, ids = list(vocab), list(vocab.values())
+    for token in state["added_tokens"]:
+        content, idx = token["content"], token["id"]
+        if (
+            not content
+            or not 0 <= idx < (1 << 31)
+            or any(token[k] for k in ("single_word", "lstrip", "rstrip", "normalized"))
+        ):
+            return None
+        tokens.append(content)
+        ids.append(idx)
+    rules = []
+    for left, right in model["merges"]:
+        if left not in vocab or right not in vocab or left + right not in vocab:
+            return None
+        rules.append((vocab[left], vocab[right], vocab[left + right]))
+    byte_ids = [vocab.get(f"<0x{i:02X}>", _ABSENT) for i in range(256)] if model["byte_fallback"] else [_ABSENT] * 256
+    if model["byte_fallback"] and _ABSENT in byte_ids:
+        return None
+    return tokens, ids, rules, byte_ids, unk, model["fuse_unk"], delimiter, replacement, len(state["added_tokens"])
+
+
+class NativeBpe:
+    def __init__(self, library: str, data):
+        tokens, ids, rules, byte_ids, unk, fuse, delimiter, replacement, added = data
+        parts = [token.encode() for token in tokens]
+        offsets = np.cumsum([0, *map(len, parts)], dtype=np.int32)
+        ids = np.asarray(ids, dtype=np.uint32)
+        rules = np.asarray(rules, dtype=np.uint32)
+        byte_ids = np.asarray(byte_ids, dtype=np.uint32)
+        self._lib = ct.CDLL(library)
+        pointer, u32 = ct.c_void_p, ct.c_uint32
+        self._lib.bpe_create.argtypes = [
+            ct.c_char_p,
+            pointer,
+            pointer,
+            u32,
+            pointer,
+            u32,
+            pointer,
+            u32,
+            ct.c_int,
+            ct.c_char_p,
+            ct.c_char_p,
+            u32,
+        ]
+        self._lib.bpe_create.restype = pointer
+        self._lib.bpe_destroy.argtypes = [pointer]
+        self._lib.bpe_destroy.restype = None
+        self._lib.bpe_encode.argtypes = [
+            pointer,
+            pointer,
+            pointer,
+            u32,
+            pointer,
+            ct.c_size_t,
+            ct.c_size_t,
+            ct.c_int32,
+            pointer,
+            ct.POINTER(ct.c_size_t),
+        ]
+        self._lib.bpe_encode.restype = pointer
+        self._model = self._lib.bpe_create(
+            b"".join(parts),
+            offsets.ctypes.data,
+            ids.ctypes.data,
+            len(ids),
+            rules.ctypes.data,
+            len(rules),
+            byte_ids.ctypes.data,
+            unk,
+            fuse,
+            delimiter.encode(),
+            replacement.encode(),
+            added,
+        )
+
+    def __del__(self):
+        if model := getattr(self, "_model", None):
+            self._lib.bpe_destroy(model)
+
+    def encode(self, strings: pa.StringArray, cap: int, eos: int):
+        valid, offsets, text = strings.buffers()
+        lengths = np.empty(len(strings), dtype=np.int32)
+        count = ct.c_size_t()
+        address = self._lib.bpe_encode(
+            self._model,
+            text.address,
+            offsets.address + 4 * strings.offset,
+            len(strings),
+            valid.address if valid else None,
+            strings.offset,
+            cap,
+            eos,
+            lengths.ctypes.data,
+            ct.byref(count),
+        )
+        values = (
+            np.ctypeslib.as_array((ct.c_int32 * count.value).from_address(address)).copy()
+            if count.value
+            else np.empty(0, dtype=np.int32)
+        )
+        return lengths[lengths >= 0], values
+
+
+class NativeBpeLibrary:
+    def __init__(self, library, data, source_hash):
+        self.library = library
+        self.data = data
+        self.source_hash = source_hash
+
+    def load(self):
+        return NativeBpe(self.library, self.data)
+
+
+@contextmanager
+def native_bpe_library(backend, *, enabled=True):
+    compiler = shutil.which("g++")
+    if not enabled or not callable(getattr(backend, "to_str", None)) or compiler is None:
+        yield None
+        return
+    data = _model_data(backend)
+    source = Path(__file__).with_suffix(".cpp")
+    if data is None or not source.is_file():
+        yield None
+        return
+    with TemporaryDirectory(prefix="halo-bpe-") as directory:
+        library = str(Path(directory) / "bpe.so")
+        subprocess.run([compiler, "-std=c++20", "-O3", "-shared", "-fPIC", str(source), "-o", library], check=True)
+        yield NativeBpeLibrary(library, data, hashlib.sha256(source.read_bytes()).hexdigest())

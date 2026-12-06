@@ -5,6 +5,7 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
+import pyarrow as pa
 import torch
 from datasets import Dataset, Features, Value
 from jinja2 import TemplateError
@@ -22,9 +23,11 @@ from halo.data.completion_spans import (
 )
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS, reject_unsupported_media_parts, resolve_json_value
 from halo.data.pipeline.coordinated_map import coordinated_filter, coordinated_map, resolve_map_num_proc
+from halo.data.pipeline.native_bpe import native_bpe_library
 from halo.data.pipeline.rejected_rows import is_valid_example, report_rejected_rows
 from halo.data.pipeline.text_rows import (
     build_chat_row_processor,
+    build_native_text_batch_processor,
     build_text_batch_processor,
     build_text_row_processor,
     text_render_kwargs,
@@ -167,24 +170,37 @@ def _map_text_rows(
     dataset: Dataset, tokenizer: PreTrainedTokenizer, config: PreprocessingConfig, split_name: str
 ) -> Dataset:
     """Raw-text rows through the batched processor, which leaves the rejected rows out itself."""
-    tokenized = coordinated_map(
-        dataset,
-        build_text_batch_processor(
-            tokenizer=tokenizer,
-            max_length=config.max_length,
-            text_field=config.text_field,
-            append_eos=config.append_eos,
-            truncate=not config.pack_sequences,
-        ),
-        desc=f"tokenizing {split_name}",
-        num_proc=resolve_map_num_proc(config.num_proc),
-        inherit_on_fork=True,
-        # Every source column goes, as at runtime: a source `labels` column would otherwise be baked as targets.
-        remove_columns=list(dataset.column_names),
-        batched=True,
-        batch_size=_TEXT_MAP_BATCH_ROWS,
-        features=_TEXT_OUTPUT_FEATURES,
-    )
+    kwargs = {
+        "tokenizer": tokenizer,
+        "max_length": config.max_length,
+        "text_field": config.text_field,
+        "append_eos": config.append_eos,
+        "truncate": not config.pack_sequences,
+    }
+    column_type = dataset.data.schema.field(config.text_field).type
+    backend = tokenizer.backend_tokenizer
+    with native_bpe_library(
+        backend, enabled=pa.types.is_string(column_type) or pa.types.is_large_string(column_type)
+    ) as native:
+        if native is None:
+            processor = build_text_batch_processor(**kwargs)
+        else:
+            processor = build_native_text_batch_processor(native, **kwargs)
+            dataset = dataset.with_format("arrow")
+        tokenized = coordinated_map(
+            dataset,
+            processor,
+            desc=f"tokenizing {split_name}",
+            num_proc=resolve_map_num_proc(config.num_proc),
+            inherit_on_fork=True,
+            remove_columns=list(dataset.column_names),
+            batched=True,
+            batch_size=_TEXT_MAP_BATCH_ROWS,
+            features=_TEXT_OUTPUT_FEATURES,
+            cache_key_extras={"tokenizer": tokenizer, "native_source": native.source_hash} if native else None,
+        )
+        if native is not None:
+            tokenized.reset_format()
     _report_dropped_rows(
         len(dataset),
         len(tokenized),
