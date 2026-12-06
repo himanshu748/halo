@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 from pathlib import Path
 
@@ -12,10 +13,11 @@ VARIANTS = ROOT / "competition" / "variants"
 ARTIFACTS = ROOT / "competition" / "artifacts"
 RESULT_KEYS = {"metric", "unit", "repeats", "baseline", "value", "conditions", "points"}
 DESCRIPTION = (
-    "Adds a batched raw-text path for HF tokenizers in halo/data/preprocessed/tokenization.py and "
-    "halo/data/pipeline/text_rows.py. It encodes 1,000 documents per call, writes token IDs directly into "
-    "NumPy/Arrow arrays, and removes the second rejected-row filter while preserving EOS, truncation, packing "
-    "and token IDs."
+    "Batches raw-text preparation in halo/data/preprocessed/tokenization.py and halo/data/pipeline/text_rows.py, "
+    "writing token IDs directly into NumPy/Arrow arrays and omitting rejected rows in the same map. "
+    "Compatible byte-level BPEs use native tiktoken threads through halo/data/pipeline/fast_bpe.py; "
+    "other tokenizers use HF's threaded batch encoder. NFC normalization avoids a full Unicode rescan "
+    "at every Qwen launch. EOS, truncation, packing and token IDs are preserved."
 )
 LIMITATIONS = (
     "Applies only to raw-text datasets with tokenizer_backend: hf. Chat, VLM and gigatoken paths are unchanged. "
@@ -119,24 +121,9 @@ def load_current_results(rows: list[str], config: dict) -> dict[str, dict]:
     return current
 
 
-def gain(block: dict) -> float:
-    match = re.search(r"\bgain ([0-9]+(?:\.[0-9]+)?)", block["conditions"])
-    if not match:
-        raise ValueError("result conditions have no gain")
-    return float(match.group(1))
-
-
-def select_row(track_config: dict, current: dict[str, dict], preferred: str) -> tuple[str, dict | None]:
-    prefix = track_config["prefix"]
-    candidates = []
-    for category in ("data-processing", "tokenization"):
-        row = f"{prefix}-{category}-cpu16"
-        if row in current:
-            candidates.append((gain(current[row]), category == preferred, row))
-    if not candidates:
-        return f"{prefix}-{preferred}-cpu16", None
-    row = max(candidates)[2]
-    return row, current[row]
+def select_row(track_config: dict, current: dict[str, dict]) -> tuple[str, dict | None]:
+    row = f"{track_config['prefix']}-{track_config['category']}-cpu16"
+    return row, current.get(row)
 
 
 def run_command(row: str) -> str:
@@ -154,12 +141,24 @@ def pending_notes(config: dict, row: str, block: dict | None) -> str:
     else:
         notes.append(f"Result values come unchanged from competition/artifacts/{row}/report.txt.")
     if not config["hardware"]:
-        notes.append("run.hardware is empty because the CPU-only measurement workers recorded no GPU type.")
-    if row not in config["verified_minutes"]:
-        notes.append("run.minutes is empty pending verification of this row's exact reproduce command.")
+        notes.append(
+            "run.hardware remains an empty string: the CPU-only workers recorded no GPU, and the template "
+            "allows only GPU labels with no documented CPU alternative. This is unresolved for final submission. "
+            "run.gpus is 1 as README explicitly requires for data-processing and tokenization rows, "
+            "not an observed GPU count."
+        )
+    if block is None:
+        notes.append("run.minutes remains null because this row has no measurement.")
+    else:
+        notes.append(
+            f"run.minutes is a conservative estimate from this row's full {config['job_seconds'][row]}-second "
+            "comparison job in deepopt-finish2/status.jsonl, rounded up to minutes. That job includes checkout, "
+            "downloads, preparation, eight launches and reporting, so it overestimates one measure command. "
+            "It is not fresh-checkout runtime verification on the bare public image."
+        )
     if not config["credits_confirmed"]:
-        notes.append("builds_on and the completeness of agents require participant confirmation.")
-    notes.append("Regenerate from final measurement reports before submission.")
+        notes.append("The completeness of builds_on and agents still requires participant confirmation.")
+    notes.append("The bare public image's known dependency issue remains unresolved; see competition/VERIFY.md.")
     return " ".join(notes)
 
 
@@ -182,10 +181,11 @@ def build_manifest(track: str, track_config: dict, row: str, block: dict | None,
             "builds_on": config["builds_on"],
             "agents": config["agents"],
             "notes": pending_notes(config, row, block),
-            "limitations": LIMITATIONS,
+            "limitations": LIMITATIONS if block is not None else "Muse Glimmer has no measurement; no performance or correctness result is claimed.",
             "extra": {"model": row_config["model"]["id"], "reference_row": row},
         }
     )
+    minutes = math.ceil(config["job_seconds"][row] / 60) if block is not None else None
     manifest["run"] = dict(template["run"])
     manifest["run"].update(
         {
@@ -193,7 +193,7 @@ def build_manifest(track: str, track_config: dict, row: str, block: dict | None,
             "config": row_config["config"],
             "gpus": 1,
             "hardware": config["hardware"],
-            "minutes": config["verified_minutes"].get(row),
+            "minutes": minutes,
         }
     )
     manifest["result"] = result
@@ -256,8 +256,14 @@ def description(track: str, track_config: dict, row: str, block: dict | None, ma
             f"- Conditions: {block['conditions']}\n{points}"
         )
     minutes = manifest["run"]["minutes"]
-    timing = f"Verified runtime: {minutes} minutes." if minutes is not None else "Runtime is not verified for this row."
-    hardware = manifest["run"]["hardware"] or "pending: the CPU-only worker had no GPU"
+    timing = (
+        f"Conservative runtime estimate: {minutes} minute(s), rounding up the full comparison-job duration "
+        "including checkout, downloads, preparation, all launches and reporting; this overestimates one measure command. "
+        "This is not a fresh-checkout timing verification on the bare public image."
+        if minutes is not None
+        else "Runtime is unknown because this row has no measurement."
+    )
+    hardware = manifest["run"]["hardware"] or "unresolved: no GPU was measured and the template has no CPU label"
     builds_on = (
         "\n".join(f"- {entry}" for entry in config["builds_on"])
         if config["builds_on"]
@@ -273,13 +279,15 @@ def description(track: str, track_config: dict, row: str, block: dict | None, ma
 - Reference row (optimization tracks): {row}
 - Best-use tracks: none
 - Team lead: {config['team_lead']}
-- Branch of the public fork that holds the final code: {track_config['branch']}
+- Intended final branch of the public fork: {track_config['branch']} (publication is not authorized in this update)
 
 ## What changed and why
 
-Raw-text datasets using the HF tokenizer backend now take a batched path in `halo/data/preprocessed/tokenization.py` and `halo/data/pipeline/text_rows.py`. Each map encodes 1,000 documents per call and assembles token IDs directly into NumPy/Arrow arrays. Empty and non-string inputs are omitted during that map, removing the second rejected-row filter. EOS reservation, truncation, packing and the emitted token IDs stay aligned with the row processor, reducing host overhead without changing training rows.
+{DESCRIPTION}
 
 ## Result
+
+Implementation head: `{config['head_commit']}`; base: `{config['base_commit']}`. The implementation matches that head; `final_review` remains false.
 
 {result}
 
@@ -289,7 +297,7 @@ Raw-text datasets using the HF tokenizer backend now take a batched path in `hal
 {manifest['run']['command']}
 ```
 
-The reference row runs on 16 pinned CPUs; the manifest declares 1 GPU as the kit requires for CPU rows. Hardware label: {hardware}. {timing}
+The reference row specifies 16 pinned CPUs. `run.gpus: 1` follows the README's explicit CPU-row convention, not an observed GPU count. Hardware label: {hardware}. {timing} See `competition/VERIFY.md` for the unresolved public-image dependency issue.
 
 ## What it builds on
 
@@ -297,7 +305,7 @@ The reference row runs on 16 pinned CPUs; the manifest declares 1 GPU as the kit
 
 ## Limits
 
-{LIMITATIONS}
+{manifest['limitations']}
 
 {ACKNOWLEDGMENT}"""
 
@@ -306,7 +314,13 @@ def manifest_yaml(manifest: dict) -> str:
     output = dict(manifest)
     output["base_commit"] = QuotedString(manifest["base_commit"])
     output["extra"] = {key: QuotedString(value) for key, value in manifest["extra"].items()}
-    return yaml.dump(output, Dumper=ManifestDumper, sort_keys=False, width=120)
+    rendered = yaml.dump(output, Dumper=ManifestDumper, sort_keys=False, width=120)
+    if manifest["result"]["repeats"] is not None:
+        report = (ARTIFACTS / manifest["extra"]["reference_row"] / "report.txt").read_text()
+        block = report[report.index("\nresult:\n") + 1 :].rstrip() + "\n"
+        block = block.replace("  points:\n", "  seed: null\n  points:\n")
+        rendered = re.sub(r"(?ms)^result:\n.*?(?=^optimization:)", lambda match: block, rendered)
+    return rendered
 
 
 def main() -> None:
@@ -321,7 +335,7 @@ def main() -> None:
         sync_reports(args.measurements, expected_rows, config)
     current = load_current_results(expected_rows, config)
     for track, track_config in config["tracks"].items():
-        row, block = select_row(track_config, current, config["preferred_category"])
+        row, block = select_row(track_config, current)
         manifest = build_manifest(track, track_config, row, block, rows, config, template)
         destination = ROOT / "competition" if track == config["reference_track"] else VARIANTS / track
         write_if_changed(destination / "submission.yaml", manifest_yaml(manifest))

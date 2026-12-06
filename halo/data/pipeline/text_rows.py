@@ -1,6 +1,7 @@
 """Text row processors: the per-row chat render and tokenization a coordinated map runs over a text corpus."""
 
 import functools
+import os
 from collections.abc import Callable
 from typing import Any
 
@@ -23,8 +24,6 @@ from halo.data.conversation import (
 from halo.data.pipeline.fast_bpe import build_fast_bpe
 from halo.data.pipeline.rejected_rows import build_rejection_row
 from halo.models.introspection.context_window import is_bounded_length
-
-_DEFAULT_FAST_BPE = object()
 
 _TEXT_RENDER_KNOBS = (
     "conversation_field",
@@ -194,7 +193,6 @@ def build_text_batch_processor(
     append_eos: bool = True,
     truncate: bool = True,
     num_threads: int = 1,
-    fast_bpe=_DEFAULT_FAST_BPE,
 ) -> Callable[[dict[str, list]], pa.Table]:
     """The batched form of :func:`build_text_row_processor`, writing the Arrow a text bake stores: one encode call per
     batch instead of one tokenizer call per row, the ids assembled into Arrow lists instead of Python lists, and a row
@@ -203,9 +201,12 @@ def build_text_batch_processor(
     eos_id = tokenizer.eos_token_id
     add_eos = append_eos and eos_id is not None
     cap = max_length - 1 if add_eos else max_length
-    if fast_bpe is _DEFAULT_FAST_BPE:
-        fast_bpe = build_fast_bpe(tokenizer, num_threads)
+    fast_bpe = build_fast_bpe(tokenizer, num_threads)
     backend = tokenizer.backend_tokenizer
+    if fast_bpe is None and num_threads > 1:
+        # One map uses the cores that its per-row worker processes used before; Rayon inherits their CPU affinity.
+        os.environ["TOKENIZERS_PARALLELISM"] = "true"
+        os.environ.setdefault("RAYON_NUM_THREADS", str(num_threads))
 
     def process_batch(batch: dict[str, list]) -> pa.Table:
         texts = [text for text in batch[text_field] if isinstance(text, str) and text]

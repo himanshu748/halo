@@ -8,19 +8,21 @@
 - Reference row (optimization tracks): nemotron-3.5-lightning-tokenization-cpu16
 - Best-use tracks: none
 - Team lead: @himanshu748
-- Branch of the public fork that holds the final code: work-opt-nemotron
+- Intended final branch of the public fork: work-opt-nemotron (publication is not authorized in this update)
 
 ## What changed and why
 
-Raw-text datasets using the HF tokenizer backend now take a batched path in `halo/data/preprocessed/tokenization.py` and `halo/data/pipeline/text_rows.py`. Each map encodes 1,000 documents per call and assembles token IDs directly into NumPy/Arrow arrays. Empty and non-string inputs are omitted during that map, removing the second rejected-row filter. EOS reservation, truncation, packing and the emitted token IDs stay aligned with the row processor, reducing host overhead without changing training rows.
+Batches raw-text preparation in halo/data/preprocessed/tokenization.py and halo/data/pipeline/text_rows.py, writing token IDs directly into NumPy/Arrow arrays and omitting rejected rows in the same map. Compatible byte-level BPEs use native tiktoken threads through halo/data/pipeline/fast_bpe.py; other tokenizers use HF's threaded batch encoder. NFC normalization avoids a full Unicode rescan at every Qwen launch. EOS, truncation, packing and token IDs are preserved.
 
 ## Result
 
-Provisional headline: **3762062.1 → 6286017.3 text-tokens/s**, gain **1.6709x**. This is not final.
+Implementation head: `ba6000c530bd160bd8fc851987676fd435e1bc2e`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. The implementation matches that head; `final_review` remains false.
+
+Provisional headline: **3788869.9 → 3788869.9 text-tokens/s**, gain **1.0000x**. This is not final.
 
 - Repeats: 3 per side; seed: not set for this CPU row.
-- Conditions: reference row nemotron-3.5-lightning-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 1.6709 (+67.09%): the geometric mean of the speedups of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the head's warm-up launch: whole sample 57.6/44.8, 44.0. Seconds the head's median saves in the clock and from launch to exit: whole sample 11.2/12.8. The head's warm-up launch in the clock over its measured median: whole sample 0.93. CPU seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.75/0.68 by process tree, -/- by cgroup.
-- whole sample: baseline 3762062.1, value 6286017.3 text-tokens/s.
+- Conditions: reference row nemotron-3.5-lightning-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 1.0000 (+0.00%): the geometric mean of the speedups of the 1 points both sides fit, a point within noise counted as 1.0 (whole sample). Not measured: none. Checks passed on every repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the head's warm-up launch: whole sample 55.1/49.9, 53.7. Seconds the head's median saves in the clock and from launch to exit: whole sample 3.2/5.2. The head's warm-up launch in the clock over its measured median: whole sample 1.05. CPU seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.72/0.46 by process tree, -/- by cgroup.
+- whole sample: baseline 3788869.9, value 4282296.0 text-tokens/s.
 
 ## How to reproduce
 
@@ -28,11 +30,12 @@ Provisional headline: **3762062.1 → 6286017.3 text-tokens/s**, gain **1.6709x*
 HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure nemotron-3.5-lightning-tokenization-cpu16 --root "/tmp/halo-reference-$(git rev-parse HEAD)"
 ```
 
-The reference row runs on 16 pinned CPUs; the manifest declares 1 GPU as the kit requires for CPU rows. Hardware label: pending: the CPU-only worker had no GPU. Runtime is not verified for this row.
+The reference row specifies 16 pinned CPUs. `run.gpus: 1` follows the README's explicit CPU-row convention, not an observed GPU count. Hardware label: unresolved: no GPU was measured and the template has no CPU label. Conservative runtime estimate: 10 minute(s), rounding up the full comparison-job duration including checkout, downloads, preparation, all launches and reporting; this overestimates one measure command. This is not a fresh-checkout timing verification on the bare public image. See `competition/VERIFY.md` for the unresolved public-image dependency issue.
 
 ## What it builds on
 
-Pending participant confirmation. The committed head uses Halo's existing Hugging Face tokenizer and Arrow APIs.
+- OpenAI and Shantanu Jain: tiktoken 0.14.0 CoreBPE (MIT; halo/data/pipeline/TIKTOKEN_LICENSE)
+- Halo's existing Hugging Face tokenizer and Apache Arrow APIs
 
 ## Limits
 

@@ -22,7 +22,6 @@ from halo.data.completion_spans import (
 )
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS, reject_unsupported_media_parts, resolve_json_value
 from halo.data.pipeline.coordinated_map import coordinated_filter, coordinated_map, resolve_map_num_proc
-from halo.data.pipeline.fast_bpe import build_fast_bpe
 from halo.data.pipeline.rejected_rows import is_valid_example, report_rejected_rows
 from halo.data.pipeline.text_rows import (
     build_chat_row_processor,
@@ -168,9 +167,7 @@ def _map_text_rows(
     dataset: Dataset, tokenizer: PreTrainedTokenizer, config: PreprocessingConfig, split_name: str
 ) -> Dataset:
     """Raw-text rows through the batched processor, which leaves the rejected rows out itself."""
-    num_proc = resolve_map_num_proc(config.num_proc)
-    fast_bpe = build_fast_bpe(tokenizer, num_proc)
-    # Native BPE owns the cores in-process; the HF fallback keeps its measured-faster process layout.
+    num_threads = resolve_map_num_proc(config.num_proc)
     tokenized = coordinated_map(
         dataset,
         build_text_batch_processor(
@@ -179,11 +176,10 @@ def _map_text_rows(
             text_field=config.text_field,
             append_eos=config.append_eos,
             truncate=not config.pack_sequences,
-            num_threads=num_proc if fast_bpe is not None else 1,
-            fast_bpe=fast_bpe,
+            num_threads=num_threads,
         ),
         desc=f"tokenizing {split_name}",
-        num_proc=None if fast_bpe is not None else num_proc,
+        num_proc=None,
         # Every source column goes, as at runtime: a source `labels` column would otherwise be baked as targets.
         remove_columns=list(dataset.column_names),
         batched=True,

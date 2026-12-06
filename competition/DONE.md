@@ -1,44 +1,41 @@
 # Submission packaging status
 
-All packages are provisional drafts for head `e0ad1ce69b63e9069597db65d8713b6bf1ac3fbd`. They are not final-reviewed submissions.
+These are provisional drafts for implementation head `ba6000c530bd160bd8fc851987676fd435e1bc2e`, measured against `f872dce7b4711790923f7981f4140d48be60b4d3`. All manifests keep `final_review: false`.
 
-## Ready
+## Measurement source and categories
 
-| Track | Selected reference row | Category | Official result |
-| --- | --- | --- | --- |
-| `opt-inkling` | `inkling2-small-data-processing-cpu16` | data-processing | included, 3 repeats per side |
-| `opt-gpt-oss` | `gpt-oss-20b-tokenization-cpu16` | tokenization | included, 3 repeats per side |
-| `opt-mistral` | `mistral-small-4-tokenization-cpu16` | tokenization | included, 3 repeats per side |
-| `opt-hf` | `qwen3-4b-tokenization-cpu16` | tokenization | included, 3 repeats per side |
-| `opt-gemma` | `gemma4-26b-a4b-tokenization-cpu16` | tokenization | included, 3 repeats per side |
-| `opt-nemotron` | `nemotron-3.5-lightning-tokenization-cpu16` | tokenization | included, 3 repeats per side |
-| `opt-meta` | `muse-glimmer-30b-tokenization-cpu16` | tokenization | pending; result fields intentionally empty |
+Every result comes from the single official run recorded in `/home/ubuntu/fleet/deepopt-finish2/RESULT.md`. Its twelve reports and result JSON files replace the older artifacts under `competition/artifacts/`. No result from an older head is used.
 
-The reference `opt-inkling` package is in `competition/submission.yaml` and `competition/SUBMISSION.md`. The other six pairs are under `competition/variants/<track>/`.
+| Track | Category retained from existing branch | Official gain |
+| --- | --- | ---: |
+| opt-inkling | data-processing | 1.9969x |
+| opt-gpt-oss | tokenization | 1.9306x |
+| opt-gemma | tokenization | 1.4569x |
+| opt-mistral | tokenization | 1.1918x |
+| opt-hf | tokenization | 1.5951x |
+| opt-nemotron | tokenization | 1.0000x |
+| opt-meta | tokenization | no measurement; result stays empty |
 
-`competition/variants/generate.py` reads `tracks.json`, the unchanged `template.yaml`, Halo's `rows.yaml`, and official measurement reports. It selects the completed data-processing or tokenization row with the highest official gain for each track. Reports with a different base or head are rejected for manifest use. Missing measurements leave result fields empty rather than borrowing preview or estimated values.
+Categories are preserved rather than reselected by maximum gain. Nemotron's headline is deliberately noise-adjusted to 1.0000x; its observed point value remains in the unchanged official block. Gemma, Mistral and Nemotron have lower gains than in the old run. Whether to enter those tracks is the participant's decision; Nemotron tokenization shows no scored improvement.
 
-Official reports and available result JSON files are under `competition/artifacts/<row>/`. Every artifact referenced by a manifest exists, is a regular file, matches the configured head, and is below 10 MB. All manifests preserve the template's keys and value types, use quoted `extra` strings, retain `result.seed: null`, and keep `final_review: false`. The acknowledgment text is unchanged.
+## Reproduction and generation
 
-The Inkling reproduce command passed fresh-checkout verification on both base and head with matching batch digests and no repository changes. See `competition/VERIFY.md` for the command, environment, timings, and the bare-image dependency issue.
-
-To sync newly finished measurements and regenerate every package from the Halo repository root:
+Each branch's active submission pair names its own track. The six non-Inkling templates also remain under `competition/variants/<track>/`. `tracks.json` pins the measured head and each declared category. The generator preserves the official result block verbatim, inserting only the template's `seed: null`.
 
 ```bash
-python3 competition/variants/generate.py --measurements /home/ubuntu/fleet/breadth-kit
+python3 competition/variants/generate.py --measurements /home/ubuntu/fleet/deepopt-finish2
 ```
 
-Update `competition/variants/tracks.json` first if the head, branch mapping, hardware, verified runtime, reuse credits, or agent list changes.
+Run this on `work`: the generator writes the Inkling pair to `competition/` and the other pairs to their variant directories. A track branch selects its matching variant pair afterward.
 
-## Blocked before final submission
+`run.gpus: 1` follows the README's explicit convention for CPU data-processing and tokenization rows; it does not claim a GPU was used. No seed was set. Runtime estimates round up each complete comparison job's duration from this run's `status.jsonl`, including checkout, downloads, preparation, all launches and reporting. They conservatively overestimate one `measure` command, not a verified empty-cache command on the bare public image.
 
-- Muse data processing was still running and Muse tokenization was still queued when this package was generated. `opt-meta` cannot be completed until an official three-repeat report exists; the generator may select either Muse category once both are available.
-- `run.hardware` is empty in every manifest. The CPU-only workers recorded `gpu_name: null`, so none of the allowed GPU labels can be inferred honestly. Fill this only from the actual rerun hardware.
-- Only Inkling data processing has a verified `run.minutes` value. The other rows retain `null` pending fresh base/head verification of their exact commands.
-- The bare public Halo image has an `aiohttp`/`aiobotocore` dependency failure. Verification succeeded only with the official measurement kit's dependency-refreshed image. Resolve or confirm the final rerun environment with the organizers.
-- `builds_on` is empty and the agent list contains only Qoder with model `not disclosed`. The participant must confirm third-party reuse credits and the complete coding-agent/model list.
-- The final public writeup is not yet supplied. Any desired trajectory archive and partner-track disclosures also remain unprovided.
-- A deeper optimization worker may replace the head or improve results. Regenerate all packages from the final reports and final head before submission; do not carry these provisional numbers forward automatically.
-- The public-fork branches, final publication, and final review remain for the orchestrator and participant. Nothing has been committed or pushed by this packaging task, and no `final_review: true` was written.
+The implementation tree outside `competition/` must match the measured head exactly. The unmeasured `629d9a18` change on `work` is reversed without rewriting history; older track branches merge the corrected `work` history, including `ba6000c5`. The native tiktoken dependency is credited in the manifests.
 
-The FastBPE/tiktoken commits `60389c18` and `ba6000c5` are later than the measured `e0ad1ce` head and are not described or credited by these packages. Public draft branches must therefore be built from `e0ad1ce` plus the packaging change, not from the later `work` tip, until fresh measurements and descriptions cover those commits.
+## Unresolved before final submission
+
+- `run.hardware` remains empty. The worker allocated no GPU; the README asks for the machine's GPU and the template permits only GPU labels. There is no documented CPU-only label, so none is invented.
+- Muse Glimmer has no measurement. Its result, artifacts and runtime remain empty.
+- The measurement image upgraded `aiobotocore`, `aiohttp` and `typing_extensions`. The bare public image's known dependency issue remains unresolved. `competition/VERIFY.md` is historical evidence for the old head only, not verification of this head or a source for its runtime estimates.
+- The completeness of third-party reuse credits and the coding-agent list still needs participant review.
+- The final writeup, any trajectory archive, public publication and final review remain the participant's decisions. This update does not authorize any public push.
