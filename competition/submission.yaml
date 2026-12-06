@@ -158,7 +158,7 @@ trajectories: []
 builds_on:
   - "https://huggingface.co/mistralai/Ministral-3-3B-Instruct-2512-BF16"
   - "Halo's Ministral 3 LoRA example (examples/sft/ministral3/ministral3-14b-ultrachat-lora.yaml)"
-writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
+writeup: "https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-ft-mistral-writeup"
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
