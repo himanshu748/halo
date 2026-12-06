@@ -1,11 +1,14 @@
-"""Compatible byte-level BPEs through native C++ Arrow-to-Arrow BPE and tiktoken's CoreBPE (MIT)."""
+"""Compatible byte-level BPEs through in-tree C11 Arrow-to-Arrow BPE and optional tiktoken."""
 
+import atexit
 import ctypes
 import functools
-import importlib.util
 import json
 import os
 import re
+import shutil
+import subprocess
+import tempfile
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -13,26 +16,17 @@ from pathlib import Path
 import numpy as np
 import pyarrow as pa
 from datasets import Dataset, DatasetInfo, Features, Value
+from datasets.table import InMemoryTable
 
+try:
+    from tiktoken import _tiktoken  # type: ignore[import-not-found]
+except ImportError:
+    _tiktoken = None
 
-def _load_bundled_tiktoken():
-    for candidate in Path(__file__).parent.glob("_tiktoken*.so"):
-        spec = importlib.util.spec_from_file_location("_tiktoken", candidate)
-        if spec is None or spec.loader is None:
-            continue
-        module = importlib.util.module_from_spec(spec)
-        try:
-            spec.loader.exec_module(module)
-        except OSError:
-            continue
-        return module
-    return None
-
-
-_tiktoken = _load_bundled_tiktoken()
-
-_NATIVE_SO_PATH = Path(__file__).with_name("_fast_bpe_native.so")
+_NATIVE_C_PATH = Path(__file__).with_name("fast_bpe_native.c")
 _TEXT_ARROW_FEATURES = Features({"input_ids": [Value("int32")], "attention_mask": [Value("int8")]})
+_TEXT_ARROW_SCHEMA = _TEXT_ARROW_FEATURES.arrow_schema
+_native_build_dir: tempfile.TemporaryDirectory[str] | None = None
 
 
 class _ArrowStringChunk(ctypes.Structure):
@@ -68,10 +62,36 @@ class _NativeResultOwner:
 
 @functools.lru_cache(maxsize=1)
 def _load_native_bpe_lib() -> ctypes.CDLL | None:
-    if not _NATIVE_SO_PATH.is_file():
+    global _native_build_dir
+    if not _NATIVE_C_PATH.is_file():
+        return None
+    compiler = shutil.which("gcc") or shutil.which("cc")
+    if compiler is None:
+        return None
+    build_dir = tempfile.TemporaryDirectory(prefix="halo_fast_bpe_")
+    _native_build_dir = build_dir
+    atexit.register(build_dir.cleanup)
+    so_path = os.path.join(build_dir.name, "_fast_bpe_native.so")
+    proc = subprocess.run(
+        [
+            compiler,
+            "-O2",
+            "-std=c11",
+            "-shared",
+            "-fPIC",
+            "-pthread",
+            f"-I{_NATIVE_C_PATH.parent}",
+            str(_NATIVE_C_PATH),
+            "-o",
+            so_path,
+        ],
+        capture_output=True,
+        check=False,
+    )
+    if proc.returncode != 0:
         return None
     try:
-        lib = ctypes.CDLL(str(_NATIVE_SO_PATH))
+        lib = ctypes.CDLL(so_path)
     except OSError:
         return None
     lib.bpe_load_json.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.c_int]
@@ -191,13 +211,14 @@ def encode_arrow_text_dataset(
         id_chunks.append(pa.ListArray.from_arrays(off_arr, id_arr))
         mask_chunks.append(pa.ListArray.from_arrays(off_arr, shared_ones.slice(0, view.num_tokens)))
 
-    out_tbl = pa.table(
-        {
-            "input_ids": pa.chunked_array(id_chunks, type=pa.list_(pa.int32())),
-            "attention_mask": pa.chunked_array(mask_chunks, type=pa.list_(pa.int8())),
-        }
+    out_tbl = pa.Table.from_arrays(
+        [
+            pa.chunked_array(id_chunks, type=pa.list_(pa.int32())),
+            pa.chunked_array(mask_chunks, type=pa.list_(pa.int8())),
+        ],
+        schema=_TEXT_ARROW_SCHEMA,
     )
-    return Dataset(out_tbl, info=DatasetInfo(features=_TEXT_ARROW_FEATURES))
+    return Dataset(InMemoryTable(out_tbl), info=DatasetInfo(features=_TEXT_ARROW_FEATURES))
 
 
 @functools.lru_cache(maxsize=1)
