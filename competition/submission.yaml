@@ -1,37 +1,37 @@
 schema: 1
 track: opt-mistral
-partner_tracks: []
-title: Batched Arrow-native tokenization for raw-text preparation
-description: Adds a batched raw-text path for HF tokenizers in halo/data/preprocessed/tokenization.py and halo/data/pipeline/text_rows.py.
-  It encodes 1,000 documents per call, writes token IDs directly into NumPy/Arrow arrays, and removes the second rejected-row
-  filter while preserving EOS, truncation, packing and token IDs.
+partner_tracks:
+- modal
+title: Native byte-level BPE for Mistral raw-text preparation
+description: Encodes compatible byte-level BPEs directly from Arrow string buffers. Builds the in-tree C++ source inside the
+  tokenization clock in a temporary directory and uses the Hugging Face path where needed.
 base_commit: "f872dce7b4711790923f7981f4140d48be60b4d3"
 run:
   command: HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure mistral-small-4-tokenization-cpu16
     --root "/tmp/halo-reference-$(git rev-parse HEAD)"
   config: scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml
   gpus: 1
-  hardware: ''
-  minutes: null
+  hardware: H100
+  minutes: 1.4362833333333334
 result:
   metric: text-tokens per second over the whole pinned text sample, on 16 pinned CPUs
   unit: text-tokens/s
-  baseline: 3899652.8
-  value: 6427060.2
   repeats: 3
-  seed: null
+  baseline: 4010965.2
+  value: 10301565.4
   conditions: 'reference row mistral-small-4-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map
     workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved
-    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 1.6481 (+64.81%): the geometric mean of the speedups
+    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 2.5684 (+156.84%): the geometric mean of the speedups
     of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
     repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 53.0/43.4, 43.0. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 10.6/9.6. The head''s warm-up launch in the clock over its measured median: whole sample 1.00. CPU
-    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.72/0.66 by process tree, -/- by cgroup.'
+    head''s warm-up launch: whole sample 52.7/36.3, 34.4. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 15.9/16.4. The head''s warm-up launch in the clock over its measured median: whole sample 0.95. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.71/0.37 by process tree, -/- by cgroup.'
   points:
   - label: whole sample
-    baseline: 3899652.8
-    value: 6427060.2
+    baseline: 4010965.2
+    value: 10301565.4
+  seed: null
 optimization:
   category: tokenization
   dataset: HuggingFaceFW/fineweb-edu
@@ -49,27 +49,30 @@ finetune:
   eval_data: ''
   post: ''
 partner:
-  used: ''
+  used: Modal ran the three-repeat comparisons and separate reproduction commands in the unmodified Hopper 1.3.0 judge image
+    with one H100 80 GB GPU, 16 reserved and capped CPUs and 32 GiB RAM. Tokenization ran on CPU.
   url: ''
   video: ''
 final_review: false
 trajectories: []
-builds_on: []
+builds_on:
+- Halo's raw-text pipeline, Apache Arrow, Oniguruma and Hugging Face Tokenizers
+- The team's opt-nemotron and opt-inkling tracks' in-tree BPE and temporary-build approach; no source copied
+- Modal sandbox harness supplied by the team's opt-gemma session
 writeup: ''
 artifacts:
 - competition/artifacts/mistral-small-4-tokenization-cpu16/report.txt
 - competition/artifacts/mistral-small-4-tokenization-cpu16/result.json
+- competition/artifacts/mistral-small-4-tokenization-cpu16/launches.tar.gz
 agents:
 - name: Qoder
   model: not disclosed
-notes: Provisional draft for head e0ad1ce69b63e9069597db65d8713b6bf1ac3fbd; not the final reviewed submission. Result values
-  come unchanged from competition/artifacts/mistral-small-4-tokenization-cpu16/report.txt. run.hardware is empty because the
-  CPU-only measurement workers recorded no GPU type. run.minutes is empty pending verification of this row's exact reproduce
-  command. builds_on and the completeness of agents require participant confirmation. Regenerate from final measurement reports
-  before submission.
-limitations: 'Applies only to raw-text datasets with tokenizer_backend: hf. Chat, VLM and gigatoken paths are unchanged. The
-  batched map holds up to 1,000 encoded documents before Arrow assembly, which can increase peak memory. Only the listed CPU
-  reference row was measured; GPU training throughput and other datasets were not tested.'
+- name: Devin (Cognition AI)
+  model: Not exposed in session; owner confirmation pending
+notes: Measured code 8d2af1499cabb8f41d1cf31982489b21a1ee11de. The result block comes from the unmodified reference kit. The
+  runtime is the standalone head reproduction command, including setup and launch.
+limitations: Native tokenization is limited to compatible byte-level BPE configurations on raw-text Arrow strings. The measured
+  result covers one CPU tokenization row, not GPU training throughput.
 extra:
   model: "mistralai/Mistral-Small-4-119B-2603"
   reference_row: "mistral-small-4-tokenization-cpu16"

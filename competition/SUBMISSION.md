@@ -6,21 +6,21 @@
 - Model: mistralai/Mistral-Small-4-119B-2603
 - Category (optimization tracks): tokenization
 - Reference row (optimization tracks): mistral-small-4-tokenization-cpu16
-- Best-use tracks: none
+- Best-use tracks: Modal
 - Team lead: @himanshu748
 - Branch of the public fork that holds the final code: work-opt-mistral
 
 ## What changed and why
 
-Raw-text datasets using the HF tokenizer backend now take a batched path in `halo/data/preprocessed/tokenization.py` and `halo/data/pipeline/text_rows.py`. Each map encodes 1,000 documents per call and assembles token IDs directly into NumPy/Arrow arrays. Empty and non-string inputs are omitted during that map, removing the second rejected-row filter. EOS reservation, truncation, packing and the emitted token IDs stay aligned with the row processor, reducing host overhead without changing training rows.
+The raw-text map reads Arrow string buffers directly and runs byte-level BPE in C++. It takes the split, vocabulary and merge ranks from the loaded tokenizer. The map builds the encoder with the image's `g++` inside the tokenization clock, in a temporary directory, with no install or persistent cache. Unsupported configurations, build failures, added-token matches and Unicode property differences use Hugging Face Tokenizers instead.
+
+On the entire pinned sample, the native path and Hugging Face produced identical token IDs and attention masks.
 
 ## Result
 
-Provisional headline: **3899652.8 → 6427060.2 text-tokens/s**, gain **1.6481x**. This is not final.
+Median throughput rose from 4,010,965.2 to 10,301,565.4 text-tokens/s (2.5684×). Median launch-to-exit time fell from 52.7 to 36.3 seconds. Three interleaved measured launches per side followed the discarded warm-ups. Inputs, batch digests, cold launches and whole launches passed the reference kit checks.
 
-- Repeats: 3 per side; seed: not set for this CPU row.
-- Conditions: reference row mistral-small-4-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 1.6481 (+64.81%): the geometric mean of the speedups of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the head's warm-up launch: whole sample 53.0/43.4, 43.0. Seconds the head's median saves in the clock and from launch to exit: whole sample 10.6/9.6. The head's warm-up launch in the clock over its measured median: whole sample 1.00. CPU seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.72/0.66 by process tree, -/- by cgroup.
-- whole sample: baseline 3899652.8, value 6427060.2 text-tokens/s.
+[Kit report](artifacts/mistral-small-4-tokenization-cpu16/report.txt) · [Raw result](artifacts/mistral-small-4-tokenization-cpu16/result.json) · [Launch logs](artifacts/mistral-small-4-tokenization-cpu16/launches.tar.gz)
 
 ## How to reproduce
 
@@ -28,15 +28,19 @@ Provisional headline: **3899652.8 → 6427060.2 text-tokens/s**, gain **1.6481x*
 HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure mistral-small-4-tokenization-cpu16 --root "/tmp/halo-reference-$(git rev-parse HEAD)"
 ```
 
-The reference row runs on 16 pinned CPUs; the manifest declares 1 GPU as the kit requires for CPU rows. Hardware label: pending: the CPU-only worker had no GPU. Runtime is not verified for this row.
+Run the command from the base and measured code checkouts. To reproduce the paired comparison from the measured code, use `python scripts/benchmarks/reference/compare.py run mistral-small-4-tokenization-cpu16 --base f872dce7b4711790923f7981f4140d48be60b4d3 --repeats 3`.
 
 ## What it builds on
 
-Pending participant confirmation. The committed head uses Halo's existing Hugging Face tokenizer and Arrow APIs.
+The encoder uses Halo's raw-text pipeline, Apache Arrow, Oniguruma and Hugging Face Tokenizers. It follows the in-tree BPE and temporary-build approach reported by the team's opt-nemotron and opt-inkling tracks; no encoder source was copied. The team's opt-gemma session supplied the Modal harness.
+
+## Platforms used
+
+Modal ran the paired comparisons and standalone reproduction commands in the unmodified `public.ecr.aws/whitecircle/halo:hopper-1.3.0` judge image. Each sandbox had one H100 80 GB GPU, 16 reserved and capped CPU cores and 32 GiB RAM. The row measures CPU tokenization, not GPU throughput.
 
 ## Limits
 
-Applies only to raw-text datasets with tokenizer_backend: hf. Chat, VLM and gigatoken paths are unchanged. The batched map holds up to 1,000 encoded documents before Arrow assembly, which can increase peak memory. Only the listed CPU reference row was measured; GPU training throughput and other datasets were not tested.
+The native path handles compatible byte-level BPE configurations on raw-text Arrow strings. The result covers only the pinned CPU tokenization row. Chat, VLM and gigatoken paths are unchanged. The result does not measure GPU training throughput.
 
 ## Acknowledgment
 
