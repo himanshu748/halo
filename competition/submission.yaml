@@ -2,14 +2,16 @@ schema: 1
 track: opt-nemotron
 partner_tracks:
 - modal
-title: Native C11 Arrow-direct BPE tokenizer and buffered local Parquet loading
+title: Native C11 zero-copy Arrow BPE tokenizer, lazy tokenizer proxy, and mmap local Parquet loading
 description: Adds an in-tree C11 multi-threaded byte-level BPE tokenizer (halo/data/pipeline/_native_bpe.c,
-  _unicode_table.h, native_bpe.py) that decodes UTF-8 Arrow string buffers directly into Arrow ListArray
-  output buffers (input_ids and attention_mask) without Python per-row materialization, preserving exact
-  Tekken/Nemotron regex pre-tokenization, LeftmostLongest added-token matching, ignore_merges, EOS, and
-  truncation semantics with automatic fallback for unsupported tokenizers. Overlaps C11 compilation and
-  local vocab loading with AutoTokenizer.from_pretrained in prepare_dataset_tool.py, and loads local
-  Parquet files directly via multi-threaded buffered pyarrow.parquet.read_table in halo/data/sources/loading.py.
+  _unicode_table.h, native_bpe.py) that decodes UTF-8 Arrow string buffers directly into zero-copy
+  chunked Arrow ListArray buffers (input_ids and shared-buffer attention_mask) without Python per-row
+  materialization or whole-array copies, preserving exact Tekken/Nemotron regex pre-tokenization,
+  LeftmostLongest added-token matching, ignore_merges, EOS, and truncation semantics with automatic
+  fallback for unsupported tokenizers. Uses a lazy NativeFastTokenizer proxy reading special-token IDs
+  from tokenizer_config.json to avoid eager AutoTokenizer.from_pretrained inside the clock while
+  overlapping C11 compilation and local vocab loading with memory-mapped pyarrow.parquet.read_table
+  (use_threads=True, memory_map=True, pre_buffer=False), and wraps the output directly in InMemoryTable.
 base_commit: "f872dce7b4711790923f7981f4140d48be60b4d3"
 run:
   command: HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" HF_HUB_DISABLE_IMPLICIT_TOKEN=1 python scripts/benchmarks/reference/compare.py
@@ -22,21 +24,21 @@ result:
   metric: text-tokens per second over the whole pinned text sample, on 16 pinned CPUs
   unit: text-tokens/s
   repeats: 3
-  baseline: 4830430.4
-  value: 37511509.2
+  baseline: 4107030.9
+  value: 40062894.3
   conditions: 'reference row nemotron-3.5-lightning-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only,
     16 map workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved
-    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 7.7657 (+676.57%): the geometric mean of the speedups
+    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 9.7547 (+875.47%): the geometric mean of the speedups
     of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
     repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 38.9/18.0, 19.8. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 18.9/20.9. The head''s warm-up launch in the clock over its measured median: whole sample 1.08. CPU
-    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.75/0.26 by process tree, -/- by cgroup.'
+    head''s warm-up launch: whole sample 45.6/21.2, 19.6. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 22.9/24.4. The head''s warm-up launch in the clock over its measured median: whole sample 0.94. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.74/0.28 by process tree, -/- by cgroup.'
   seed: null
   points:
   - label: whole sample
-    baseline: 4830430.4
-    value: 37511509.2
+    baseline: 4107030.9
+    value: 40062894.3
 optimization:
   category: tokenization
   dataset: HuggingFaceFW/fineweb-edu
@@ -63,6 +65,7 @@ builds_on:
 - 'OpenAI and Shantanu Jain: tiktoken 0.14.0 CoreBPE (MIT; halo/data/pipeline/TIKTOKEN_LICENSE, retained from earlier branch commits for compatible fallback paths)'
 - Halo's existing Hugging Face tokenizer and Apache Arrow APIs
 - HuggingFace tokenizers 0.23.1 Unicode category semantics (used to generate the compact C11 lookup table in halo/data/pipeline/_unicode_table.h)
+- Lazy NativeFastTokenizer proxy and InMemoryTable wrapping pattern adapted from our team's public work-opt-gpt-oss branch (commit c4e09d9)
 writeup: competition/SUBMISSION.md
 artifacts:
 - competition/artifacts/nemotron-3.5-lightning-tokenization-cpu16/report.txt
@@ -75,10 +78,10 @@ agents:
   model: not disclosed
 notes: 'Measured in unmodified public.ecr.aws/whitecircle/halo:hopper-1.3.0 on Modal (NVIDIA H100 80GB HBM3, 16 pinned CPUs 0-15,
   32 GiB RAM, token-free HF_HUB_DISABLE_IMPLICIT_TOKEN=1) comparing base f872dce7b4711790923f7981f4140d48be60b4d3 against head
-  ca508f93e3874825f162c8d094eab933586576b6 across 3 interleaved cold repeats per side plus 1 discarded warm-up launch per side.
-  Raw base repeats: 4,830,430.4 / 4,700,680.4 / 4,854,988.1 text-tokens/s (median 4,830,430.4). Raw head repeats: 36,716,723.9 /
-  37,511,509.2 / 37,747,573.1 text-tokens/s (median 37,511,509.2). Standalone compare.py measure on head: 37,602,541.8 text-tokens/s
-  (17.7s wall time). All kit checks passed (inputs, batch_digests, cold_launches, whole_launch). Held at final_review: false
+  070a7cd59280aa47860f4798519ba36e85c73f94 across 3 interleaved cold repeats per side plus 1 discarded warm-up launch per side.
+  Raw base repeats: 4,159,299.8 / 3,842,590.8 / 4,107,030.9 text-tokens/s (median 4,107,030.9). Raw head repeats: 38,637,194.5 /
+  40,602,698.8 / 40,062,894.3 text-tokens/s (median 40,062,894.3). Standalone compare.py measure on head: 39,748,835.5 text-tokens/s
+  (20.5s wall time). All kit checks passed (inputs, batch_digests, cold_launches, whole_launch). Held at final_review: false
   pending owner review.'
 limitations: 'Applies to raw-text datasets with tokenizer_backend: hf whose tokenizer.json matches the supported Tekken/ByteLevel
   BPE contract (exact pre-tokenizer regex, null normalizer, non-normalized added tokens); all other tokenizers fall back
