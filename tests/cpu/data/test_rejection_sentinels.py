@@ -3,6 +3,7 @@
 ``list<null>``, which raises ``TypeError`` against real ``list<int64>`` shards. :func:`build_rejection_row` and
 :func:`blank_conversation` carry real types; the VLM map pins its schema via ``features=``."""
 
+import json
 import shutil
 
 import pyarrow as pa
@@ -18,7 +19,7 @@ from halo.configs.grpo_online import OnlineGRPOScriptArguments
 from halo.data.pipeline.coordinated_map import coordinated_map_and_filter
 from halo.data.pipeline.rejected_rows import blank_conversation, build_rejection_row, is_valid_example
 from halo.data.pipeline.text_rows import build_chat_row_processor
-from halo.data.preprocessed import tokenization
+from halo.data.preprocessed import prepare_dataset_tool, tokenization
 from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.tokenization import tokenize_dataset, tokenize_vlm_dataset
 from halo.data.turn_markers import resolve_eos_token_ids
@@ -295,6 +296,42 @@ def test_text_bake_threads_encode_chunked_arrow_in_order(monkeypatch, workers):
     assert result[:]["input_ids"] == expected
     assert result[:]["attention_mask"] == [[1] * len(row) for row in expected]
     assert result.data.column("input_ids").num_chunks > 1
+
+
+@pytest.mark.skipif(not shutil.which("g++"), reason="requires a C++ compiler")
+@pytest.mark.parametrize("unsupported", [False, True])
+def test_local_bpe_loads_hf_only_for_fallback(tmp_path, monkeypatch, unsupported):
+    specials = dict(unk_token="<unk>", eos_token="<eos>", pad_token="<pad>", bos_token="<bos>", mask_token="<mask>")
+    vocab = {token: i for i, token in enumerate((*specials.values(), "a", "▁", "▁a", "🚀"))}
+    backend = Tokenizer(BPE(vocab, [("▁", "a")], unk_token="<unk>"))
+    backend.normalizer = Replace(" ", "▁")
+    hf = PreTrainedTokenizerFast(tokenizer_object=backend, **specials)
+    hf.backend_tokenizer.save(str(tmp_path / "tokenizer.json"))
+    path = tmp_path / "tokenizer.json"
+    data = json.loads(path.read_text())
+    if unsupported:
+        data["added_tokens"][0]["lstrip"] = True
+    path.write_text(json.dumps(data))
+    (tmp_path / "tokenizer_config.json").write_text(json.dumps({"tokenizer_class": "GemmaTokenizer", **specials}))
+    loads = []
+
+    def from_pretrained(*args, **kwargs):
+        loads.append(args[0])
+        return hf
+
+    monkeypatch.setattr(prepare_dataset_tool.AutoTokenizer, "from_pretrained", from_pretrained)
+    config = PreprocessingConfig(
+        model_name_or_path=str(tmp_path), mode="text", max_length=5, num_proc=1, trust_remote_code=False
+    )
+    tokenizer = prepare_dataset_tool.load_tokenizer(config)
+    sentences = ["a a 🚀", "a<eos>"]
+    result = tokenize_dataset(Dataset.from_dict({"text": sentences}), tokenizer, config)
+    assert result[:]["input_ids"] == [hf.encode(text, add_special_tokens=False)[:4] + [1] for text in sentences]
+    assert len(tokenizer) == len(hf)
+    assert tokenizer.eos_token_id == hf.eos_token_id
+    assert loads == ([str(tmp_path)] if unsupported else [])
+    assert tokenizer.backend_tokenizer.to_str() == hf.backend_tokenizer.to_str()
+    assert loads == [str(tmp_path)]
 
 
 def test_map_and_filter_survives_all_rejected_string_writer_batch():

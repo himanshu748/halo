@@ -8,7 +8,10 @@
 #include <string_view>
 #include <thread>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
+
+#include "native_bpe_json.h"
 
 namespace {
 struct Merge { uint32_t rank, id; };
@@ -306,6 +309,154 @@ extern "C" void* bpe_create(
 }
 
 extern "C" void bpe_destroy(void* model) { delete static_cast<BpeHandle*>(model); }
+
+extern "C" void* bpe_create_from_json(
+    const char* json, size_t size, const char* const* specials, uint32_t* special_ids, size_t special_count,
+    size_t* vocab_size, size_t workers
+) {
+    using namespace bpe_json;
+    try {
+        const auto root = object(View(json, size));
+        require(root.at("version") == "\"1.0\"" && root.at("padding") == "null" && root.at("truncation") == "null");
+        const auto normalizer = object(root.at("normalizer"));
+        require(normalizer.size() == 3 && normalizer.at("type") == "\"Replace\"");
+        const auto pattern = object(normalizer.at("pattern"));
+        require(pattern.size() == 1);
+        const auto delimiter = string(pattern.at("String"));
+        const auto replacement = string(normalizer.at("content"));
+        const auto scalar = [](View s) {
+            return !s.empty() && s.size() <= 4 && (s.size() == 1 || static_cast<unsigned char>(s[0]) >= 0xc0)
+                && std::all_of(s.begin() + 1, s.end(), [](unsigned char c) { return (c & 0xc0) == 0x80; });
+        };
+        require(scalar(delimiter) && !replacement.empty() && delimiter.find('\0') == View::npos
+                && replacement.find('\0') == View::npos && replacement.find(delimiter) == View::npos);
+        if (root.at("pre_tokenizer") != "null") {
+            const auto split = object(root.at("pre_tokenizer"));
+            const auto split_pattern = object(split.at("pattern"));
+            require(split.size() == 4 && split_pattern.size() == 1 && split.at("type") == "\"Split\""
+                    && string(split_pattern.at("String")) == delimiter
+                    && split.at("behavior") == "\"MergedWithPrevious\"" && split.at("invert") == "false");
+        }
+        if (root.at("post_processor") != "null") {
+            const auto post = object(root.at("post_processor"));
+            size_t count = 0;
+            require(post.at("type") == "\"TemplateProcessing\"");
+            items(post.at("single"), [&](View value) {
+                const auto item = object(value);
+                const auto sequence = object(item.at("Sequence"));
+                require(item.size() == 1 && sequence.size() == 2 && sequence.at("id") == "\"A\""
+                        && sequence.at("type_id") == "0");
+                ++count;
+            });
+            require(count == 1);
+        }
+        const auto model = object(root.at("model"));
+        require(model.at("type") == "\"BPE\"" && model.at("dropout") == "null"
+                && model.at("continuing_subword_prefix") == "null" && model.at("end_of_word_suffix") == "null"
+                && (!model.contains("ignore_merges") || model.at("ignore_merges") == "false"));
+        const auto boolean = [&](const char* key) {
+            const auto v = model.at(key);
+            require(v == "true" || v == "false");
+            return v == "true";
+        };
+        const auto byte_fallback = boolean("byte_fallback");
+        const auto fuse = boolean("fuse_unk");
+        Symbols vocab;
+        std::unordered_set<uint32_t> ids;
+        fields(model.at("vocab"), [&](std::string key, View value) {
+            const auto token = id(value);
+            require(ids.insert(token).second && vocab.emplace(std::move(key), token).second);
+        });
+        const auto unk = vocab.at(string(model.at("unk_token")));
+        std::vector<View> rules;
+        items(model.at("merges"), [&](View merge) { rules.push_back(merge); });
+        require(rules.size() < (1U << 31));
+        BpeModel b(rules.size());
+        b.delimiter = delimiter;
+        b.replacement = replacement;
+        b.unk = unk;
+        b.fuse = fuse;
+        for (const auto& [token, value] : vocab) {
+            if (!scalar(token)) continue;
+            if (token.size() == 1) b.ascii[static_cast<unsigned char>(token[0])] = value;
+            else b.symbols.emplace(token, value);
+        }
+        std::unordered_set<uint32_t> fallback{unk};
+        for (unsigned byte = 0; byte < 256; ++byte) {
+            constexpr char hex[] = "0123456789ABCDEF";
+            const char name[] = {'<', '0', 'x', hex[byte >> 4], hex[byte & 15], '>', '\0'};
+            b.byte_ids[byte] = byte_fallback ? vocab.at(name) : absent;
+            if (byte_fallback) fallback.insert(b.byte_ids[byte]);
+        }
+        items(root.at("added_tokens"), [&](View text) {
+            const auto added = object(text);
+            require(added.size() == 7 && added.at("single_word") == "false" && added.at("lstrip") == "false"
+                    && added.at("rstrip") == "false" && added.at("normalized") == "false"
+                    && (added.at("special") == "true" || added.at("special") == "false"));
+            const auto token = string(added.at("content"));
+            const auto value = id(added.at("id"));
+            require(!token.empty() && b.added.emplace(token, value).second);
+            const auto present = vocab.find(token);
+            require(present == vocab.end() ? ids.insert(value).second : present->second == value);
+            b.added_start[static_cast<unsigned char>(token[0])] = true;
+            b.max_added = std::max(b.max_added, token.size());
+        });
+        for (size_t i = 0; i < special_count; ++i) special_ids[i] = b.added.at(specials[i]);
+        struct Rule { uint64_t key; uint32_t merged; };
+        std::vector<Rule> resolved(rules.size());
+        const bool candidate_split = scalar(replacement) && vocab.contains(replacement);
+        std::atomic_bool failed{false};
+        const auto resolve = [&](size_t begin, size_t end) {
+            try {
+                for (size_t i = begin; i < end; ++i) {
+                    Reader rule(rules[i]);
+                    require(rule.take('['));
+                    auto left = rule.string();
+                    require(rule.take(','));
+                    auto right = rule.string();
+                    require(rule.take(']') && rule.done());
+                    const auto key = pair_key(vocab.at(left), vocab.at(right));
+                    left += right;
+                    resolved[i] = {key, vocab.at(left)};
+                }
+            } catch (...) {
+                failed.store(true, std::memory_order_relaxed);
+            }
+        };
+        {
+            workers = std::max<size_t>(1, std::min({workers, rules.size() / 4096, size_t{4}}));
+            std::vector<std::jthread> threads;
+            for (size_t t = 1; t < workers; ++t)
+                threads.emplace_back(resolve, rules.size() * t / workers, rules.size() * (t + 1) / workers);
+            resolve(0, rules.size() / workers);
+        }
+        require(!failed);
+        bool can_split = candidate_split;
+        for (uint32_t i = 0; i < resolved.size(); ++i) {
+            const auto [key, merged] = resolved[i];
+            auto& entry = b.merges.entries[b.merges.slot(key)];
+            entry = {key, {i, merged}};
+            if (can_split && (fallback.contains(key >> 32) || fallback.contains(static_cast<uint32_t>(key))
+                              || fallback.contains(merged))) can_split = false;
+        }
+        if (can_split) {
+            // A merge can cross the proposed boundary only if its surface contains that preceding byte and marker.
+            std::fill(b.split_after + 1, b.split_after + 128, true);
+            if (replacement.size() == 1) b.split_after[static_cast<unsigned char>(replacement[0])] = false;
+            // A conservative superset: every merge output has a vocabulary entry.
+            for (const auto& [token, value] : vocab) {
+                for (size_t i = token.find(replacement, 1); i != View::npos; i = token.find(replacement, i + 1)) {
+                    const auto previous = static_cast<unsigned char>(token[i - 1]);
+                    if (previous < 128) b.split_after[previous] = false;
+                }
+            }
+        }
+        *vocab_size = ids.size();
+        return new BpeHandle(std::move(b));
+    } catch (...) {
+        return nullptr;
+    }
+}
 
 extern "C" void bpe_free_tokens(void* tokens) { delete static_cast<Tokens*>(tokens); }
 

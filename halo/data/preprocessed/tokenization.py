@@ -24,7 +24,7 @@ from halo.data.completion_spans import (
 )
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS, reject_unsupported_media_parts, resolve_json_value
 from halo.data.pipeline.coordinated_map import coordinated_filter, coordinated_map, resolve_map_num_proc
-from halo.data.pipeline.native_bpe import NativeBpeLibrary, native_bpe_library
+from halo.data.pipeline.native_bpe import LazyNativeTokenizer, NativeBpeLibrary, native_bpe_library
 from halo.data.pipeline.rejected_rows import is_valid_example, report_rejected_rows
 from halo.data.pipeline.text_rows import (
     build_chat_row_processor,
@@ -172,8 +172,8 @@ def _drop_rejected_rows(
 
 def _tokenize_native_text(
     dataset: Dataset,
-    native: NativeBpeLibrary,
-    tokenizer: PreTrainedTokenizer,
+    native: NativeBpeLibrary | LazyNativeTokenizer,
+    tokenizer: PreTrainedTokenizer | LazyNativeTokenizer,
     config: PreprocessingConfig,
     workers: int,
 ) -> Dataset:
@@ -192,7 +192,7 @@ def _tokenize_native_text(
 
 
 def _map_text_rows(
-    dataset: Dataset, tokenizer: PreTrainedTokenizer, config: PreprocessingConfig, split_name: str
+    dataset: Dataset, tokenizer: PreTrainedTokenizer, config: PreprocessingConfig, split_name: str, *, allow_native=True
 ) -> Dataset:
     """Raw-text rows through the batched processor, which leaves the rejected rows out itself."""
     kwargs = {
@@ -205,7 +205,9 @@ def _map_text_rows(
     column_type = dataset.data.schema.field(config.text_field).type
     backend = tokenizer.backend_tokenizer
     workers = resolve_map_num_proc(config.num_proc)
-    with native_bpe_library(backend, enabled=pa.types.is_string(column_type), tokenizer=tokenizer) as native:
+    with native_bpe_library(
+        backend, enabled=allow_native and pa.types.is_string(column_type), tokenizer=tokenizer
+    ) as native:
         if native is not None and launcher_global_world_size() == 1 and dataset._indices is None and len(dataset):
             tokenized = _tokenize_native_text(dataset, native, tokenizer, config, workers)
         else:
@@ -228,6 +230,11 @@ def _map_text_rows(
             )
             if native is not None:
                 tokenized.reset_format()
+    _report_text_rows(dataset, tokenized, config, split_name)
+    return tokenized
+
+
+def _report_text_rows(dataset, tokenized, config, split_name):
     _report_dropped_rows(
         len(dataset),
         len(tokenized),
@@ -240,7 +247,6 @@ def _map_text_rows(
         context=f"tokenization of '{split_name}' (rows over max_length={config.max_length})",
         max_length=config.max_length,
     )
-    return tokenized
 
 
 def _reject_fully_masked_labels(tokenized: Dataset, split_name: str) -> None:
@@ -326,7 +332,7 @@ def _bake_labels(
 
 def tokenize_dataset(
     dataset: Dataset,
-    tokenizer: PreTrainedTokenizer,
+    tokenizer: PreTrainedTokenizer | LazyNativeTokenizer,
     config: PreprocessingConfig,
     split_name: str = "train",
     *,
@@ -335,6 +341,25 @@ def tokenize_dataset(
     """Input_ids and attention_mask, plus labels under ``train_on_completions_only``; resolves unset terminators.
     Refuses ``reasoning_effort_field`` under a template that renders no level, as run setup does, since a run training
     the baked rows renders none of them."""
+    was_lazy = isinstance(tokenizer, LazyNativeTokenizer)
+    if was_lazy:
+        if (
+            config.mode == "text"
+            and config.tokenizer_backend == "hf"
+            and not config.reasoning_effort_field
+            and not config.train_on_completions_only
+            and launcher_global_world_size() == 1
+            and dataset._indices is None
+            and len(dataset)
+            and pa.types.is_string(dataset.data.schema.field(config.text_field).type)
+            and tokenizer.load() is not None
+        ):
+            tokenized = _tokenize_native_text(
+                dataset, tokenizer, tokenizer, config, resolve_map_num_proc(config.num_proc)
+            )
+            _report_text_rows(dataset, tokenized, config, split_name)
+            return tokenized
+        tokenizer = tokenizer.materialize()
     reject_unrendered_reasoning_effort(tokenizer, config.reasoning_effort_field)
     tokenizer = resolve_tokenizer_backend(tokenizer, config.tokenizer_backend)
     if config.mode != "text" and eos_token_ids is None:
@@ -347,7 +372,7 @@ def tokenize_dataset(
         and callable(getattr(getattr(tokenizer, "backend_tokenizer", None), "encode_batch_fast", None))
     ):
         # The batched map leaves the rejected rows out itself, so nothing filters them afterwards.
-        tokenized = _map_text_rows(dataset, tokenizer, config, split_name)
+        tokenized = _map_text_rows(dataset, tokenizer, config, split_name, allow_native=not was_lazy)
     else:
         tokenized = coordinated_map(
             dataset,

@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import weakref
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -19,6 +20,7 @@ from halo.data.pipeline.native_bpe_model import model_data, parse_model
 
 _ADAPTER = Path(__file__)
 _SOURCE = _ADAPTER.with_suffix(".cpp")
+_JSON_HEADER = _ADAPTER.with_name("native_bpe_json.h")
 _PREPARER = _ADAPTER.with_name("native_bpe_model.py")
 _pending_builds = weakref.WeakKeyDictionary()
 
@@ -126,13 +128,7 @@ class _EncodeJob(ct.Structure):
 
 
 class NativeBpe:
-    def __init__(self, library: str, data):
-        tokens, ids, rules, byte_ids, unk, fuse, delimiter, replacement, added, safe = data
-        parts = [token.encode() for token in tokens]
-        offsets = np.cumsum([0, *map(len, parts)], dtype=np.int32)
-        ids = np.asarray(ids, dtype=np.uint32)
-        rules = np.frombuffer(rules, dtype=np.uint32)
-        byte_ids = np.asarray(byte_ids, dtype=np.uint32)
+    def __init__(self, library: str, data=None):
         self._lib = ct.CDLL(library)
         pointer, u32 = ct.c_void_p, ct.c_uint32
         self._lib.bpe_create.argtypes = [
@@ -178,6 +174,14 @@ class NativeBpe:
             ct.c_int32,
         ]
         self._lib.bpe_encode_parallel.restype = ct.c_int
+        if data is None:
+            return
+        tokens, ids, rules, byte_ids, unk, fuse, delimiter, replacement, added, safe = data
+        parts = [token.encode() for token in tokens]
+        offsets = np.cumsum([0, *map(len, parts)], dtype=np.int32)
+        ids = np.asarray(ids, dtype=np.uint32)
+        rules = np.frombuffer(rules, dtype=np.uint32)
+        byte_ids = np.asarray(byte_ids, dtype=np.uint32)
         self._model = self._lib.bpe_create(
             b"".join(parts),
             offsets.ctypes.data,
@@ -193,6 +197,31 @@ class NativeBpe:
             added,
             safe,
         )
+
+    @classmethod
+    def from_json(cls, library, serialized, specials, workers):
+        native = cls(library)
+        load = native._lib.bpe_create_from_json
+        load.argtypes = [
+            ct.c_char_p,
+            ct.c_size_t,
+            ct.POINTER(ct.c_char_p),
+            ct.POINTER(ct.c_uint32),
+            ct.c_size_t,
+            ct.POINTER(ct.c_size_t),
+            ct.c_size_t,
+        ]
+        load.restype = ct.c_void_p
+        strings = (ct.c_char_p * len(specials))(*(token.encode() for token in specials))
+        ids = (ct.c_uint32 * len(specials))()
+        size = ct.c_size_t()
+        native._model = load(serialized, len(serialized), strings, ids, len(specials), ct.byref(size), workers)
+        if native._model:
+            digest = hashlib.sha256(serialized)
+            for source in (_ADAPTER, _SOURCE, _JSON_HEADER):
+                digest.update(source.read_bytes())
+            return native, digest.hexdigest(), dict(zip(specials, ids, strict=True)), size.value
+        return None
 
     def __del__(self):
         if model := getattr(self, "_model", None):
@@ -267,6 +296,62 @@ class NativeBpeLibrary:
         return NativeBpe(self.library, self.data)
 
 
+class LazyNativeTokenizer:
+    def __init__(self, path, specials, required_tokens, workers, build, load_hf):
+        self.name_or_path = str(path)
+        self._load_hf = load_hf
+        self._hf = None
+        self._specials = specials
+        executor = ThreadPoolExecutor(max_workers=1)
+        try:
+            self._preparation = executor.submit(
+                self._prepare, build, path / "tokenizer.json", required_tokens, workers
+            )
+        finally:
+            executor.shutdown(wait=False)
+
+    @staticmethod
+    def _prepare(build, path, required_tokens, workers):
+        try:
+            serialized = path.read_bytes()
+            build.finish()
+            return NativeBpe.from_json(build.library, serialized, required_tokens, workers)
+        except (OSError, subprocess.CalledProcessError):
+            return None
+        finally:
+            build.close()
+
+    def load(self):
+        result = self._preparation.result()
+        return result[0] if result is not None else None
+
+    @property
+    def cache_id(self):
+        return self._preparation.result()[1]
+
+    def materialize(self):
+        self._preparation.result()
+        if self._hf is None:
+            self._hf = self._load_hf()
+        return self._hf
+
+    def __len__(self):
+        result = self._preparation.result()
+        return result[3] if result is not None else len(self.materialize())
+
+    def __call__(self, *args, **kwargs):
+        return self.materialize()(*args, **kwargs)
+
+    def __getattr__(self, name):
+        key = name.removesuffix("_id")
+        if key in self._specials and (result := self._preparation.result()) is not None:
+            token = self._specials[key]
+            return result[2][token] if name.endswith("_id") else token
+        if name.startswith("__") or name in {"_specials", "_preparation", "_hf"}:
+            raise AttributeError(name)
+        return getattr(self.materialize(), name)
+
+
 @contextmanager
 def native_bpe_library(backend, *, enabled=True, tokenizer=None):
     build = _take_native_bpe_build(tokenizer) if tokenizer is not None else None
@@ -284,7 +369,7 @@ def native_bpe_library(backend, *, enabled=True, tokenizer=None):
                 data = model_data(*model)
             if data is not None:
                 digest = hashlib.sha256(serialized)
-                for source in (_ADAPTER, _SOURCE, _PREPARER):
+                for source in (_ADAPTER, _SOURCE, _PREPARER, _JSON_HEADER):
                     digest.update(source.read_bytes())
                 build.finish()
                 yield NativeBpeLibrary(build.library, data, digest.hexdigest())

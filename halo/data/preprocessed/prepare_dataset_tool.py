@@ -3,11 +3,13 @@ arguments, input, staging and the publish to a local path, S3 or the Hub."""
 
 import contextlib
 import hashlib
+import json
 import logging
 import os
 import shutil
 import sys
 from dataclasses import dataclass, field
+from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import pyarrow as pa
@@ -30,7 +32,7 @@ from halo.data.pipeline.coordinated_map import (
     ensure_cache_dir,
     scratch_dataset_maps,
 )
-from halo.data.pipeline.native_bpe import stage_native_bpe_build, start_native_bpe_build
+from halo.data.pipeline.native_bpe import LazyNativeTokenizer, stage_native_bpe_build, start_native_bpe_build
 from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.preparation import preprocess_dataset
 from halo.data.render_columns import reject_missing_render_column
@@ -92,9 +94,54 @@ def apply_tokenizer_overrides(tokenizer, config: PreprocessingConfig) -> None:
         tokenizer.pad_token = tokenizer.eos_token
 
 
-def load_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer:
-    logger.info(f"Loading tokenizer from {config.model_name_or_path}")
-    build = start_native_bpe_build() if config.mode == "text" and config.tokenizer_backend == "hf" else None
+def _load_lazy_text_tokenizer(config):
+    directory = Path(config.model_name_or_path)
+    if (
+        config.trust_remote_code
+        or config.reasoning_effort_field
+        or config.train_on_completions_only
+        or not (directory / "tokenizer.json").is_file()
+        or (directory / "special_tokens_map.json").exists()
+    ):
+        return None
+    try:
+        options = json.loads((directory / "tokenizer_config.json").read_bytes())
+    except (OSError, ValueError):
+        return None
+    if (
+        not isinstance(options, dict)
+        or options.get("tokenizer_class") != "GemmaTokenizer"
+        or options.get("backend", "tokenizers") != "tokenizers"
+        or any(options.get(key) for key in ("auto_map", "added_tokens_decoder", "encode_special_tokens"))
+    ):
+        return None
+    extras = options.get("extra_special_tokens", [])
+    if not isinstance(extras, list):
+        return None
+    specials = {key: value for key, value in options.items() if key.endswith("_token")}
+    if not {"bos_token", "eos_token", "pad_token", "unk_token", "mask_token"} <= specials.keys():
+        return None
+    required = (*specials.values(), *extras)
+    specials["eos_token"] = config.eos_token or specials["eos_token"]
+    specials["pad_token"] = config.pad_token or specials["pad_token"] or specials["eos_token"]
+    specials["bos_token"] = config.bos_token or specials["bos_token"]
+    required += tuple(specials.values())
+    if not all(isinstance(value, str) and value and "\0" not in value for value in required):
+        return None
+    if build := start_native_bpe_build():
+        return LazyNativeTokenizer(
+            directory,
+            specials,
+            tuple(dict.fromkeys(required)),
+            config.num_proc or available_cpu_count(),
+            build,
+            lambda: _load_hf_tokenizer(config, precompile=False),
+        )
+    return None
+
+
+def _load_hf_tokenizer(config, *, precompile):
+    build = start_native_bpe_build() if precompile else None
     try:
         tokenizer = AutoTokenizer.from_pretrained(
             config.model_name_or_path, trust_remote_code=config.trust_remote_code
@@ -113,6 +160,14 @@ def load_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer:
     logger.info(f"EOS token: {tokenizer.eos_token}")
 
     return tokenizer
+
+
+def load_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer | LazyNativeTokenizer:
+    logger.info(f"Loading tokenizer from {config.model_name_or_path}")
+    native_text = config.mode == "text" and config.tokenizer_backend == "hf"
+    if native_text and (tokenizer := _load_lazy_text_tokenizer(config)) is not None:
+        return tokenizer
+    return _load_hf_tokenizer(config, precompile=native_text)
 
 
 def load_vlm_processor(config: PreprocessingConfig):
