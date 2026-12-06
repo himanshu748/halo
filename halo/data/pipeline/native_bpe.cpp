@@ -79,6 +79,7 @@ struct Bpe {
     void segment(std::string_view text, std::vector<int32_t>& out, size_t end) {
         if (text.empty() || out.size() >= end) return;
         nodes.clear();
+        bool unknown = false;
         for (size_t i = 0; i < text.size();) {
             const auto c = static_cast<unsigned char>(text[i]);
             const unsigned len = c < 128 ? 1 : c < 224 ? 2 : c < 240 ? 3 : 4;
@@ -91,9 +92,10 @@ struct Bpe {
                 add_node(id);
             } else if (byte_ids[c] != absent) {
                 for (unsigned j = 0; j < len; ++j) add_node(byte_ids[static_cast<unsigned char>(text[i + j])]);
-            } else if (!fuse || nodes.empty() || nodes.back().id != unk) {
+            } else if (!fuse || !unknown) {
                 add_node(unk);
             }
+            unknown = id == absent && byte_ids[c] == absent;
             i += len;
         }
         nodes.back().next = -1;

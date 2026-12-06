@@ -37,6 +37,19 @@ def test_native_bpe_keeps_crossing_merges(inert_split):
         assert values.to_pylist() == [token for ids in expected for token in ids]
 
 
+@pytest.mark.skipif(shutil.which("g++") is None, reason="native BPE requires g++")
+def test_native_bpe_fuses_only_unknown_characters():
+    tokenizer = Tokenizer(models.BPE({"x": 0, "▁": 1}, [], unk_token="x", fuse_unk=True))
+    tokenizer.normalizer = normalizers.Replace(" ", "▁")
+    texts = ["x?", "?x", "x??", "??x", "x¿? x", "xx"]
+    expected = [encoding.ids for encoding in tokenizer.encode_batch(texts)]
+    with native_bpe_library(tokenizer) as library:
+        assert library is not None
+        lengths, ids = library.load().encode(pa.array(texts), 256, -1)
+    assert lengths.tolist() == [len(row) for row in expected]
+    assert ids.to_pylist() == [token for row in expected for token in row]
+
+
 def test_native_bpe_defers_unsupported_normalization():
     tokenizer = Tokenizer(models.BPE({"<unk>": 0}, [], unk_token="<unk>"))
     tokenizer.normalizer = normalizers.NFC()
