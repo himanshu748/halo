@@ -60,4 +60,4 @@ the [release code](https://github.com/himanshu748/halo/tree/ft-meta/competition/
 
 Synthetic rows are Apache-2.0. The ARC-derived rows, including the
 `arc-replay` family in the mixed training file, remain CC BY-SA 4.0.
-See [LICENSE.md](LICENSE.md) for the split-level license and attribution.
+See the [split-level license and attribution](https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-ft-meta-sql-reports/blob/main/LICENSE.md).
