@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+
 def test_invoice_corpus_matches_frozen_split_and_overlap_audit(tmp_path):
     generator = Path(__file__).resolve().parents[3] / "competition" / "ft_hf" / "data.py"
     subprocess.run([sys.executable, str(generator), str(tmp_path)], check=True, capture_output=True)

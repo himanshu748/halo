@@ -4,6 +4,14 @@
     "description": "halo-competition-ft-hf",
     "environment": "main",
     "interval_start": "2026-12-06T08:00:00",
+    "resource": "CPU",
+    "cost": "0.00441469"
+  },
+  {
+    "object_id": "ap-972hVQX3e9UXl6VRH9OtGZ",
+    "description": "halo-competition-ft-hf",
+    "environment": "main",
+    "interval_start": "2026-12-06T08:00:00",
     "resource": "H100",
     "cost": "0.10010064"
   },
@@ -24,12 +32,12 @@
     "cost": "0.00298669"
   },
   {
-    "object_id": "ap-972hVQX3e9UXl6VRH9OtGZ",
+    "object_id": "ap-Q58oGIVNFpPDinXfuXXLWj",
     "description": "halo-competition-ft-hf",
     "environment": "main",
     "interval_start": "2026-12-06T08:00:00",
     "resource": "CPU",
-    "cost": "0.00441469"
+    "cost": "0.01009820"
   },
   {
     "object_id": "ap-Q58oGIVNFpPDinXfuXXLWj",
@@ -56,12 +64,12 @@
     "cost": "0.00670860"
   },
   {
-    "object_id": "ap-Q58oGIVNFpPDinXfuXXLWj",
+    "object_id": "ap-YUsgd9MpaZSaNJUIGbMZGG",
     "description": "halo-competition-ft-hf",
     "environment": "main",
     "interval_start": "2026-12-06T08:00:00",
     "resource": "CPU",
-    "cost": "0.01009820"
+    "cost": "0.00047084"
   },
   {
     "object_id": "ap-YUsgd9MpaZSaNJUIGbMZGG",
@@ -80,11 +88,35 @@
     "cost": "0.00029296"
   },
   {
-    "object_id": "ap-YUsgd9MpaZSaNJUIGbMZGG",
+    "object_id": "ap-9qdipBujdkDk6RXMYinf85",
     "description": "halo-competition-ft-hf",
     "environment": "main",
-    "interval_start": "2026-12-06T08:00:00",
+    "interval_start": "2026-12-06T09:00:00",
     "resource": "CPU",
-    "cost": "0.00047084"
+    "cost": "0.00325841"
+  },
+  {
+    "object_id": "ap-9qdipBujdkDk6RXMYinf85",
+    "description": "halo-competition-ft-hf",
+    "environment": "main",
+    "interval_start": "2026-12-06T09:00:00",
+    "resource": "H100",
+    "cost": "0.07388252"
+  },
+  {
+    "object_id": "ap-9qdipBujdkDk6RXMYinf85",
+    "description": "halo-competition-ft-hf",
+    "environment": "main",
+    "interval_start": "2026-12-06T09:00:00",
+    "resource": "Network Egress",
+    "cost": "0.00010870"
+  },
+  {
+    "object_id": "ap-9qdipBujdkDk6RXMYinf85",
+    "description": "halo-competition-ft-hf",
+    "environment": "main",
+    "interval_start": "2026-12-06T09:00:00",
+    "resource": "Memory",
+    "cost": "0.00220442"
   }
 ]

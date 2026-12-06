@@ -94,9 +94,9 @@ def evaluate_only():
                 "--adapter-revision",
                 "ed21edef046448ebe2730b5e1d4cdf87960dbde5",
                 "--output",
-                str(OUTPUT / "eval-fair.json"),
+                str(OUTPUT / "eval-dates.json"),
             ],
-            "eval-fair.log",
+            "eval-dates.log",
         )
     finally:
         volume.commit()

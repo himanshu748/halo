@@ -54,6 +54,7 @@ def norm_answer(answer):
 def score(model, tokenizer, examples, regression):
     questions = [row["messages"][0]["content"] for row in examples]
     targets = [json.loads(row["messages"][1]["content"]) for row in examples]
+    documents = [row["document"] for row in examples]
     quick_questions = [row["question"] + "\nReturn only the short answer." for row in regression]
     results = []
     example_outputs = []
@@ -65,7 +66,7 @@ def score(model, tokenizer, examples, regression):
                 {"id": row["id"], "seed": seed, "output": answer}
                 for row, answer in zip(examples[:3], answers[:3], strict=True)
             ]
-        result = extraction_scores(answers, targets)
+        result = extraction_scores(answers, targets, documents)
         set_seed(seed)
         short_answers = generate(model, tokenizer, quick_questions, limit=16)
         result["regression_accuracy"] = sum(

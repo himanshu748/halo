@@ -34,6 +34,8 @@ Means over decoding seeds 17, 31 and 53 on 96 frozen extraction records. Both mo
 chat template with thinking disabled. Standalone scoring removes leading thinking blocks and a surrounding
 JSON fence; lenient scoring extracts the first parseable object. The base fenced every answer, which explains its
 0% raw JSON object rate. Neither model emitted a leading thinking block.
+For ambiguous slash dates such as `11/09/2024`, both month-first and day-first ISO readings count as correct.
+The paired rerun left every reported score and the frozen splits unchanged.
 See [eval.json](ft_hf/artifacts/eval.json) for per-seed scores and example outputs. Training used seed 42.
 
 ## How to reproduce
@@ -42,7 +44,7 @@ Run `run.command` in the manifest on the public Halo Hopper image. From this che
 `finetune.command` generates the same training bytes locally and runs the same Halo config.
 Use `finetune.eval_command` to score the base and the published adapter together, or pass
 a local adapter checkpoint to the eval script. Training took about two minutes on one Modal H100.
-The evaluation-only rerun cost $0.10763306, bringing total Modal metered cost to $0.35974790.
+The date-aware evaluation rerun cost $0.07945405, bringing total Modal metered cost to $0.43920195.
 
 ## What it builds on
 
@@ -52,7 +54,7 @@ The Apache-2.0 [Qwen3-0.6B base checkpoint](https://huggingface.co/Qwen/Qwen3-0.
 
 This uses synthetic English text and does not measure OCR, complex real-world layouts, other languages,
 or broad general ability. The unrelated short-answer check is a limited regression signal.
-Field scores require exact values, including date and amount formatting.
+Field scores require ISO dates and exact amount formatting.
 
 ## Acknowledgment
 

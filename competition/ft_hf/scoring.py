@@ -5,6 +5,8 @@ import re
 
 from data import FIELDS
 
+SLASH_DATE = re.compile(r"(?<![0-9/])([0-9]{2})/([0-9]{2})/([0-9]{4})(?![0-9/])")
+
 
 def strip_thinking(answer):
     answer = answer.strip()
@@ -40,27 +42,48 @@ def find_first_object(answer):
     return None
 
 
-def extraction_scores(predictions, targets):
+def issue_date_options(document, issued):
+    for first, second, year in SLASH_DATE.findall(document):
+        if first == second or not all(1 <= int(part) <= 12 for part in (first, second)):
+            continue
+        options = (f"{year}-{first}-{second}", f"{year}-{second}-{first}")
+        if issued in options:
+            return options
+    return (issued,)
+
+
+def matching_fields(candidate, target, issue_dates):
+    return {
+        key
+        for key in FIELDS
+        if key in candidate and (candidate[key] in issue_dates if key == "issued" else candidate[key] == target[key])
+    }
+
+
+def extraction_scores(predictions, targets, documents):
     exact, valid, raw_valid, lenient_hits = 0, 0, 0, 0
     thinking_wrappers, fenced_wrappers, recovered = 0, 0, 0
     field_hits = dict.fromkeys(FIELDS, 0)
-    for answer, target in zip(predictions, targets, strict=True):
+    for answer, target, document in zip(predictions, targets, documents, strict=True):
         raw_valid += parse_object(answer) is not None
         cleaned = strip_thinking(answer)
         thinking_wrappers += cleaned != answer.strip()
         payload = unwrap_fence(cleaned)
         fenced_wrappers += payload != cleaned
         standalone = parse_object(payload)
-        first = standalone if standalone is not None else find_first_object(payload)
-        if first is not None:
-            lenient_hits += sum(key in first and first[key] == target[key] for key in FIELDS)
-            recovered += standalone is None
+        issue_dates = issue_date_options(document, target["issued"])
         if standalone is None:
+            first = find_first_object(payload)
+            if first is not None:
+                recovered += 1
+                lenient_hits += len(matching_fields(first, target, issue_dates))
             continue
+        matches = matching_fields(standalone, target, issue_dates)
+        lenient_hits += len(matches)
         valid += 1
-        exact += standalone == target
-        for key in FIELDS:
-            field_hits[key] += key in standalone and standalone[key] == target[key]
+        exact += standalone.keys() == target.keys() and len(matches) == len(FIELDS)
+        for key in matches:
+            field_hits[key] += 1
     count = len(targets)
     return {
         "exact_match": exact / count,
