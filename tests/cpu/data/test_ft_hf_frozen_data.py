@@ -6,9 +6,6 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.cpu
-
-
 def test_invoice_corpus_matches_frozen_split_and_overlap_audit(tmp_path):
     generator = Path(__file__).resolve().parents[3] / "competition" / "ft_hf" / "data.py"
     subprocess.run([sys.executable, str(generator), str(tmp_path)], check=True, capture_output=True)
@@ -24,3 +21,7 @@ def test_invoice_corpus_matches_frozen_split_and_overlap_audit(tmp_path):
         data = (tmp_path / f"{split}.jsonl").read_bytes()
         assert evidence["count"] == len(data.splitlines())
         assert evidence["sha256"] == hashlib.sha256(data).hexdigest()
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))

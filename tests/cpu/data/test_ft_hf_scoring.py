@@ -33,3 +33,7 @@ def test_unfinished_thought_cannot_supply_an_answer(score):
     result = score(["<think>" + json.dumps(TARGET)], [TARGET])
     assert result["thinking_wrapper_rate"] == 1
     assert result["json_object_rate"] == result["lenient_field_accuracy"] == 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))
