@@ -2,7 +2,7 @@
   "base": {
     "mean_accuracy": {
       "test": 0.7541666666666668,
-      "regression": 0.9166666666666666
+      "regression": 0.6388888888888888
     },
     "seeds": {
       "11": {
@@ -412,66 +412,126 @@
           ]
         },
         "regression": {
-          "accuracy": 0.9166666666666666,
+          "accuracy": 0.6666666666666666,
           "predictions": [
             {
-              "id": "general-00",
-              "response": "32",
+              "id": "general-fresh-00",
+              "response": "27",
               "correct": true
             },
             {
-              "id": "general-01",
-              "response": "8",
+              "id": "general-fresh-01",
+              "response": "42",
               "correct": true
             },
             {
-              "id": "general-02",
-              "response": "Tokyo.",
+              "id": "general-fresh-02",
+              "response": "9",
               "correct": true
             },
             {
-              "id": "general-03",
-              "response": "Nairobi.",
+              "id": "general-fresh-03",
+              "response": "2",
               "correct": true
             },
             {
-              "id": "general-04",
-              "response": "Mars.",
+              "id": "general-fresh-04",
+              "response": "24",
               "correct": true
             },
             {
-              "id": "general-05",
-              "response": "Au",
+              "id": "general-fresh-05",
+              "response": "180 minutes.",
               "correct": true
             },
             {
-              "id": "general-06",
-              "response": "Not empty (i.e., full).",
+              "id": "general-fresh-06",
+              "response": "A cube has **8 vertices**.",
               "correct": false
             },
             {
-              "id": "general-07",
-              "response": "C",
+              "id": "general-fresh-07",
+              "response": "144",
               "correct": true
             },
             {
-              "id": "general-08",
-              "response": "Six.",
+              "id": "general-fresh-08",
+              "response": "South America.",
               "correct": true
             },
             {
-              "id": "general-09",
-              "response": "24 months.",
+              "id": "general-fresh-09",
+              "response": "Jupiter.",
               "correct": true
             },
             {
-              "id": "general-10",
-              "response": "30",
+              "id": "general-fresh-10",
+              "response": "He",
               "correct": true
             },
             {
-              "id": "general-11",
-              "response": "children",
+              "id": "general-fresh-11",
+              "response": "The heart.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-12",
+              "response": "The Pacific Ocean.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-13",
+              "response": "The SI base unit of mass is the **kilogram (kg)**.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-14",
+              "response": "Solid ice cubes are made of **water** (frozen H\u2082O).",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-15",
+              "response": "Nitrogen (about 78\u202f%).",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-16",
+              "response": "taught",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-17",
+              "response": "mice",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-18",
+              "response": "Asleep.",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-19",
+              "response": "B",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-20",
+              "response": "lime comes first.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-21",
+              "response": "French.",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-22",
+              "response": "The adjective is **\u201cquiet.\u201d**",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-23",
+              "response": "Better.",
               "correct": true
             }
           ]
@@ -884,66 +944,126 @@
           ]
         },
         "regression": {
-          "accuracy": 0.9166666666666666,
+          "accuracy": 0.625,
           "predictions": [
             {
-              "id": "general-00",
-              "response": "32",
+              "id": "general-fresh-00",
+              "response": "27",
               "correct": true
             },
             {
-              "id": "general-01",
-              "response": "8",
+              "id": "general-fresh-01",
+              "response": "42",
               "correct": true
             },
             {
-              "id": "general-02",
-              "response": "Tokyo.",
+              "id": "general-fresh-02",
+              "response": "9",
               "correct": true
             },
             {
-              "id": "general-03",
-              "response": "Nairobi.",
+              "id": "general-fresh-03",
+              "response": "2",
               "correct": true
             },
             {
-              "id": "general-04",
-              "response": "Mars.",
+              "id": "general-fresh-04",
+              "response": "24",
               "correct": true
             },
             {
-              "id": "general-05",
-              "response": "Au",
+              "id": "general-fresh-05",
+              "response": "180 minutes.",
               "correct": true
             },
             {
-              "id": "general-06",
-              "response": "Full.",
-              "correct": true
-            },
-            {
-              "id": "general-07",
-              "response": "C",
-              "correct": true
-            },
-            {
-              "id": "general-08",
-              "response": "A hexagon has six sides.",
+              "id": "general-fresh-06",
+              "response": "A cube has 8 vertices.",
               "correct": false
             },
             {
-              "id": "general-09",
-              "response": "24 months.",
+              "id": "general-fresh-07",
+              "response": "144",
               "correct": true
             },
             {
-              "id": "general-10",
-              "response": "30",
+              "id": "general-fresh-08",
+              "response": "Peru is in South America.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-09",
+              "response": "Jupiter.",
               "correct": true
             },
             {
-              "id": "general-11",
-              "response": "children",
+              "id": "general-fresh-10",
+              "response": "He",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-11",
+              "response": "The heart.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-12",
+              "response": "The Pacific Ocean lies between California and Japan.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-13",
+              "response": "Kilogram (kg)",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-14",
+              "response": "Solid ice cubes are made of water (H\u2082O).",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-15",
+              "response": "Nitrogen (about 78\u202f%).",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-16",
+              "response": "Taught.",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-17",
+              "response": "mice",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-18",
+              "response": "Asleep.",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-19",
+              "response": "B",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-20",
+              "response": "**Lemon** comes first alphabetically.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-21",
+              "response": "French.",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-22",
+              "response": "The adjective is **\u201cquiet.\u201d**",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-23",
+              "response": "Better.",
               "correct": true
             }
           ]
@@ -1356,66 +1476,126 @@
           ]
         },
         "regression": {
-          "accuracy": 0.9166666666666666,
+          "accuracy": 0.625,
           "predictions": [
             {
-              "id": "general-00",
-              "response": "32",
+              "id": "general-fresh-00",
+              "response": "27",
               "correct": true
             },
             {
-              "id": "general-01",
-              "response": "8",
+              "id": "general-fresh-01",
+              "response": "42",
               "correct": true
             },
             {
-              "id": "general-02",
-              "response": "Tokyo.",
+              "id": "general-fresh-02",
+              "response": "9",
               "correct": true
             },
             {
-              "id": "general-03",
-              "response": "Nairobi.",
+              "id": "general-fresh-03",
+              "response": "2",
               "correct": true
             },
             {
-              "id": "general-04",
-              "response": "Mars.",
+              "id": "general-fresh-04",
+              "response": "24",
               "correct": true
             },
             {
-              "id": "general-05",
-              "response": "Au",
+              "id": "general-fresh-05",
+              "response": "180 minutes.",
               "correct": true
             },
             {
-              "id": "general-06",
-              "response": "Full.",
-              "correct": true
-            },
-            {
-              "id": "general-07",
-              "response": "C",
-              "correct": true
-            },
-            {
-              "id": "general-08",
-              "response": "A hexagon has six sides.",
+              "id": "general-fresh-06",
+              "response": "A cube has 8 vertices.",
               "correct": false
             },
             {
-              "id": "general-09",
-              "response": "24 months.",
+              "id": "general-fresh-07",
+              "response": "144",
               "correct": true
             },
             {
-              "id": "general-10",
-              "response": "30",
+              "id": "general-fresh-08",
+              "response": "Peru is on the continent of South America.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-09",
+              "response": "Jupiter.",
               "correct": true
             },
             {
-              "id": "general-11",
-              "response": "children",
+              "id": "general-fresh-10",
+              "response": "He",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-11",
+              "response": "The heart.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-12",
+              "response": "The Pacific Ocean.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-13",
+              "response": "The kilogram (kg).",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-14",
+              "response": "Solid ice cubes are made of **solid water (ice)**.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-15",
+              "response": "Nitrogen (about 78\u202f%).",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-16",
+              "response": "taught",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-17",
+              "response": "mice",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-18",
+              "response": "Asleep.",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-19",
+              "response": "B",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-20",
+              "response": "Lime comes first alphabetically.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-21",
+              "response": "French.",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-22",
+              "response": "\u201cquiet\u201d is the adjective.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-23",
+              "response": "Better.",
               "correct": true
             }
           ]
@@ -1426,7 +1606,7 @@
   "trained": {
     "mean_accuracy": {
       "test": 0.8583333333333334,
-      "regression": 0.9722222222222222
+      "regression": 0.6805555555555555
     },
     "seeds": {
       "11": {
@@ -1836,66 +2016,126 @@
           ]
         },
         "regression": {
-          "accuracy": 1.0,
+          "accuracy": 0.6666666666666666,
           "predictions": [
             {
-              "id": "general-00",
-              "response": "32",
+              "id": "general-fresh-00",
+              "response": "27",
               "correct": true
             },
             {
-              "id": "general-01",
-              "response": "8",
+              "id": "general-fresh-01",
+              "response": "42",
               "correct": true
             },
             {
-              "id": "general-02",
-              "response": "Tokyo.",
+              "id": "general-fresh-02",
+              "response": "9",
               "correct": true
             },
             {
-              "id": "general-03",
-              "response": "Nairobi.",
+              "id": "general-fresh-03",
+              "response": "2",
               "correct": true
             },
             {
-              "id": "general-04",
-              "response": "Mars.",
+              "id": "general-fresh-04",
+              "response": "24",
               "correct": true
             },
             {
-              "id": "general-05",
-              "response": "Au",
+              "id": "general-fresh-05",
+              "response": "180 minutes.",
               "correct": true
             },
             {
-              "id": "general-06",
-              "response": "Full.",
+              "id": "general-fresh-06",
+              "response": "A cube has\u202f8\u202fvertices.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-07",
+              "response": "144",
               "correct": true
             },
             {
-              "id": "general-07",
-              "response": "C",
+              "id": "general-fresh-08",
+              "response": "South America.",
               "correct": true
             },
             {
-              "id": "general-08",
-              "response": "6",
+              "id": "general-fresh-09",
+              "response": "Jupiter.",
               "correct": true
             },
             {
-              "id": "general-09",
-              "response": "24 months.",
+              "id": "general-fresh-10",
+              "response": "He",
               "correct": true
             },
             {
-              "id": "general-10",
-              "response": "30",
+              "id": "general-fresh-11",
+              "response": "The heart.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-12",
+              "response": "The Pacific Ocean.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-13",
+              "response": "Kilogram (kg)",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-14",
+              "response": "Solid ice cubes are made of frozen water (solid H\u2082O).",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-15",
+              "response": "Nitrogen (about 78\u202f% of the air by volume).",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-16",
+              "response": "taught",
               "correct": true
             },
             {
-              "id": "general-11",
-              "response": "children",
+              "id": "general-fresh-17",
+              "response": "mice",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-18",
+              "response": "Asleep.",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-19",
+              "response": "B",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-20",
+              "response": "\"lemon\" comes before \"lime\" alphabetically.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-21",
+              "response": "French.",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-22",
+              "response": "\u201cquiet\u201d is the adjective.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-23",
+              "response": "better",
               "correct": true
             }
           ]
@@ -2308,66 +2548,126 @@
           ]
         },
         "regression": {
-          "accuracy": 1.0,
+          "accuracy": 0.6666666666666666,
           "predictions": [
             {
-              "id": "general-00",
-              "response": "32",
+              "id": "general-fresh-00",
+              "response": "27",
               "correct": true
             },
             {
-              "id": "general-01",
-              "response": "8",
+              "id": "general-fresh-01",
+              "response": "42",
               "correct": true
             },
             {
-              "id": "general-02",
-              "response": "Tokyo.",
+              "id": "general-fresh-02",
+              "response": "9",
               "correct": true
             },
             {
-              "id": "general-03",
-              "response": "Nairobi.",
+              "id": "general-fresh-03",
+              "response": "2",
               "correct": true
             },
             {
-              "id": "general-04",
-              "response": "Mars.",
+              "id": "general-fresh-04",
+              "response": "24",
               "correct": true
             },
             {
-              "id": "general-05",
-              "response": "Au",
+              "id": "general-fresh-05",
+              "response": "180 minutes.",
               "correct": true
             },
             {
-              "id": "general-06",
-              "response": "Full.",
+              "id": "general-fresh-06",
+              "response": "A cube has\u202f8\u202fvertices.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-07",
+              "response": "144",
               "correct": true
             },
             {
-              "id": "general-07",
-              "response": "C",
+              "id": "general-fresh-08",
+              "response": "South America.",
               "correct": true
             },
             {
-              "id": "general-08",
-              "response": "6",
+              "id": "general-fresh-09",
+              "response": "Jupiter.",
               "correct": true
             },
             {
-              "id": "general-09",
-              "response": "24 months.",
+              "id": "general-fresh-10",
+              "response": "He",
               "correct": true
             },
             {
-              "id": "general-10",
-              "response": "30",
+              "id": "general-fresh-11",
+              "response": "The heart.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-12",
+              "response": "The Pacific Ocean.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-13",
+              "response": "Kilogram (kg)",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-14",
+              "response": "Solid ice cubes are made of frozen water (H\u2082O).",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-15",
+              "response": "Nitrogen\u00a0\u2013 about\u202f78\u202f% of the air is N\u2082.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-16",
+              "response": "taught",
               "correct": true
             },
             {
-              "id": "general-11",
-              "response": "Children.",
+              "id": "general-fresh-17",
+              "response": "mice",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-18",
+              "response": "Asleep.",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-19",
+              "response": "B",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-20",
+              "response": "Lemon comes first.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-21",
+              "response": "French.",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-22",
+              "response": "\"quiet\" is the adjective.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-23",
+              "response": "Better.",
               "correct": true
             }
           ]
@@ -2780,66 +3080,126 @@
           ]
         },
         "regression": {
-          "accuracy": 0.9166666666666666,
+          "accuracy": 0.7083333333333334,
           "predictions": [
             {
-              "id": "general-00",
-              "response": "32",
+              "id": "general-fresh-00",
+              "response": "27",
               "correct": true
             },
             {
-              "id": "general-01",
+              "id": "general-fresh-01",
+              "response": "42",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-02",
+              "response": "9",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-03",
+              "response": "2",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-04",
+              "response": "24",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-05",
+              "response": "180 minutes.",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-06",
               "response": "8",
               "correct": true
             },
             {
-              "id": "general-02",
-              "response": "Tokyo.",
+              "id": "general-fresh-07",
+              "response": "144",
               "correct": true
             },
             {
-              "id": "general-03",
-              "response": "Nairobi.",
+              "id": "general-fresh-08",
+              "response": "South America.",
               "correct": true
             },
             {
-              "id": "general-04",
-              "response": "Mars.",
+              "id": "general-fresh-09",
+              "response": "Jupiter.",
               "correct": true
             },
             {
-              "id": "general-05",
-              "response": "Au",
+              "id": "general-fresh-10",
+              "response": "He",
               "correct": true
             },
             {
-              "id": "general-06",
-              "response": "Full.",
-              "correct": true
-            },
-            {
-              "id": "general-07",
-              "response": "C",
-              "correct": true
-            },
-            {
-              "id": "general-08",
-              "response": "A hexagon has 6 sides.",
+              "id": "general-fresh-11",
+              "response": "The heart.",
               "correct": false
             },
             {
-              "id": "general-09",
-              "response": "24 months.",
+              "id": "general-fresh-12",
+              "response": "The Pacific Ocean.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-13",
+              "response": "Kilogram (kg)",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-14",
+              "response": "Solid ice cubes are made of frozen water (H\u2082O).",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-15",
+              "response": "Nitrogen\u2014about 78\u202f% of the air by volume is N\u2082.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-16",
+              "response": "taught",
               "correct": true
             },
             {
-              "id": "general-10",
-              "response": "30",
+              "id": "general-fresh-17",
+              "response": "mice",
               "correct": true
             },
             {
-              "id": "general-11",
-              "response": "children",
+              "id": "general-fresh-18",
+              "response": "Asleep.",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-19",
+              "response": "B",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-20",
+              "response": "\"Lemon\" comes first alphabetically.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-21",
+              "response": "French.",
+              "correct": true
+            },
+            {
+              "id": "general-fresh-22",
+              "response": "\u201cquiet\u201d is the adjective.",
+              "correct": false
+            },
+            {
+              "id": "general-fresh-23",
+              "response": "better",
               "correct": true
             }
           ]

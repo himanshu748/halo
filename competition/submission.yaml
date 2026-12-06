@@ -55,7 +55,7 @@ base_commit: "f08583f65e4bb927f0f3d61d6d16daaa01ef7824"
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
   command: >-
-    bash -e -o pipefail -c 'd=$(mktemp -d); trap "rm -rf -- \"$d\"" EXIT; curl -fsSL https://codeload.github.com/himanshu748/halo/tar.gz/a0a21f67ab8163d6fe827878238ba9d03883273b | tar -xz --strip-components=1 -C "$d" --wildcards "*/competition/ft_gpt_oss/*"; cd "$d"; bash competition/ft_gpt_oss/eval.sh --adapter HIMANSHUKUMARJHA/halo-gpt-oss-ticket-routing --paired'
+    bash -e -o pipefail -c 'd=$(mktemp -d); trap "rm -rf -- \"$d\"" EXIT; curl -fsSL https://codeload.github.com/himanshu748/halo/tar.gz/c90e6a4e656c063c9959c37dc4d3c305eb84f752 | tar -xz --strip-components=1 -C "$d" --wildcards "*/competition/ft_gpt_oss/*"; cd "$d"; bash competition/ft_gpt_oss/eval.sh --adapter HIMANSHUKUMARJHA/halo-gpt-oss-ticket-routing --paired'
   config: ""        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: "H100"
@@ -75,7 +75,7 @@ result:
   value: 0.8583333333333334
   repeats: 3
   seed: 27031
-  conditions: "One H100; 80 held-out tickets and 12 general prompts; matched eval seeds 11, 29, 47; batch 8; low reasoning effort; temperature 0.7; top-p 0.9; max 256 new tokens. The Modal paired evaluation took 4 min 1 s wall-clock, including startup."
+  conditions: "One H100; 80 held-out routing tickets and 24 fresh general prompts; matched eval seeds 11, 29, 47; batch 8; low reasoning effort; temperature 0.7; top-p 0.9; max 256 new tokens. The original paired Modal job took 4 min 1 s including startup; the fresh regression-only job took 1 min 8 s including startup."
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
@@ -84,10 +84,10 @@ result:
     - {label: "Routing seed 11", baseline: 0.75, value: 0.8375}
     - {label: "Routing seed 29", baseline: 0.7, value: 0.875}
     - {label: "Routing seed 47", baseline: 0.8125, value: 0.8625}
-    - {label: "General regression seed 11", baseline: 0.9166666666666666, value: 1.0}
-    - {label: "General regression seed 29", baseline: 0.9166666666666666, value: 1.0}
-    - {label: "General regression seed 47", baseline: 0.9166666666666666, value: 0.9166666666666666}
-    - {label: "General regression mean", baseline: 0.9166666666666666, value: 0.9722222222222222}
+    - {label: "Fresh general regression seed 11", baseline: 0.6666666666666666, value: 0.6666666666666666}
+    - {label: "Fresh general regression seed 29", baseline: 0.625, value: 0.6666666666666666}
+    - {label: "Fresh general regression seed 47", baseline: 0.625, value: 0.7083333333333334}
+    - {label: "Fresh general regression mean", baseline: 0.6388888888888888, value: 0.6805555555555555}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -117,7 +117,7 @@ finetune:
   dataset_code: "competition/ft_gpt_oss/data.py"
   generated_with: ["openrouter: openai/gpt-5.4-nano"]
   eval_command: "bash competition/ft_gpt_oss/eval.sh --adapter HIMANSHUKUMARJHA/halo-gpt-oss-ticket-routing --paired"
-  eval_data: "https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-gpt-oss-ticket-routing/tree/704aa2cf09b4a1c8042053ce9ba3de63cabbcd1b"
+  eval_data: "https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-gpt-oss-ticket-routing/tree/e139e67af464176d3d2735ca469109fca9737f00"
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
@@ -127,7 +127,7 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: "OpenRouter routed two training-only generation calls to openai/gpt-5.4-nano on Azure for $0.00047775. Six validated frames diversify 305 training inputs; labels and holdouts remain rule-based. Modal hosted the H100 smoke, Halo SFT and paired eval; metered app usage including the failed smoke attempt was $0.75698940."
+  used: "OpenRouter routed two training-only generation calls to openai/gpt-5.4-nano on Azure for $0.00047775. Six validated frames diversify 305 training inputs; labels and holdouts remain rule-based. Modal hosted the H100 smoke, Halo SFT and paired eval; metered app usage was $0.82947448 including the failed smoke and $0.07248508 for the fresh regression-only run."
   url: "https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-gpt-oss-ticket-routing"
   video: ""
 
@@ -165,7 +165,7 @@ writeup: "https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-gpt-oss-ticket-rou
 artifacts: ["competition/ft_gpt_oss/evaluation.json"]
 agents: [{name: "Devin", model: "Not exposed to the session"}]
 notes: ""           # free form: anything else the judges should know
-limitations: "Synthetic English tickets and a small regression suite cannot establish production readiness. The automated general scorer checks concise answers; on manual inspection, all saved general responses in both arms were correct."
+limitations: "Synthetic English tickets and a small regression suite cannot establish production readiness. The frozen general scorer checks concise answers and can reject correct answers in other formats. The original 12 prompts are development data, excluded from the measured general holdout."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
@@ -173,5 +173,5 @@ extra:
   model: "openai/gpt-oss-20b"
   routing_baseline_sample_sd: "0.0563656219102862"
   routing_adapter_sample_sd: "0.019094065395649326"
-  regression_baseline_sample_sd: "0.0"
-  regression_adapter_sample_sd: "0.048112522432468836"
+  regression_baseline_sample_sd: "0.024056261216234387"
+  regression_adapter_sample_sd: "0.02405626121623445"

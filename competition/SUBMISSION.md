@@ -19,7 +19,7 @@ We trained an attention-only LoRA adapter with Halo SFT to route a synthetic Eng
 ## Platforms used
 
 OpenRouter routed two calls to `openai/gpt-5.4-nano` on Azure ($0.00047775 total); six validated teacher frames diversify 305 training inputs. Rule-based labels and the two holdouts were unchanged.
-Modal provided the H100 for the smoke, SFT, and paired evaluation ($0.75698940 metered app usage, including the failed smoke attempt).
+Modal provided the H100 for the smoke, SFT, and paired evaluation ($0.82947448 metered app usage, including the failed smoke attempt and $0.07248508 for the fresh regression run).
 
 ## Result
 
@@ -28,7 +28,7 @@ Mean accuracy ± sample SD across seeds 11, 29, and 47, on one H100:
 | Check | Base | Adapter |
 |---|---:|---:|
 | Exact routing (80 held-out tickets) | 75.42% ± 5.64 pp | 85.83% ± 1.91 pp |
-| General regression (12 held-out prompts; automated) | 91.67% ± 0.00 pp | 97.22% ± 4.81 pp |
+| Fresh general regression (24 prompts; automated) | 63.89% ± 2.41 pp | 68.06% ± 2.41 pp |
 
 See [per-item predictions](ft_gpt_oss/evaluation.json) and the manifest for all seed scores and settings. The training seed was 27031.
 
@@ -49,7 +49,7 @@ From an unmodified base checkout, use `run.command` in the manifest: it fetches 
 
 ## Limits
 
-Synthetic tickets and the small regression set do not establish performance on real support queues or broad capability retention. All saved general responses were correct on manual inspection; the automated gap reflects answer format, not an observed capability gain.
+Synthetic tickets and the small regression set do not establish performance on real support queues or broad capability retention. The general scorer was frozen before generating responses on the fresh prompts and can reject correct answers in other formats. The original 12 development prompts are excluded from the table.
 
 ## Acknowledgment
 
