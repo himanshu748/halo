@@ -1,0 +1,37 @@
+model_name_or_path: mistralai/Ministral-3-3B-Instruct-2512-BF16
+model_revision: ef287ce8b4b5f858eaf679e9d6402265beb8624f
+attn_implementation: sdpa
+use_liger_kernel: false
+
+dataset: ./train.jsonl
+conversation_field: messages
+test_size: 0.02
+assistant_message_template: "[/INST]"
+max_length: 768
+packing: false
+
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_target_modules: '.*language_model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))'
+
+seed: 42
+bf16: true
+per_device_train_batch_size: 4
+gradient_accumulation_steps: 2
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 0.0002
+lr_scheduler_type: cosine
+warmup_steps: 5
+max_steps: 125
+eval_strategy: 'no'
+save_strategy: steps
+save_steps: 125
+save_total_limit: 1
+save_only_model: true
+logging_steps: 10
+logging_first_step: true
+report_to: none
+output_dir: ./adapter
