@@ -7,9 +7,10 @@ update this file in the same commit as the manifest, and state no number here th
 
 - Track: `ft-gemma`
 - Model: `google/gemma-4-E2B-it`
-- Best-use tracks: Firecrawl
+- Best-use tracks: Firecrawl, Modal
 - Team lead: @himanshu748
 - Public fork branch: `ft-gemma`
+- [Public writeup](https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-ft-gemma-writeup)
 
 ## What changed and why
 
@@ -54,6 +55,8 @@ The evaluation uses numeric fill-in-the-blank questions tied to clause wording. 
 ## Platforms used
 
 Firecrawl scraped eight dated eCFR Title 36 XML endpoints: five for training, one for validation, and two for testing. The collector saves the URLs, public-domain notice, response hashes, and section excerpts in `competition/ft_gemma/web-sources.json`. The build script checks both source sections and generated excerpts for exact and near duplicates across splits.
+
+Modal hosted the H100 smoke tests, the 150-step Halo SFT run, and the six paired base-versus-adapter evaluations: three greedy repeats and three sampled runs.
 
 ## Acknowledgment
 
