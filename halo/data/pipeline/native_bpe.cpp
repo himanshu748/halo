@@ -12,7 +12,7 @@ namespace {
 struct Merge { uint32_t rank, id; };
 struct Node { uint32_t id; int prev, next; };
 struct Edge {
-    uint32_t rank;
+    uint32_t rank, id, left_id, right_id;
     int left, right;
     bool operator<(const Edge& other) const {
         return rank != other.rank ? rank > other.rank : left > other.left;
@@ -26,18 +26,48 @@ struct StringHash {
 using Symbols = std::unordered_map<std::string, uint32_t, StringHash, std::equal_to<>>;
 uint64_t pair_key(uint32_t a, uint32_t b) { return uint64_t{a} << 32 | b; }
 
+struct MergeTable {
+    struct Entry { uint64_t key = UINT64_MAX; Merge merge{}; };
+    std::vector<Entry> entries;
+    size_t mask;
+
+    explicit MergeTable(size_t count) {
+        size_t size = 1;
+        while (size < count * 2) size *= 2;
+        mask = size - 1;
+        entries.resize(size);
+    }
+
+    size_t slot(uint64_t key) const {
+        uint64_t hash = (key ^ (key >> 33)) * 0xff51afd7ed558ccdULL;
+        size_t i = (hash ^ (hash >> 33)) & mask;
+        while (entries[i].key != UINT64_MAX && entries[i].key != key) i = (i + 1) & mask;
+        return i;
+    }
+
+    const Merge* find(uint64_t key) const {
+        const auto& e = entries[slot(key)];
+        return e.key == key ? &e.merge : nullptr;
+    }
+};
+
 struct Bpe {
     Symbols symbols, added;
-    std::unordered_map<uint64_t, Merge> merges;
+    MergeTable merges;
     std::string delimiter, replacement;
     uint32_t unk;
     uint32_t byte_ids[256];
     bool fuse;
-    unsigned added_limit = 0;
+    bool added_start[256]{};
+    uint32_t ascii[128];
     size_t max_added = 0;
     std::vector<Node> nodes;
     std::vector<Edge> edges;
     std::vector<int32_t> tokens;
+
+    explicit Bpe(size_t rule_count) : merges(rule_count) {
+        std::fill(std::begin(ascii), std::end(ascii), absent);
+    }
 
     void add_node(uint32_t id) {
         const int i = nodes.size();
@@ -50,9 +80,13 @@ struct Bpe {
         for (size_t i = 0; i < text.size();) {
             const auto c = static_cast<unsigned char>(text[i]);
             const unsigned len = c < 128 ? 1 : c < 224 ? 2 : c < 240 ? 3 : 4;
-            const auto pos = symbols.find(text.substr(i, len));
-            if (pos != symbols.end()) {
-                add_node(pos->second);
+            uint32_t id = c < 128 ? ascii[c] : absent;
+            if (c >= 128) {
+                const auto pos = symbols.find(text.substr(i, len));
+                if (pos != symbols.end()) id = pos->second;
+            }
+            if (id != absent) {
+                add_node(id);
             } else if (byte_ids[c] != absent) {
                 for (unsigned j = 0; j < len; ++j) add_node(byte_ids[static_cast<unsigned char>(text[i + j])]);
             } else if (!fuse || nodes.empty() || nodes.back().id != unk) {
@@ -66,9 +100,11 @@ struct Bpe {
             if (left < 0) return;
             const int right = nodes[left].next;
             if (right < 0) return;
-            const auto m = merges.find(pair_key(nodes[left].id, nodes[right].id));
-            if (m == merges.end()) return;
-            edges.push_back({m->second.rank, left, right});
+            const auto a = nodes[left].id;
+            const auto b = nodes[right].id;
+            const auto m = merges.find(pair_key(a, b));
+            if (!m) return;
+            edges.push_back({m->rank, m->id, a, b, left, right});
             std::push_heap(edges.begin(), edges.end());
         };
         for (size_t i = 1; i < nodes.size(); ++i) push(i - 1);
@@ -78,10 +114,8 @@ struct Bpe {
             edges.pop_back();
             auto& left = nodes[e.left];
             auto& right = nodes[e.right];
-            if (left.next != e.right) continue;
-            const auto m = merges.find(pair_key(left.id, right.id));
-            if (m == merges.end() || m->second.rank != e.rank) continue;
-            left.id = m->second.id;
+            if (left.next != e.right || left.id != e.left_id || right.id != e.right_id) continue;
+            left.id = e.id;
             left.next = right.next;
             if (left.next >= 0) nodes[left.next].prev = e.left;
             right.id = absent;
@@ -114,7 +148,7 @@ struct Bpe {
     void encode(std::string_view raw, std::vector<int32_t>& out, size_t end) {
         size_t start = 0;
         for (size_t i = 0; max_added && i < raw.size() && out.size() < end;) {
-            if (!(added_limit & (1U << (static_cast<unsigned char>(raw[i]) & 31)))) {
+            if (!added_start[static_cast<unsigned char>(raw[i])]) {
                 ++i;
                 continue;
             }
@@ -138,9 +172,7 @@ extern "C" void* bpe_create(
     const uint32_t* rules, uint32_t rule_count, const uint32_t* bytes, uint32_t unk, int fuse,
     const char* delimiter, const char* replacement, uint32_t added_count
 ) {
-    auto b = std::make_unique<Bpe>();
-    b->symbols.reserve(count - added_count);
-    b->merges.reserve(rule_count);
+    auto b = std::make_unique<Bpe>(rule_count);
     b->delimiter = delimiter;
     b->replacement = replacement;
     b->unk = unk;
@@ -149,15 +181,20 @@ extern "C" void* bpe_create(
     for (uint32_t i = 0; i < count; ++i) {
         std::string_view token(vocab + offsets[i], offsets[i + 1] - offsets[i]);
         if (i < count - added_count) {
-            if (token.size() <= 4) b->symbols.emplace(std::string(token), ids[i]);
+            if (token.size() == 1 && static_cast<unsigned char>(token[0]) < 128) {
+                b->ascii[static_cast<unsigned char>(token[0])] = ids[i];
+            } else if (token.size() <= 4) {
+                b->symbols.emplace(std::string(token), ids[i]);
+            }
         } else {
             b->added.emplace(std::string(token), ids[i]);
-            b->added_limit |= 1U << (static_cast<unsigned char>(token[0]) & 31);
+            b->added_start[static_cast<unsigned char>(token[0])] = true;
             b->max_added = std::max(b->max_added, token.size());
         }
     }
     for (uint32_t i = 0; i < rule_count; ++i) {
-        b->merges.insert_or_assign(pair_key(rules[3 * i], rules[3 * i + 1]), Merge{i, rules[3 * i + 2]});
+        const auto key = pair_key(rules[3 * i], rules[3 * i + 1]);
+        b->merges.entries[b->merges.slot(key)] = {key, {i, rules[3 * i + 2]}};
     }
     return b.release();
 }
