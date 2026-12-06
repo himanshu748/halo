@@ -53,6 +53,7 @@ def score_regression(outputs, rows):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--adapter", required=True)
+    parser.add_argument("--adapter-revision")
     parser.add_argument("--data", type=Path)
     parser.add_argument("--dataset-revision")
     parser.add_argument("--output", required=True, type=Path)
@@ -70,7 +71,7 @@ def main():
     base = AutoModelForImageTextToText.from_pretrained(
         BASE, revision=REVISION, dtype=torch.bfloat16, attn_implementation="eager",
     ).to("cuda")
-    model = PeftModel.from_pretrained(base, args.adapter).eval()
+    model = PeftModel.from_pretrained(base, args.adapter, revision=args.adapter_revision).eval()
     results = {}
     for seed in SEEDS:
         with model.disable_adapter():

@@ -57,7 +57,7 @@ run:
   command: "bash competition/ft_gemma/reproduce.sh"
   config: "competition/ft_gemma/policy-sft.yaml"
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  hardware: "H100"
   minutes: null     # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
@@ -68,18 +68,26 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
+  metric: "Strict JSON exact match including clause evidence"
+  unit: "fraction"
+  baseline: 0.0
+  value: 0.9166666666666666
+  repeats: 3
   seed: 64831
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
+  conditions: "One H100; 84 held-out regulatory items and 24 GSM8K items; paired seeds 64831, 64832 and 64833; batch 16, temperature 0.2, top-p 0.95 and 120 generated tokens maximum. SFT subprocess wall time: 136.528 seconds."
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  points:
+    - {label: "Exact match, seed 64831", baseline: 0.0, value: 0.9166666666666666}
+    - {label: "Exact match, seed 64832", baseline: 0.0, value: 0.9166666666666666}
+    - {label: "Exact match, seed 64833", baseline: 0.0, value: 0.9166666666666666}
+    - {label: "Schema-valid JSON, all seeds", baseline: 0.0, value: 1.0}
+    - {label: "Field accuracy, all seeds", baseline: 0.0, value: 0.9682539682539683}
+    - {label: "Evidence accuracy, all seeds", baseline: 0.0, value: 0.9761904761904762}
+    - {label: "Abstention recall, all seeds", baseline: 0.0, value: 0.9626865671641791}
+    - {label: "GSM8K regression accuracy, all seeds", baseline: 0.125, value: 0.125}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -102,14 +110,13 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
-                        # make it public for your final submission.
+  checkpoint: "https://huggingface.co/HIMANSHUKUMARJHA/halo-gemma-4-e2b-regulatory-lora/tree/99d6b248f7e79cd4a19792e740e95a6d309217be"
   recipe: "competition/ft_gemma/policy-sft.yaml"
   command: "python scripts/training/sft.py competition/ft_gemma/policy-sft.yaml"
   dataset: "https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-gemma-policy-extraction/tree/7995afd53e84a39512b3f68bcb0d3e7569900c53"
   dataset_code: "competition/ft_gemma/build_web_data.py"
   generated_with: []
-  eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
+  eval_command: "python -m competition.ft_gemma.evaluate --adapter HIMANSHUKUMARJHA/halo-gemma-4-e2b-regulatory-lora --adapter-revision 99d6b248f7e79cd4a19792e740e95a6d309217be --dataset-revision 7995afd53e84a39512b3f68bcb0d3e7569900c53 --output /tmp/halo-ft-gemma-scores.json"
   eval_data: "https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-gemma-policy-extraction/blob/7995afd53e84a39512b3f68bcb0d3e7569900c53/test.jsonl"
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
@@ -158,10 +165,13 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: []       # paths with logs, traces or profiles
-agents: []          # coding agents used: - {name: "Claude Code", model: "..."}
+artifacts:
+  - "competition/ft_gemma/artifacts/train.log"
+  - "competition/ft_gemma/artifacts/eval.log"
+  - "competition/ft_gemma/artifacts/scores.json"
+agents: [{name: "Devin Sidekick", model: "Not disclosed by the runtime"}]
 notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+limitations: "Invalid JSON gets no extraction credit. Results measure format compliance as well as fact extraction; they do not establish legal interpretation or broad arithmetic performance."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

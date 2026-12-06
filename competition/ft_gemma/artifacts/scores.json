@@ -1,0 +1,56 @@
+{
+  "64831": {
+    "base": {
+      "exact_match": 0.0,
+      "valid_json": 0.0,
+      "field_accuracy": 0.0,
+      "evidence_accuracy": 0.0,
+      "abstention_recall": 0.0,
+      "gsm8k_accuracy": 0.125
+    },
+    "trained": {
+      "exact_match": 0.9166666666666666,
+      "valid_json": 1.0,
+      "field_accuracy": 0.9682539682539683,
+      "evidence_accuracy": 0.9761904761904762,
+      "abstention_recall": 0.9626865671641791,
+      "gsm8k_accuracy": 0.125
+    }
+  },
+  "64832": {
+    "base": {
+      "exact_match": 0.0,
+      "valid_json": 0.0,
+      "field_accuracy": 0.0,
+      "evidence_accuracy": 0.0,
+      "abstention_recall": 0.0,
+      "gsm8k_accuracy": 0.125
+    },
+    "trained": {
+      "exact_match": 0.9166666666666666,
+      "valid_json": 1.0,
+      "field_accuracy": 0.9682539682539683,
+      "evidence_accuracy": 0.9761904761904762,
+      "abstention_recall": 0.9626865671641791,
+      "gsm8k_accuracy": 0.125
+    }
+  },
+  "64833": {
+    "base": {
+      "exact_match": 0.0,
+      "valid_json": 0.0,
+      "field_accuracy": 0.0,
+      "evidence_accuracy": 0.0,
+      "abstention_recall": 0.0,
+      "gsm8k_accuracy": 0.125
+    },
+    "trained": {
+      "exact_match": 0.9166666666666666,
+      "valid_json": 1.0,
+      "field_accuracy": 0.9682539682539683,
+      "evidence_accuracy": 0.9761904761904762,
+      "abstention_recall": 0.9626865671641791,
+      "gsm8k_accuracy": 0.125
+    }
+  }
+}

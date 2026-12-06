@@ -9,7 +9,7 @@ update this file in the same commit as the manifest, and state no number here th
 - Model: `google/gemma-4-E2B-it`
 - Best-use tracks: Firecrawl
 - Team lead: @himanshu748
-- Planned public fork branch: `ft-gemma`
+- Public fork branch: `ft-gemma`
 
 ## What changed and why
 
@@ -17,7 +17,7 @@ The Halo SFT recipe adapts Gemma's text attention to extract numbers from federa
 
 ## Result
 
-Not measured yet.
+Across all three paired H100 runs (seeds 64831–64833), exact match—including supporting clause IDs—rose from 0/84 to 77/84 on held-out items. The base returned no schema-valid JSON; the adapter returned valid JSON on every item. On the 24-item GSM8K regression check, both scored 12.5% at each seed. See [all paired scores](ft_gemma/artifacts/scores.json).
 
 ## How to reproduce
 
@@ -26,6 +26,8 @@ bash competition/ft_gemma/reproduce.sh
 ```
 
 Run inside the public Halo Hopper image. Regenerating the splits from the committed Firecrawl excerpts requires no token.
+
+To evaluate without retraining, use `finetune.eval_command` from the manifest with the public [adapter](https://huggingface.co/HIMANSHUKUMARJHA/halo-gemma-4-e2b-regulatory-lora) and [dataset](https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-gemma-policy-extraction).
 
 ## What it builds on
 

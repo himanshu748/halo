@@ -1,0 +1,45 @@
+╭─ Modal Warning ──────────────────────────────────────────────────────────────╮
+│ Your Modal token [REDACTED] expires in 11h. Run `modal token  │
+│ new` to create a replacement.                                                │
+╰──────────────────────────────────────────────────────────────────────────────╯
+✓ Initialized. View run at
+https://modal.com/apps/jhahimanshu653/main/ap-2kA1h5Y7IghclQsyiYhVc6
+✓ Created objects.
+├── ✓ Uploaded /home/ubuntu/repos/halo-private/competition/ft_gemma/modal_run.py
+├── ✓ Uploaded /home/ubuntu/repos/halo-private/competition/ft_gemma
+├── ✓ Created Function smoke.
+├── ✓ Created Function fit.
+└── ✓ Created Function evaluate.
+train vs validation: max source shingle similarity 0.091
+train vs test: max source shingle similarity 0.036
+validation vs test: max source shingle similarity 0.015
+train vs validation: max example shingle similarity 0.129
+train vs test: max example shingle similarity 0.130
+validation vs test: max example shingle similarity 0.016
+train: 1200 rows, 72 sources, sha256=63c782392200d8ec3c7bc7928ae87b992f539a2df41aba5bff919c9cee4bea86
+validation: 32 rows, 6 sources, sha256=1dbf5971497b951396093efec727b44f0526535fa9e7e3f05fc764f135cc2c2a
+test: 84 rows, 39 sources, sha256=fd62324e2cb5539131e877f992e161bfa15001e436d0a77714cee30d6b97e473
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+Generating train split:   0%|          | 0/7473 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 7473/7473 [00:00<00:00, 445949.89 examples/s]
+
+Generating test split:   0%|          | 0/1319 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 1319/1319 [00:00<00:00, 370349.91 examples/s]
+
+Loading weights:   0%|          | 0/1951 [00:00<?, ?it/s]
+Loading weights:   5%|▌         | 103/1951 [00:00<00:02, 654.61it/s]
+Loading weights:  18%|█▊        | 357/1951 [00:00<00:01, 1473.35it/s]
+Loading weights:  36%|███▌      | 695/1951 [00:00<00:00, 2212.84it/s]
+Loading weights:  48%|████▊     | 936/1951 [00:03<00:05, 179.75it/s]
+Loading weights:  56%|█████▌    | 1085/1951 [00:04<00:04, 206.79it/s]
+Loading weights:  61%|██████    | 1194/1951 [00:04<00:03, 235.12it/s]
+Loading weights:  66%|██████▌   | 1289/1951 [00:04<00:02, 278.04it/s]
+Loading weights:  88%|████████▊ | 1723/1951 [00:04<00:00, 597.35it/s]Loading weights: 100%|██████████| 1951/1951 [00:04<00:00, 424.65it/s]
+{"seed": 64831, "model": "base", "exact_match": 0.0, "valid_json": 0.0, "field_accuracy": 0.0, "evidence_accuracy": 0.0, "abstention_recall": 0.0, "gsm8k_accuracy": 0.125}
+{"seed": 64831, "model": "trained", "exact_match": 0.9166666666666666, "valid_json": 1.0, "field_accuracy": 0.9682539682539683, "evidence_accuracy": 0.9761904761904762, "abstention_recall": 0.9626865671641791, "gsm8k_accuracy": 0.125}
+{"seed": 64832, "model": "base", "exact_match": 0.0, "valid_json": 0.0, "field_accuracy": 0.0, "evidence_accuracy": 0.0, "abstention_recall": 0.0, "gsm8k_accuracy": 0.125}
+{"seed": 64832, "model": "trained", "exact_match": 0.9166666666666666, "valid_json": 1.0, "field_accuracy": 0.9682539682539683, "evidence_accuracy": 0.9761904761904762, "abstention_recall": 0.9626865671641791, "gsm8k_accuracy": 0.125}
+{"seed": 64833, "model": "base", "exact_match": 0.0, "valid_json": 0.0, "field_accuracy": 0.0, "evidence_accuracy": 0.0, "abstention_recall": 0.0, "gsm8k_accuracy": 0.125}
+{"seed": 64833, "model": "trained", "exact_match": 0.9166666666666666, "valid_json": 1.0, "field_accuracy": 0.9682539682539683, "evidence_accuracy": 0.9761904761904762, "abstention_recall": 0.9626865671641791, "gsm8k_accuracy": 0.125}
+Stopping app - local entrypoint completed.
+✓ App completed. View run at
+https://modal.com/apps/jhahimanshu653/main/ap-2kA1h5Y7IghclQsyiYhVc6
