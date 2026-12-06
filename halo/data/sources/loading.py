@@ -92,7 +92,9 @@ def load_dataset_from_source(path: str) -> Dataset | DatasetDict:
             logger.info(f"Loading dataset from local {'file' if builder else 'path'}: {key}")
         try:
             if builder == "parquet" and os.path.isfile(key):
-                return DatasetDict({"train": Dataset(pq.read_table(key, use_threads=True, memory_map=True))})
+                return DatasetDict(
+                    {"train": Dataset(pq.read_table(key, use_threads=True, memory_map=False, pre_buffer=True))}
+                )
             if builder is not None:
                 return load_dataset(builder, data_files=key, keep_in_memory=False)
             return load_from_disk(key, keep_in_memory=False)

@@ -44,7 +44,7 @@ def _load_native_module():
         include_dir = sysconfig.get_path("include")
         cmd = [
             "gcc",
-            "-O3",
+            "-O2",
             "-std=c11",
             "-shared",
             "-fPIC",
