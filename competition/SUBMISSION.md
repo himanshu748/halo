@@ -6,40 +6,39 @@
 - Model: Qwen/Qwen3-4B-Instruct-2507
 - Category (optimization tracks): tokenization
 - Reference row (optimization tracks): qwen3-4b-tokenization-cpu16
-- Best-use tracks: none
+- Best-use tracks: Modal
 - Team lead: @himanshu748
 - Intended final branch of the public fork: work-opt-hf (publication is not authorized in this update)
 
 ## What changed and why
 
-Batches raw-text preparation in halo/data/preprocessed/tokenization.py and halo/data/pipeline/text_rows.py, writing token IDs directly into NumPy/Arrow arrays and omitting rejected rows in the same map. Compatible byte-level BPEs use native tiktoken threads through halo/data/pipeline/fast_bpe.py; other tokenizers use HF's threaded batch encoder. NFC normalization avoids a full Unicode rescan at every Qwen launch. EOS, truncation, packing and token IDs are preserved.
+Batches raw-text preparation and builds Arrow rows from native token ID buffers. The opt-in gigatoken path avoids converting individual IDs to Python integers. The reference comparison verified identical token IDs.
 
 ## Result
 
-Implementation head: `ba6000c530bd160bd8fc851987676fd435e1bc2e`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. The implementation matches that head; `final_review` remains false.
+Measured head: `d61ae07c104fe84d0c2ee2e3fa3b5b7052aaa062`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. `final_review` remains false.
 
-Provisional headline: **2586874.7 → 4126275.7 text-tokens/s**, gain **1.5951x**. This is not final.
-
-- Repeats: 3 per side; seed: not set for this CPU row.
-- Conditions: reference row qwen3-4b-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 1.5951 (+59.51%): the geometric mean of the speedups of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the head's warm-up launch: whole sample 70.1/53.9, 54.5. Seconds the head's median saves in the clock and from launch to exit: whole sample 15.0/16.2. The head's warm-up launch in the clock over its measured median: whole sample 0.99. CPU seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.71/0.26 by process tree, -/- by cgroup.
-- whole sample: baseline 2586874.7, value 4126275.7 text-tokens/s.
+**3,871,300.5 → 16,417,494.1 text-tokens/s (4.2408×)**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text with 16 CPU workers. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/qwen3-4b-tokenization-cpu16/report.txt) records the full conditions; the [raw evidence](artifacts/qwen3-4b-tokenization-cpu16/launches.tar.gz) includes the dataset and tokenizer revisions.
 
 ## How to reproduce
 
 ```bash
-HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure qwen3-4b-tokenization-cpu16 --root "/tmp/halo-reference-$(git rev-parse HEAD)"
+HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HALO_RAW_TEXT_GIGATOKEN=1 python scripts/benchmarks/reference/compare.py measure qwen3-4b-tokenization-cpu16 --root "/tmp/halo-reference-$(git rev-parse HEAD)"
 ```
 
-The reference row specifies 16 pinned CPUs. `run.gpus: 1` follows the README's explicit CPU-row convention, not an observed GPU count. Hardware label: unresolved: no GPU was measured and the template has no CPU label. Conservative runtime estimate: 12 minute(s), rounding up the full comparison-job duration including checkout, downloads, preparation, all launches and reporting; this overestimates one measure command. This is not a fresh-checkout timing verification on the bare public image. See `competition/VERIFY.md` for the unresolved public-image dependency issue.
+## Platforms used
+
+Modal ran the comparison on the unmodified `public.ecr.aws/whitecircle/halo:hopper-1.3.0` judge image with one H100 80GB, 16 reserved and capped CPUs, and 32 GiB RAM. The GPU was allocated for the judge host; tokenization ran on CPU.
 
 ## What it builds on
 
 - OpenAI and Shantanu Jain: tiktoken 0.14.0 CoreBPE (MIT; halo/data/pipeline/TIKTOKEN_LICENSE)
 - Halo's existing Hugging Face tokenizer and Apache Arrow APIs
+- gigatoken 0.9.0 and Halo's existing gigatoken compatibility backend
 
 ## Limits
 
-Applies only to raw-text datasets with tokenizer_backend: hf. Chat, VLM and gigatoken paths are unchanged. The batched map holds up to 1,000 encoded documents before Arrow assembly, which can increase peak memory. Only the listed CPU reference row was measured; GPU training throughput and other datasets were not tested.
+The gigatoken path requires a compatible tokenizer and applies only to raw-text preparation. Chat, VLM and runtime training are unaffected. GPU training throughput and other datasets were not measured.
 
 ## Acknowledgment
 
