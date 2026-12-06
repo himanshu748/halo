@@ -19,8 +19,8 @@ VOLUME = modal.Volume.from_name("halo-ft-gemma-policy-v1", create_if_missing=Tru
 IMAGE = (
     modal.Image.from_registry("public.ecr.aws/whitecircle/halo:hopper-1.3.0")
     .entrypoint([])
-    .add_local_dir(SOURCE, remote_path=str(RECIPE.parent), ignore=["__pycache__", "*.log"])
     .env({"HF_HOME": "/results/hf", "HF_HUB_DISABLE_IMPLICIT_TOKEN": "1", "PYTHONUNBUFFERED": "1"})
+    .add_local_dir(SOURCE, remote_path=str(RECIPE.parent), ignore=["__pycache__", "*.log"])
 )
 JOB = {
     "image": IMAGE, "gpu": "H100", "cpu": 4, "memory": 24576, "volumes": {str(RESULTS): VOLUME},
