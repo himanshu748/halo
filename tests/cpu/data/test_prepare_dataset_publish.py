@@ -24,13 +24,15 @@ from halo.model_loading import tokenizer_setup
 from scripts.before_training import prepare_dataset
 
 
-def test_load_local_plain_parquet_preserves_columns_and_order(tmp_path):
+def test_load_local_plain_parquet_preserves_columns_and_order(tmp_path, monkeypatch):
+    monkeypatch.setenv("HF_DATASETS_CACHE", str(tmp_path / "cache"))
     path = tmp_path / "rows.parquet"
     table = pa.table({"text": ["second", None, "first"], "id": ["2", "3", "1"]})
     pq.write_table(table, path, row_group_size=1)
     args = prepare_dataset_tool.PrepareDatasetArguments(input=str(path), output="unused")
     loaded = prepare_dataset_tool.load_input_dataset(args)["train"]
     assert loaded[:] == table.to_pydict()
+    assert loaded.cache_files
 
 
 def _fill(directory) -> str:

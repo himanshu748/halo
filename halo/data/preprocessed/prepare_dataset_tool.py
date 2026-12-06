@@ -8,12 +8,14 @@ import os
 import shutil
 import sys
 from dataclasses import dataclass, field
+from tempfile import TemporaryDirectory
 
 import pyarrow as pa
 import pyarrow.parquet as pq
 from accelerate import PartialState
 from datasets import Dataset, DatasetDict
 from datasets.fingerprint import Hasher
+from datasets.table import MemoryMappedTable
 from filelock import FileLock, Timeout
 from huggingface_hub import HfApi, upload_folder
 from huggingface_hub.errors import EntryNotFoundError, RepositoryNotFoundError
@@ -22,7 +24,12 @@ from transformers import AutoConfig, AutoProcessor, AutoTokenizer, PreTrainedTok
 from halo.checkpoint.atomic import DISPLACED_SUFFIX, clear_staging_path
 from halo.data.collators.collator_rules import reject_unpackable_family
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS
-from halo.data.pipeline.coordinated_map import dataset_num_proc_override, ensure_cache_dir, scratch_dataset_maps
+from halo.data.pipeline.coordinated_map import (
+    dataset_num_proc_override,
+    datasets_cache_dir,
+    ensure_cache_dir,
+    scratch_dataset_maps,
+)
 from halo.data.pipeline.native_bpe import stage_native_bpe_build, start_native_bpe_build
 from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.preparation import preprocess_dataset
@@ -132,8 +139,19 @@ def _load_simple_local_parquet(path: str) -> Dataset | None:
         if sum(metadata.row_group(i).total_byte_size for i in range(metadata.num_row_groups)) > 1 << 30:
             return None
         stat = os.stat(path)
-        fingerprint = Hasher.hash((os.path.realpath(path), stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns))
-        return Dataset(parquet.read(use_threads=True), fingerprint=fingerprint)
+        identity = (os.path.realpath(path), stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+        fingerprint = Hasher.hash(identity)
+        cache_dir = os.path.join(datasets_cache_dir(), "local-parquet")
+        os.makedirs(cache_dir, exist_ok=True)
+        arrow_path = os.path.join(cache_dir, f"{fingerprint}.arrow")
+        with FileLock(f"{arrow_path}.lock"):
+            if not os.path.isfile(arrow_path):
+                with TemporaryDirectory(dir=cache_dir) as temporary:
+                    staged = os.path.join(temporary, "data.arrow")
+                    with pa.OSFile(staged, "wb") as output, pa.ipc.new_stream(output, schema) as writer:
+                        writer.write_table(parquet.read(use_threads=True))
+                    os.replace(staged, arrow_path)
+        return Dataset(MemoryMappedTable.from_file(arrow_path), fingerprint=fingerprint)
 
 
 def load_input_dataset(args: PrepareDatasetArguments) -> DatasetDict:
