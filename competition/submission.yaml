@@ -173,7 +173,8 @@ final_review: false
 trajectories: []
 builds_on:
   - "Qwen/Qwen3-0.6B @ c1899de289a04d12100db370d81485cdf75e47ca (Apache-2.0)"
-writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
+writeup: "https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-ft-hf-invoice-extraction"
+                    # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
