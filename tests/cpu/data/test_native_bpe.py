@@ -42,3 +42,7 @@ def test_native_bpe_defers_unsupported_normalization():
     tokenizer.normalizer = normalizers.NFC()
     with native_bpe_library(tokenizer) as library:
         assert library is None
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))
