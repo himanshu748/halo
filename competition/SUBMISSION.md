@@ -27,7 +27,7 @@ Mean accuracy ± sample SD across seeds 11, 29, and 47, on one H100:
 | Check | Base | Adapter |
 |---|---:|---:|
 | Exact routing (80 held-out tickets) | 75.42% ± 5.64 pp | 85.83% ± 1.91 pp |
-| General regression (12 held-out prompts) | 80.56% ± 4.81 pp | 88.89% ± 4.81 pp |
+| General regression (12 held-out prompts; automated) | 91.67% ± 0.00 pp | 97.22% ± 4.81 pp |
 
 See [per-item predictions](ft_gpt_oss/evaluation.json) and the manifest for all seed scores and settings. The training seed was 27031.
 
@@ -46,7 +46,7 @@ The paired eval took about 4 minutes on the pinned Hopper Halo image. The [adapt
 
 ## Limits
 
-Synthetic tickets and the small regression set do not establish performance on real support queues or broad capability retention.
+Synthetic tickets and the small regression set do not establish performance on real support queues or broad capability retention. All saved general responses were correct on manual inspection; the automated gap reflects answer format, not an observed capability gain.
 
 ## Acknowledgment
 

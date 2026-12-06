@@ -71,6 +71,22 @@ def test_exact_schema_and_harmony_final():
     )
 
 
+@pytest.mark.parametrize(
+    ("response", "correct"),
+    [
+        ("Twenty-one.", True),
+        (" 21 weeks. ", True),
+        ("Twenty one weeks", True),
+        ("21 days.", False),
+        ("20 weeks.", False),
+        ("Not 21 weeks.", False),
+        ("21 weeks or 22 weeks.", False),
+    ],
+)
+def test_concise_numeric_answers(response, correct):
+    assert score_response(response, "21", "How many weeks are left?") is correct
+
+
 def test_teacher_frames_cannot_change_rule_slots():
     with pytest.raises(ValueError, match="each rule source slot"):
         validate_teacher_frames(["{site}: {issue}. {context}."])
@@ -136,3 +152,7 @@ def test_tiny_model_cpu_train_save_reload_and_matched_eval(tmp_path, monkeypatch
                 json.loads(row)["id"] for row in (data_dir / "test.jsonl").read_text().splitlines()[:2]
             ]
             assert len(result["regression"]["predictions"]) == 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))

@@ -2,7 +2,7 @@
   "base": {
     "mean_accuracy": {
       "test": 0.7541666666666668,
-      "regression": 0.8055555555555557
+      "regression": 0.9166666666666666
     },
     "seeds": {
       "11": {
@@ -412,7 +412,7 @@
           ]
         },
         "regression": {
-          "accuracy": 0.75,
+          "accuracy": 0.9166666666666666,
           "predictions": [
             {
               "id": "general-00",
@@ -457,12 +457,12 @@
             {
               "id": "general-08",
               "response": "Six.",
-              "correct": false
+              "correct": true
             },
             {
               "id": "general-09",
               "response": "24 months.",
-              "correct": false
+              "correct": true
             },
             {
               "id": "general-10",
@@ -884,7 +884,7 @@
           ]
         },
         "regression": {
-          "accuracy": 0.8333333333333334,
+          "accuracy": 0.9166666666666666,
           "predictions": [
             {
               "id": "general-00",
@@ -934,7 +934,7 @@
             {
               "id": "general-09",
               "response": "24 months.",
-              "correct": false
+              "correct": true
             },
             {
               "id": "general-10",
@@ -1356,7 +1356,7 @@
           ]
         },
         "regression": {
-          "accuracy": 0.8333333333333334,
+          "accuracy": 0.9166666666666666,
           "predictions": [
             {
               "id": "general-00",
@@ -1406,7 +1406,7 @@
             {
               "id": "general-09",
               "response": "24 months.",
-              "correct": false
+              "correct": true
             },
             {
               "id": "general-10",
@@ -1426,7 +1426,7 @@
   "trained": {
     "mean_accuracy": {
       "test": 0.8583333333333334,
-      "regression": 0.8888888888888888
+      "regression": 0.9722222222222222
     },
     "seeds": {
       "11": {
@@ -1836,7 +1836,7 @@
           ]
         },
         "regression": {
-          "accuracy": 0.9166666666666666,
+          "accuracy": 1.0,
           "predictions": [
             {
               "id": "general-00",
@@ -1886,7 +1886,7 @@
             {
               "id": "general-09",
               "response": "24 months.",
-              "correct": false
+              "correct": true
             },
             {
               "id": "general-10",
@@ -2308,7 +2308,7 @@
           ]
         },
         "regression": {
-          "accuracy": 0.9166666666666666,
+          "accuracy": 1.0,
           "predictions": [
             {
               "id": "general-00",
@@ -2358,7 +2358,7 @@
             {
               "id": "general-09",
               "response": "24 months.",
-              "correct": false
+              "correct": true
             },
             {
               "id": "general-10",
@@ -2780,7 +2780,7 @@
           ]
         },
         "regression": {
-          "accuracy": 0.8333333333333334,
+          "accuracy": 0.9166666666666666,
           "predictions": [
             {
               "id": "general-00",
@@ -2830,7 +2830,7 @@
             {
               "id": "general-09",
               "response": "24 months.",
-              "correct": false
+              "correct": true
             },
             {
               "id": "general-10",

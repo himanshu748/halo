@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -13,6 +14,29 @@ BASE_MODEL = "openai/gpt-oss-20b"
 BASE_REVISION = "6cee5e81ee83917806bbde320786a8fb61efebee"
 SEEDS = (11, 29, 47)
 FINAL = "<|channel|>final<|message|>"
+ONES = [
+    "zero",
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten",
+    "eleven",
+    "twelve",
+    "thirteen",
+    "fourteen",
+    "fifteen",
+    "sixteen",
+    "seventeen",
+    "eighteen",
+    "nineteen",
+]
+TENS = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
 
 
 def _object_pairs(pairs):
@@ -22,9 +46,26 @@ def _object_pairs(pairs):
     return obj
 
 
-def score_response(response, answer):
+def _cardinal(text):
+    if text in ONES:
+        return str(ONES.index(text))
+    parts = text.replace("-", " ").split()
+    if len(parts) == 1 and parts[0] in TENS:
+        return str((TENS.index(parts[0]) + 2) * 10)
+    if len(parts) == 2 and parts[0] in TENS and parts[1] in ONES[1:10]:
+        return str((TENS.index(parts[0]) + 2) * 10 + ONES.index(parts[1]))
+    return text
+
+
+def score_response(response, answer, prompt=""):
     if isinstance(answer, str):
-        return response.strip().rstrip(".").casefold() == answer.casefold()
+        text = response.strip().removesuffix(".").casefold()
+        if answer.isascii() and answer.isdecimal():
+            unit = re.search(r"\bhow many ([a-z]+)\b", prompt.casefold())
+            if unit:
+                text = text.removesuffix(" " + unit[1])
+            return _cardinal(text) == answer
+        return text == answer.casefold()
     try:
         return json.loads(response, object_pairs_hook=_object_pairs) == answer
     except (ValueError, RecursionError):
@@ -81,7 +122,8 @@ def _sample(model, tokenizer, rows, seed, batch_size, max_new_tokens, harmony):
             )
         for row, raw in zip(batch, tokenizer.batch_decode(generated[:, inputs.input_ids.shape[1] :]), strict=True):
             answer = extract_response(raw, tokenizer)
-            predictions.append({"id": row["id"], "response": answer, "correct": score_response(answer, row["answer"])})
+            correct = score_response(answer, row["answer"], row.get("prompt", ""))
+            predictions.append({"id": row["id"], "response": answer, "correct": correct})
     return predictions
 
 

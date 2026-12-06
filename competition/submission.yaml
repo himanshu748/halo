@@ -83,10 +83,10 @@ result:
     - {label: "Routing seed 11", baseline: 0.75, value: 0.8375}
     - {label: "Routing seed 29", baseline: 0.7, value: 0.875}
     - {label: "Routing seed 47", baseline: 0.8125, value: 0.8625}
-    - {label: "General regression seed 11", baseline: 0.75, value: 0.9166666666666666}
-    - {label: "General regression seed 29", baseline: 0.8333333333333334, value: 0.9166666666666666}
-    - {label: "General regression seed 47", baseline: 0.8333333333333334, value: 0.8333333333333334}
-    - {label: "General regression mean", baseline: 0.8055555555555557, value: 0.8888888888888888}
+    - {label: "General regression seed 11", baseline: 0.9166666666666666, value: 1.0}
+    - {label: "General regression seed 29", baseline: 0.9166666666666666, value: 1.0}
+    - {label: "General regression seed 47", baseline: 0.9166666666666666, value: 0.9166666666666666}
+    - {label: "General regression mean", baseline: 0.9166666666666666, value: 0.9722222222222222}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -164,7 +164,7 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
 artifacts: ["competition/ft_gpt_oss/evaluation.json"]
 agents: [{name: "Devin", model: "Not exposed to the session"}]
 notes: ""           # free form: anything else the judges should know
-limitations: "Synthetic English tickets and a small general regression check cannot establish production readiness."
+limitations: "Synthetic English tickets and a small regression suite cannot establish production readiness. The automated general scorer checks concise answers; on manual inspection, all saved general responses in both arms were correct."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
@@ -172,5 +172,5 @@ extra:
   model: "openai/gpt-oss-20b"
   routing_baseline_sample_sd: "0.0563656219102862"
   routing_adapter_sample_sd: "0.019094065395649326"
-  regression_baseline_sample_sd: "0.048112522432468836"
+  regression_baseline_sample_sd: "0.0"
   regression_adapter_sample_sd: "0.048112522432468774"
