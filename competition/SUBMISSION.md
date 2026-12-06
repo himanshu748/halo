@@ -12,13 +12,13 @@
 
 ## What changed and why
 
-Batches raw-text preparation with the judge image's gigatoken Rust encoder. On one rank, plain Arrow string columns pass their UTF-8 buffers to gigatoken without creating Python strings, and the resulting Arrow batches form an in-memory dataset without temporary map shards. The offline tool reads eligible local Parquet files directly and overlaps dataset and tokenizer loading for non-VLM local Parquet inputs. The reference runner still loads them sequentially. The reference comparison verified identical batch digests across the sample.
+Batches raw-text preparation with the judge image's gigatoken Rust encoder. On one rank, Arrow string columns pass UTF-8 buffers directly to gigatoken, and the output is assembled in memory without temporary map shards. Eligible local Parquet reads and ephemeral tokenized outputs fingerprint Arrow buffers directly rather than serializing the tables. Unsupported schemas and persisted fingerprints keep the standard path. The reference comparison verified identical batch digests across the sample.
 
 ## Result
 
-Measured head: `45ed260d9470500e4b1696ad1c9d356dc6b1af1a`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. `final_review` remains false.
+Measured head: `179a66e2ebdf47925cd8037fc77e90130f0833d7`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. `final_review` remains false.
 
-**3,782,850.4 → 29,891,971.1 text-tokens/s (7.9020×)**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text on 16 CPUs. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/qwen3-4b-tokenization-cpu16/report.txt) records the full conditions; the [raw evidence](artifacts/qwen3-4b-tokenization-cpu16/launches.tar.gz) includes the dataset and tokenizer revisions. The [prior public head comparison](artifacts/qwen3-4b-tokenization-cpu16/public-head-comparison.tar.gz) is separate from the result against the competition base.
+**3,352,892.0 → 35,313,167.9 text-tokens/s (10.5322×)**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text on 16 CPUs. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/qwen3-4b-tokenization-cpu16/report.txt) records the full conditions; the [raw evidence](artifacts/qwen3-4b-tokenization-cpu16/launches.tar.gz) includes the dataset and tokenizer revisions. The [prior public head comparison](artifacts/qwen3-4b-tokenization-cpu16/public-head-comparison.tar.gz) is separate from the result against the competition base.
 
 ## How to reproduce
 
@@ -36,6 +36,7 @@ Modal ran the comparison on the unmodified `public.ecr.aws/whitecircle/halo:hopp
 - Halo's existing Hugging Face tokenizer and Apache Arrow APIs
 - gigatoken 0.9.0 and Halo's existing gigatoken compatibility backend
 - [Halo opt-gpt-oss](https://github.com/himanshu748/halo/tree/c4e09d9cef9f7f0d58da6062a3b5c750145a4e0e) and [Halo opt-mistral](https://github.com/himanshu748/halo/tree/ca404c2045d6bbb13755b6220bccf94518993599): direct Arrow dataset construction and local Parquet loading patterns
+- [Halo opt-nemotron](https://github.com/himanshu748/halo/commit/8de5d154): in-memory Dataset fingerprint optimization
 
 ## Limits
 
