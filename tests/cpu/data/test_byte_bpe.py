@@ -1,6 +1,7 @@
 """Compare native Arrow tokenization against the same live Hugging Face BPE."""
 
 import pyarrow as pa
+import pytest
 from tokenizers import Regex, Tokenizer, models, normalizers, pre_tokenizers
 
 from halo.data.pipeline.byte_bpe import _SPLIT, compiled_byte_bpe, encode_byte_bpe
@@ -60,3 +61,7 @@ def test_native_byte_bpe_refuses_normalizer():
     backend.normalizer = normalizers.NFC()
     with compiled_byte_bpe(backend) as key:
         assert key is None
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))
