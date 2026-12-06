@@ -112,7 +112,23 @@ def _load_lazy_text_tokenizer(config):
         not isinstance(options, dict)
         or options.get("tokenizer_class") != "GemmaTokenizer"
         or options.get("backend", "tokenizers") != "tokenizers"
-        or any(options.get(key) for key in ("auto_map", "added_tokens_decoder", "encode_special_tokens"))
+        or any(
+            options.get(key)
+            for key in (
+                "auto_map",
+                "added_tokens_decoder",
+                "additional_special_tokens",
+                "model_specific_special_tokens",
+                "encode_special_tokens",
+                "split_special_tokens",
+                "add_prefix_space",
+                "fast_tokenizer_files",
+                "tokenizer_file",
+                "tokenizer_object",
+                "tokenizer_padding",
+                "tokenizer_truncation",
+            )
+        )
     ):
         return None
     extras = options.get("extra_special_tokens", [])

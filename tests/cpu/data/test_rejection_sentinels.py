@@ -12,7 +12,7 @@ from datasets import Dataset
 from tokenizers import Tokenizer
 from tokenizers.models import BPE, WordLevel
 from tokenizers.normalizers import Replace
-from tokenizers.pre_tokenizers import WhitespaceSplit
+from tokenizers.pre_tokenizers import Split, WhitespaceSplit
 from transformers import PreTrainedTokenizerFast
 
 from halo.configs.grpo_online import OnlineGRPOScriptArguments
@@ -301,10 +301,18 @@ def test_text_bake_threads_encode_chunked_arrow_in_order(monkeypatch, workers):
 @pytest.mark.skipif(not shutil.which("g++"), reason="requires a C++ compiler")
 @pytest.mark.parametrize("unsupported", [False, True])
 def test_local_bpe_loads_hf_only_for_fallback(tmp_path, monkeypatch, unsupported):
-    specials = dict(unk_token="<unk>", eos_token="<eos>", pad_token="<pad>", bos_token="<bos>", mask_token="<mask>")
+    specials = {
+        "unk_token": "<unk>",
+        "eos_token": "<eos>",
+        "pad_token": "<pad>",
+        "bos_token": "<bos>",
+        "mask_token": "<mask>",
+    }
     vocab = {token: i for i, token in enumerate((*specials.values(), "a", "▁", "▁a", "🚀"))}
-    backend = Tokenizer(BPE(vocab, [("▁", "a")], unk_token="<unk>"))
+    vocab.update({f"<0x{i:02X}>": len(vocab) + i for i in range(256)})
+    backend = Tokenizer(BPE(vocab, [("▁", "a")], unk_token="<unk>", fuse_unk=True, byte_fallback=True))
     backend.normalizer = Replace(" ", "▁")
+    backend.pre_tokenizer = Split(" ", behavior="merged_with_previous")
     hf = PreTrainedTokenizerFast(tokenizer_object=backend, **specials)
     hf.backend_tokenizer.save(str(tmp_path / "tokenizer.json"))
     path = tmp_path / "tokenizer.json"
@@ -313,11 +321,13 @@ def test_local_bpe_loads_hf_only_for_fallback(tmp_path, monkeypatch, unsupported
         data["added_tokens"][0]["lstrip"] = True
     path.write_text(json.dumps(data))
     (tmp_path / "tokenizer_config.json").write_text(json.dumps({"tokenizer_class": "GemmaTokenizer", **specials}))
+    load_hf = prepare_dataset_tool.AutoTokenizer.from_pretrained
+    expected = load_hf(str(tmp_path))
     loads = []
 
     def from_pretrained(*args, **kwargs):
         loads.append(args[0])
-        return hf
+        return load_hf(*args, **kwargs)
 
     monkeypatch.setattr(prepare_dataset_tool.AutoTokenizer, "from_pretrained", from_pretrained)
     config = PreprocessingConfig(
@@ -326,11 +336,11 @@ def test_local_bpe_loads_hf_only_for_fallback(tmp_path, monkeypatch, unsupported
     tokenizer = prepare_dataset_tool.load_tokenizer(config)
     sentences = ["a a 🚀", "a<eos>"]
     result = tokenize_dataset(Dataset.from_dict({"text": sentences}), tokenizer, config)
-    assert result[:]["input_ids"] == [hf.encode(text, add_special_tokens=False)[:4] + [1] for text in sentences]
-    assert len(tokenizer) == len(hf)
-    assert tokenizer.eos_token_id == hf.eos_token_id
+    assert result[:]["input_ids"] == [expected.encode(text, add_special_tokens=False)[:4] + [1] for text in sentences]
+    assert len(tokenizer) == len(expected)
+    assert tokenizer.eos_token_id == expected.eos_token_id
     assert loads == ([str(tmp_path)] if unsupported else [])
-    assert tokenizer.backend_tokenizer.to_str() == hf.backend_tokenizer.to_str()
+    assert tokenizer.backend_tokenizer.to_str() == expected.backend_tokenizer.to_str()
     assert loads == [str(tmp_path)]
 
 

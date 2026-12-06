@@ -311,7 +311,8 @@ extern "C" void* bpe_create(
 extern "C" void bpe_destroy(void* model) { delete static_cast<BpeHandle*>(model); }
 
 extern "C" void* bpe_create_from_json(
-    const char* json, size_t size, const char* const* specials, uint32_t* special_ids, size_t special_count,
+    const char* json, size_t size, const char* configured_unk, const char* const* specials,
+    uint32_t* special_ids, size_t special_count,
     size_t* vocab_size, size_t workers
 ) {
     using namespace bpe_json;
@@ -328,9 +329,8 @@ extern "C" void* bpe_create_from_json(
             return !s.empty() && s.size() <= 4 && (s.size() == 1 || static_cast<unsigned char>(s[0]) >= 0xc0)
                 && std::all_of(s.begin() + 1, s.end(), [](unsigned char c) { return (c & 0xc0) == 0x80; });
         };
-        require(scalar(delimiter) && !replacement.empty() && delimiter.find('\0') == View::npos
-                && replacement.find('\0') == View::npos && replacement.find(delimiter) == View::npos);
-        if (root.at("pre_tokenizer") != "null") {
+        require(delimiter == " " && replacement == "▁");
+        {
             const auto split = object(root.at("pre_tokenizer"));
             const auto split_pattern = object(split.at("pattern"));
             require(split.size() == 4 && split_pattern.size() == 1 && split.at("type") == "\"Split\""
@@ -359,15 +359,14 @@ extern "C" void* bpe_create_from_json(
             require(v == "true" || v == "false");
             return v == "true";
         };
-        const auto byte_fallback = boolean("byte_fallback");
-        const auto fuse = boolean("fuse_unk");
+        require(boolean("byte_fallback") && boolean("fuse_unk") && string(model.at("unk_token")) == configured_unk);
         Symbols vocab;
         std::unordered_set<uint32_t> ids;
         fields(model.at("vocab"), [&](std::string key, View value) {
             const auto token = id(value);
             require(ids.insert(token).second && vocab.emplace(std::move(key), token).second);
         });
-        const auto unk = vocab.at(string(model.at("unk_token")));
+        const auto unk = vocab.at(configured_unk);
         std::vector<View> rules;
         items(model.at("merges"), [&](View merge) { rules.push_back(merge); });
         require(rules.size() < (1U << 31));
@@ -375,7 +374,7 @@ extern "C" void* bpe_create_from_json(
         b.delimiter = delimiter;
         b.replacement = replacement;
         b.unk = unk;
-        b.fuse = fuse;
+        b.fuse = true;
         for (const auto& [token, value] : vocab) {
             if (!scalar(token)) continue;
             if (token.size() == 1) b.ascii[static_cast<unsigned char>(token[0])] = value;
@@ -385,8 +384,8 @@ extern "C" void* bpe_create_from_json(
         for (unsigned byte = 0; byte < 256; ++byte) {
             constexpr char hex[] = "0123456789ABCDEF";
             const char name[] = {'<', '0', 'x', hex[byte >> 4], hex[byte & 15], '>', '\0'};
-            b.byte_ids[byte] = byte_fallback ? vocab.at(name) : absent;
-            if (byte_fallback) fallback.insert(b.byte_ids[byte]);
+            b.byte_ids[byte] = vocab.at(name);
+            fallback.insert(b.byte_ids[byte]);
         }
         items(root.at("added_tokens"), [&](View text) {
             const auto added = object(text);

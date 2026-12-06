@@ -199,12 +199,13 @@ class NativeBpe:
         )
 
     @classmethod
-    def from_json(cls, library, serialized, specials, workers):
+    def from_json(cls, library, serialized, unk, specials, workers):
         native = cls(library)
         load = native._lib.bpe_create_from_json
         load.argtypes = [
             ct.c_char_p,
             ct.c_size_t,
+            ct.c_char_p,
             ct.POINTER(ct.c_char_p),
             ct.POINTER(ct.c_uint32),
             ct.c_size_t,
@@ -215,7 +216,9 @@ class NativeBpe:
         strings = (ct.c_char_p * len(specials))(*(token.encode() for token in specials))
         ids = (ct.c_uint32 * len(specials))()
         size = ct.c_size_t()
-        native._model = load(serialized, len(serialized), strings, ids, len(specials), ct.byref(size), workers)
+        native._model = load(
+            serialized, len(serialized), unk.encode(), strings, ids, len(specials), ct.byref(size), workers
+        )
         if native._model:
             digest = hashlib.sha256(serialized)
             for source in (_ADAPTER, _SOURCE, _JSON_HEADER):
@@ -305,17 +308,17 @@ class LazyNativeTokenizer:
         executor = ThreadPoolExecutor(max_workers=1)
         try:
             self._preparation = executor.submit(
-                self._prepare, build, path / "tokenizer.json", required_tokens, workers
+                self._prepare, build, path / "tokenizer.json", specials["unk_token"], required_tokens, workers
             )
         finally:
             executor.shutdown(wait=False)
 
     @staticmethod
-    def _prepare(build, path, required_tokens, workers):
+    def _prepare(build, path, unk, required_tokens, workers):
         try:
             serialized = path.read_bytes()
             build.finish()
-            return NativeBpe.from_json(build.library, serialized, required_tokens, workers)
+            return NativeBpe.from_json(build.library, serialized, unk, required_tokens, workers)
         except (OSError, subprocess.CalledProcessError):
             return None
         finally:
