@@ -75,6 +75,13 @@ def test_native_byte_bpe_refuses_normalizer():
         assert key is None
 
 
+def test_native_byte_bpe_refuses_live_tokenizer_that_splits_special_tokens():
+    backend = _backend()
+    backend.encode_special_tokens = True
+    with compiled_byte_bpe(backend) as key:
+        assert key is None
+
+
 def test_native_split_matches_regex_at_unicode_and_whitespace_boundaries():
     chars = ["A", "a", " ", "\r", "\n", "\t", "\u0085", "\u001c", "٢", "ǅ", "ʰ", "文", "\u0301", "!", "/", "👨"]
     rows = ["".join(chars) for chars in product(chars, repeat=3)]

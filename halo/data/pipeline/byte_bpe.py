@@ -142,7 +142,9 @@ def compiled_byte_bpe(backend=None, *, model: tuple[bytes, dict] | None = None) 
         path = str(Path(directory) / "encoder.so")
         key = None
         try:
-            if multiprocess.get_start_method() != "fork":
+            if multiprocess.get_start_method() != "fork" or (
+                model is None and getattr(backend, "encode_special_tokens", False)
+            ):
                 yield_native = None
             else:
                 if model is None:
