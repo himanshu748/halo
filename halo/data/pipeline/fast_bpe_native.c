@@ -1231,7 +1231,7 @@ void* bpe_encode_arrow_chunks(
         return res;
     }
 
-    const int64_t BLOCK_ROWS = 4096;
+    const int64_t BLOCK_ROWS = 512;
     size_t num_specs = 0;
     for (int c = 0; c < num_chunks; ++c) {
         num_specs += (size_t)((chunks[c].length + BLOCK_ROWS - 1) / BLOCK_ROWS);

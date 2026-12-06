@@ -22,7 +22,7 @@ from halo.data.completion_spans import (
 )
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS, reject_unsupported_media_parts, resolve_json_value
 from halo.data.pipeline.coordinated_map import coordinated_filter, coordinated_map, resolve_map_num_proc
-from halo.data.pipeline.fast_bpe import encode_arrow_text_dataset
+from halo.data.pipeline.fast_bpe import NativeFastTokenizer, encode_arrow_text_dataset
 from halo.data.pipeline.rejected_rows import is_valid_example, report_rejected_rows
 from halo.data.pipeline.text_rows import (
     build_chat_row_processor,
@@ -313,7 +313,9 @@ def tokenize_dataset(
         eos_token_ids = resolve_label_eos_token_ids(config, tokenizer)
 
     logger.info(f"Tokenizing {split_name} split ({len(dataset)} examples)...")
-    if config.mode == "text" and config.tokenizer_backend == "hf" and hasattr(tokenizer, "backend_tokenizer"):
+    if config.mode == "text" and config.tokenizer_backend == "hf" and (
+        isinstance(tokenizer, NativeFastTokenizer) or hasattr(tokenizer, "backend_tokenizer")
+    ):
         # The batched map leaves the rejected rows out itself, so nothing filters them afterwards.
         tokenized = _map_text_rows(dataset, tokenizer, config, split_name)
     else:

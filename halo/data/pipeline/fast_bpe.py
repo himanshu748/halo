@@ -82,8 +82,7 @@ def _compile_and_load_native_bpe_lib() -> ctypes.CDLL | None:
     proc = subprocess.run(
         [
             compiler,
-            "-O1",
-            "-finline-functions",
+            "-O2",
             "-std=c11",
             "-shared",
             "-fPIC",
