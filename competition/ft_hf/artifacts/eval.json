@@ -1,0 +1,131 @@
+{
+  "split": "test",
+  "audit": {
+    "max_token_trigram_jaccard": {
+      "train/dev": 0.034483,
+      "train/test": 0.032258,
+      "dev/test": 0.054054
+    },
+    "near_duplicate_threshold": 0.5,
+    "splits": {
+      "train": {
+        "count": 2048,
+        "sha256": "56aa43132e952a0fbcd2c2db9ab438d62afb884402e6bffd5728316fb1d593cd"
+      },
+      "dev": {
+        "count": 64,
+        "sha256": "45f81fb6635a53e4130ec1c7da879d628eb0190266dee1345a4ba18a5854710d"
+      },
+      "test": {
+        "count": 96,
+        "sha256": "a1047ccecf8a4a868b85cf453a5990c7a2773391df70f1e7dbba1033cfb775a1"
+      },
+      "regression": {
+        "count": 12,
+        "sha256": "f7aa3d960ef6dbf36ff68bd14c6a9a013ed3ebb2f883164ac3dd52f3284fe7c1"
+      }
+    }
+  },
+  "base": {
+    "seeds": [
+      {
+        "seed": 17,
+        "exact_match": 0.0,
+        "json_object_rate": 0.0,
+        "field_accuracy": 0.0,
+        "field_vendor": 0.0,
+        "field_reference": 0.0,
+        "field_issued": 0.0,
+        "field_currency": 0.0,
+        "field_total": 0.0,
+        "regression_accuracy": 0.4166666666666667
+      },
+      {
+        "seed": 31,
+        "exact_match": 0.0,
+        "json_object_rate": 0.0,
+        "field_accuracy": 0.0,
+        "field_vendor": 0.0,
+        "field_reference": 0.0,
+        "field_issued": 0.0,
+        "field_currency": 0.0,
+        "field_total": 0.0,
+        "regression_accuracy": 0.4166666666666667
+      },
+      {
+        "seed": 53,
+        "exact_match": 0.0,
+        "json_object_rate": 0.0,
+        "field_accuracy": 0.0,
+        "field_vendor": 0.0,
+        "field_reference": 0.0,
+        "field_issued": 0.0,
+        "field_currency": 0.0,
+        "field_total": 0.0,
+        "regression_accuracy": 0.4166666666666667
+      }
+    ],
+    "mean": {
+      "exact_match": 0.0,
+      "json_object_rate": 0.0,
+      "field_accuracy": 0.0,
+      "field_vendor": 0.0,
+      "field_reference": 0.0,
+      "field_issued": 0.0,
+      "field_currency": 0.0,
+      "field_total": 0.0,
+      "regression_accuracy": 0.4166666666666667
+    }
+  },
+  "trained": {
+    "seeds": [
+      {
+        "seed": 17,
+        "exact_match": 0.9895833333333334,
+        "json_object_rate": 1.0,
+        "field_accuracy": 0.9958333333333333,
+        "field_vendor": 1.0,
+        "field_reference": 1.0,
+        "field_issued": 1.0,
+        "field_currency": 0.9895833333333334,
+        "field_total": 0.9895833333333334,
+        "regression_accuracy": 0.5833333333333334
+      },
+      {
+        "seed": 31,
+        "exact_match": 0.9895833333333334,
+        "json_object_rate": 1.0,
+        "field_accuracy": 0.9958333333333333,
+        "field_vendor": 1.0,
+        "field_reference": 1.0,
+        "field_issued": 1.0,
+        "field_currency": 0.9895833333333334,
+        "field_total": 0.9895833333333334,
+        "regression_accuracy": 0.5
+      },
+      {
+        "seed": 53,
+        "exact_match": 0.9895833333333334,
+        "json_object_rate": 1.0,
+        "field_accuracy": 0.9958333333333333,
+        "field_vendor": 1.0,
+        "field_reference": 1.0,
+        "field_issued": 1.0,
+        "field_currency": 0.9895833333333334,
+        "field_total": 0.9895833333333334,
+        "regression_accuracy": 0.5833333333333334
+      }
+    ],
+    "mean": {
+      "exact_match": 0.9895833333333334,
+      "json_object_rate": 1.0,
+      "field_accuracy": 0.9958333333333332,
+      "field_vendor": 1.0,
+      "field_reference": 1.0,
+      "field_issued": 1.0,
+      "field_currency": 0.9895833333333334,
+      "field_total": 0.9895833333333334,
+      "regression_accuracy": 0.5555555555555556
+    }
+  }
+}

@@ -5,41 +5,53 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## Track
 
-- Track: <!-- for example opt-gemma or ft-gpt-oss -->
-- Model: <!-- its Hub ID, for example openai/gpt-oss-20b: the same value as extra.model in submission.yaml -->
+- Track: `ft-hf`
+- Model: `Qwen/Qwen3-0.6B`
 - Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
 - Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
-- Team lead: <!-- @github-handle -->
-- Branch of the public fork that holds the final code: <!-- for example work -->
+- Best-use tracks: `modal`
+- Team lead: @himanshu748
+- Branch of the public fork that holds the final code: `ft-hf`
 
 ## What changed and why
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+We used Halo SFT to train a LoRA adapter for extracting strict JSON from invoice and receipt text.
+The examples cover missing fields, multiple formats for dates and currencies, and distractor amounts.
+The frozen test uses different layout templates, vendors and references from training, with an audit for exact and near duplicates.
 
 ## Result
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+| Metric | Base | Trained |
+| --- | ---: | ---: |
+| Strict JSON record exact match | 0% | 98.9583% |
+| JSON object rate | 0% | 100% |
+| Field accuracy with strict JSON | 0% | 99.5833% |
+| Unrelated short-answer accuracy | 41.6667% | 55.5556% |
+
+Means over decoding seeds 17, 31 and 53, on 96 frozen extraction records. Exact match was the same for
+every seed. The training seed was 42. The per-seed and per-field results are in [eval.json](ft_hf/artifacts/eval.json).
 
 ## How to reproduce
 
-```bash
-# the one command from run.command in submission.yaml
-```
-
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
+Run `run.command` in the manifest on the public Halo Hopper image. From this checkout,
+`finetune.command` generates the same training bytes locally and runs the same Halo config.
+Use `finetune.eval_command` to score the base and the published adapter together, or pass
+a local adapter checkpoint to the eval script. Training took about two minutes on one Modal H100.
+Modal metered $0.22309077 for training and evaluation, including a startup retry.
 
 ## What it builds on
 
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
+The Apache-2.0 [Qwen3-0.6B base checkpoint](https://huggingface.co/Qwen/Qwen3-0.6B/tree/c1899de289a04d12100db370d81485cdf75e47ca) is pinned to the revision in the manifest.
 
 ## Limits
 
-<!-- Where it does not help, what it costs, what you did not test. -->
+This uses synthetic English text and does not measure OCR, complex real-world layouts, other languages,
+or broad general ability. The unrelated short-answer check is a limited regression signal.
+Strict JSON scoring gives unparseable outputs zero field credit; it does not tell us whether the
+base could identify fields in free-form text.
 
 ## Acknowledgment
 
 <!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
 
-- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+- Rules read and accepted by: @himanshu748, 2026-12-04

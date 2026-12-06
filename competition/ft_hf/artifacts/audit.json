@@ -1,0 +1,26 @@
+{
+  "max_token_trigram_jaccard": {
+    "train/dev": 0.034483,
+    "train/test": 0.032258,
+    "dev/test": 0.054054
+  },
+  "near_duplicate_threshold": 0.5,
+  "splits": {
+    "train": {
+      "count": 2048,
+      "sha256": "56aa43132e952a0fbcd2c2db9ab438d62afb884402e6bffd5728316fb1d593cd"
+    },
+    "dev": {
+      "count": 64,
+      "sha256": "45f81fb6635a53e4130ec1c7da879d628eb0190266dee1345a4ba18a5854710d"
+    },
+    "test": {
+      "count": 96,
+      "sha256": "a1047ccecf8a4a868b85cf453a5990c7a2773391df70f1e7dbba1033cfb775a1"
+    },
+    "regression": {
+      "count": 12,
+      "sha256": "f7aa3d960ef6dbf36ff68bd14c6a9a013ed3ebb2f883164ac3dd52f3284fe7c1"
+    }
+  }
+}
