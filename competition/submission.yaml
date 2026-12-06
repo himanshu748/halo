@@ -54,7 +54,7 @@ partner:
 final_review: false
 trajectories: []
 builds_on: []
-writeup: ''
+writeup: 'https://halo-tokenizer-track-record.lovable.app'
 artifacts:
 - competition/artifacts/muse-glimmer-30b-tokenization-cpu16/result.json
 agents:

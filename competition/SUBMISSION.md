@@ -73,6 +73,8 @@ The native encoder applies to raw text with `tokenizer_backend: hf` and supporte
 Chat, VLM and gigatoken encoding are unchanged. The direct path keeps token buffers in memory.
 The benchmark does not measure packing time or GPU training throughput.
 
+Public writeup: [Halo opt-* tracks: native tokenizers on the judge image](https://halo-tokenizer-track-record.lovable.app).
+
 ## Acknowledgment
 
 <!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
