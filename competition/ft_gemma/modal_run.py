@@ -30,7 +30,7 @@ JOB = {
 
 def prepare_data():
     subprocess.run([
-        sys.executable, "-m", "competition.ft_gemma.generate_data", "--sources", str(RECIPE.parent / "sources.json"),
+        sys.executable, "-m", "competition.ft_gemma.build_web_data", "--sources", str(RECIPE.parent / "web-sources.json"),
         "--output", str(DATA),
     ], cwd=ENTRY, check=True)
 

@@ -68,7 +68,7 @@ def main():
 
     tokenizer = AutoTokenizer.from_pretrained(BASE, revision=REVISION, padding_side="left")
     base = AutoModelForImageTextToText.from_pretrained(
-        BASE, revision=REVISION, dtype=torch.bfloat16, attn_implementation="sdpa",
+        BASE, revision=REVISION, dtype=torch.bfloat16, attn_implementation="eager",
     ).to("cuda")
     model = PeftModel.from_pretrained(base, args.adapter).eval()
     results = {}

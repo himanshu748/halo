@@ -3,7 +3,7 @@
 import json
 import re
 
-from competition.ft_gemma.generate_data import FIELDS
+from competition.ft_gemma.build_web_data import FIELDS
 
 
 def unique_object(pairs):

@@ -1,6 +1,6 @@
 model_name_or_path: google/gemma-4-E2B-it
 model_revision: 4adf15748de9e1a0097b6274cee9c15836c41c37
-attn_implementation: sdpa
+attn_implementation: eager
 bf16: true
 dataset:
   - /tmp/halo-ft-gemma-data/train.jsonl

@@ -1,35 +1,42 @@
 """Check the competition data isolation and evidence scorer."""
 
 import json
-import random
 
 import pytest
 
-from competition.ft_gemma.generate_data import audit_splits, build_row, source_splits
+from competition.ft_gemma.build_web_data import queries, validate_splits
+from competition.ft_gemma.collect_firecrawl import extract_sections
 from competition.ft_gemma.scoring import parse_answer, score_answers
 
 
 def test_policy_document_sources_are_disjoint():
-    splits = source_splits()
-    assert len(set().union(*map(set, splits.values()))) == sum(map(len, splits.values()))
-    first = build_row("photography", ["Studio", "Portrait", "Print"], 0, 0, random.Random(0))
-    same_source = {**first, "document": "Entirely different text"}
-    with pytest.raises(ValueError, match="Exact overlap"):
-        audit_splits({"train": [first], "test": [same_source]})
-    near_duplicate = {**first, "source_id": "other", "document": first["document"] + " Thank you."}
-    with pytest.raises(ValueError, match="Near duplicate"):
-        audit_splits({"train": [first], "test": [near_duplicate]})
+    raw = '<ROOT><DIV8 TYPE="SECTION" N="2.1"><P>Permits require 24 hours of advance notice.</P></DIV8></ROOT>'
+    first, = extract_sections(raw, 2, "train", "https://www.ecfr.gov")
+    assert list(queries(first["clauses"])) == [(0, "Permits require", "hours of advance notice.", 24)]
+    same_source = {**first, "clauses": ["Entirely different text"]}
+    def source_text(doc):
+        return " ".join(doc["clauses"])
+
+    with pytest.raises(ValueError, match="Exact source overlap"):
+        validate_splits({"train": [first], "test": [same_source]}, source_text, "source")
+    text = " ".join(f"word{i}" for i in range(30))
+    first = {**first, "clauses": [text]}
+    near_duplicate = {**first, "source_id": "other", "clauses": [text + " Thank you."]}
+    with pytest.raises(ValueError, match="Near-duplicate source text"):
+        validate_splits({"train": [first], "test": [near_duplicate]}, source_text, "source")
+    with pytest.raises(ValueError, match="Exact example overlap"):
+        validate_splits({"train": [first], "test": [{**first, "source_id": "other"}]}, source_text, "example")
 
 
 def test_policy_scoring_requires_correct_values_and_evidence():
     answer = {
-        "notice_hours": 24, "refund_percent": None, "reschedules": 1,
-        "evidence": {"notice_hours": "C01", "refund_percent": None, "reschedules": "C02"},
+        "value_1": 24, "value_2": None, "value_3": 1,
+        "evidence": {"value_1": "C01", "value_2": None, "value_3": "C02"},
     }
     output = json.dumps(answer)
     assert parse_answer(output) == answer
-    assert parse_answer(output.replace('"notice_hours": 24', '"notice_hours": 24, "notice_hours": 24')) is None
-    assert parse_answer(output.replace('"reschedules": 1', '"reschedules": true')) is None
+    assert parse_answer(output.replace('"value_1": 24', '"value_1": 24, "value_1": 24')) is None
+    assert parse_answer(output.replace('"value_3": 1', '"value_3": true')) is None
     assert parse_answer(f"```json\n{output}\n```") is None
     scores = score_answers([output, output.replace("C02", "C03")], [answer, answer])
     assert scores == {
