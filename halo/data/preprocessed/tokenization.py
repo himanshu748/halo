@@ -179,9 +179,7 @@ def _map_text_rows(
     }
     column_type = dataset.data.schema.field(config.text_field).type
     backend = tokenizer.backend_tokenizer
-    with native_bpe_library(
-        backend, enabled=pa.types.is_string(column_type) or pa.types.is_large_string(column_type)
-    ) as native:
+    with native_bpe_library(backend, enabled=pa.types.is_string(column_type)) as native:
         if native is None:
             processor = build_text_batch_processor(**kwargs)
         else:

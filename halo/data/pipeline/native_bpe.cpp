@@ -52,6 +52,7 @@ struct MergeTable {
 };
 
 struct Bpe {
+    struct CachedChunk { std::string text; std::vector<int32_t> ids; };
     Symbols symbols, added;
     MergeTable merges;
     std::string delimiter, replacement;
@@ -59,11 +60,12 @@ struct Bpe {
     uint32_t byte_ids[256];
     bool fuse;
     bool added_start[256]{};
+    bool split_after[128]{};
+    std::vector<CachedChunk> cache;
     uint32_t ascii[128];
     size_t max_added = 0;
     std::vector<Node> nodes;
     std::vector<Edge> edges;
-    std::vector<int32_t> tokens;
 
     explicit Bpe(size_t rule_count) : merges(rule_count) {
         std::fill(std::begin(ascii), std::end(ascii), absent);
@@ -138,11 +140,44 @@ struct Bpe {
             i = at + delimiter.size();
         }
         if (!i) {
-            segment(raw, out, end);
+            chunks(raw, out, end);
         } else {
             normalized.append(raw.substr(i));
-            segment(normalized, out, end);
+            chunks(normalized, out, end);
         }
+    }
+
+    void chunk(std::string_view text, std::vector<int32_t>& out, size_t end) {
+        if (text.empty() || out.size() >= end) return;
+        if (text.size() > 64 || end - out.size() < text.size()) {
+            segment(text, out, end);
+            return;
+        }
+        auto& entry = cache[StringHash{}(text) & (cache.size() - 1)];
+        if (entry.text == text) {
+            out.insert(out.end(), entry.ids.begin(), entry.ids.end());
+        } else {
+            const auto from = out.size();
+            segment(text, out, end);
+            entry.text.assign(text);
+            entry.ids.assign(out.begin() + from, out.end());
+        }
+    }
+
+    void chunks(std::string_view text, std::vector<int32_t>& out, size_t end) {
+        if (cache.empty()) {
+            segment(text, out, end);
+            return;
+        }
+        size_t start = 0;
+        for (size_t at = text.find(replacement, 1); at != std::string_view::npos && out.size() < end;
+             at = text.find(replacement, at + replacement.size())) {
+            const auto before = static_cast<unsigned char>(text[at - 1]);
+            if (before >= 128 || !split_after[before]) continue;
+            chunk(text.substr(start, at - start), out, end);
+            start = at;
+        }
+        chunk(text.substr(start), out, end);
     }
 
     void encode(std::string_view raw, std::vector<int32_t>& out, size_t end) {
@@ -170,13 +205,17 @@ struct Bpe {
 extern "C" void* bpe_create(
     const char* vocab, const int32_t* offsets, const uint32_t* ids, uint32_t count,
     const uint32_t* rules, uint32_t rule_count, const uint32_t* bytes, uint32_t unk, int fuse,
-    const char* delimiter, const char* replacement, uint32_t added_count
+    const char* delimiter, const char* replacement, uint32_t added_count, const char* safe
 ) {
     auto b = std::make_unique<Bpe>(rule_count);
     b->delimiter = delimiter;
     b->replacement = replacement;
     b->unk = unk;
     b->fuse = fuse;
+    if (*safe) {
+        b->cache.resize(16384);
+        for (; *safe; ++safe) b->split_after[static_cast<unsigned char>(*safe)] = true;
+    }
     std::memcpy(b->byte_ids, bytes, sizeof(b->byte_ids));
     for (uint32_t i = 0; i < count; ++i) {
         std::string_view token(vocab + offsets[i], offsets[i + 1] - offsets[i]);
@@ -201,13 +240,15 @@ extern "C" void* bpe_create(
 
 extern "C" void bpe_destroy(void* model) { delete static_cast<Bpe*>(model); }
 
+extern "C" void bpe_free_tokens(void* tokens) { delete static_cast<std::vector<int32_t>*>(tokens); }
+
 extern "C" const int32_t* bpe_encode(
     void* model, const char* text, const int32_t* offsets, uint32_t count, const uint8_t* valid,
-    size_t valid_offset, size_t cap, int32_t eos, int32_t* lengths, size_t* result_count
+    size_t valid_offset, size_t cap, int32_t eos, int32_t* lengths, size_t* result_count, void** owner
 ) {
     auto& b = *static_cast<Bpe*>(model);
-    auto& tokens = b.tokens;
-    tokens.clear();
+    auto buffer = std::make_unique<std::vector<int32_t>>();
+    auto& tokens = *buffer;
     for (uint32_t i = 0; i < count; ++i) {
         const auto size = offsets[i + 1] - offsets[i];
         const auto bit = valid_offset + i;
@@ -221,5 +262,6 @@ extern "C" const int32_t* bpe_encode(
         lengths[i] = tokens.size() - start;
     }
     *result_count = tokens.size();
+    *owner = buffer.release();
     return tokens.data();
 }

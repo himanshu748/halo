@@ -6,6 +6,7 @@ from typing import Any
 
 import numpy as np
 import pyarrow as pa
+from multiprocess import get_start_method
 from transformers import PreTrainedTokenizer
 
 from halo.data.chat_render import (
@@ -250,20 +251,21 @@ def build_native_text_batch_processor(
 ) -> Callable[[pa.Table], pa.Table]:
     eos = tokenizer.eos_token_id if append_eos else None
     cap = max_length - (eos is not None) if truncate else np.iinfo(np.int32).max
-    encoder = None
+    encoder = library.load() if get_start_method() == "fork" else None
 
     def process_batch(batch: pa.Table) -> pa.Table:
         nonlocal encoder
         if encoder is None:
             encoder = library.load()
-        strings = batch[text_field].combine_chunks().cast(pa.string())
+        column = batch[text_field]
+        strings = column.chunk(0) if column.num_chunks == 1 else column.combine_chunks()
         lengths, values = encoder.encode(strings, cap, -1 if eos is None else eos)
         offsets = np.zeros(len(lengths) + 1, dtype=np.int64)
         np.cumsum(lengths, out=offsets[1:])
         arrow_offsets = pa.array(offsets, type=pa.int32())
         return pa.table(
             {
-                "input_ids": pa.ListArray.from_arrays(arrow_offsets, pa.array(values)),
+                "input_ids": pa.ListArray.from_arrays(arrow_offsets, values),
                 "attention_mask": pa.ListArray.from_arrays(
                     arrow_offsets, pa.array(np.ones(len(values), dtype=np.int8))
                 ),

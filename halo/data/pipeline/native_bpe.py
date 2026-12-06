@@ -44,8 +44,11 @@ def _model_data(backend):
         or not isinstance(replacement, str)
         or not replacement
         or "\0" in delimiter + replacement
-        or split
-        != {"type": "Split", "pattern": {"String": delimiter}, "behavior": "MergedWithPrevious", "invert": False}
+        or (
+            split
+            and split
+            != {"type": "Split", "pattern": {"String": delimiter}, "behavior": "MergedWithPrevious", "invert": False}
+        )
         or len(delimiter) != 1
         or delimiter in replacement
     ):
@@ -66,19 +69,50 @@ def _model_data(backend):
         tokens.append(content)
         ids.append(idx)
     rules = []
+    blocked = set()
+    can_split = len(replacement) == 1 and replacement in vocab
+    fallback_symbols = {f"<0x{i:02X}>" for i in range(256)} if model["byte_fallback"] else set()
+    fallback_symbols.add(model.get("unk_token"))
     for left, right in model["merges"]:
         if left not in vocab or right not in vocab or left + right not in vocab:
             return None
-        rules.append((vocab[left], vocab[right], vocab[left + right]))
+        merged = left + right
+        rules.append((vocab[left], vocab[right], vocab[merged]))
+        if left in fallback_symbols or right in fallback_symbols or merged in fallback_symbols:
+            can_split = False
+        if can_split and replacement in merged:
+            blocked.update(merged[i - 1] for i, char in enumerate(merged) if i and char == replacement)
     byte_ids = [vocab.get(f"<0x{i:02X}>", _ABSENT) for i in range(256)] if model["byte_fallback"] else [_ABSENT] * 256
     if model["byte_fallback"] and _ABSENT in byte_ids:
         return None
-    return tokens, ids, rules, byte_ids, unk, model["fuse_unk"], delimiter, replacement, len(state["added_tokens"])
+    # The first merge crossing a split would produce a surface containing its adjacent pair.
+    safe = bytes(i for i in range(1, 128) if can_split and chr(i) not in blocked and chr(i) != replacement)
+    return (
+        tokens,
+        ids,
+        rules,
+        byte_ids,
+        unk,
+        model["fuse_unk"],
+        delimiter,
+        replacement,
+        len(state["added_tokens"]),
+        safe,
+    )
+
+
+class _TokenBuffer:
+    def __init__(self, lib, owner):
+        self.lib = lib
+        self.owner = owner
+
+    def __del__(self):
+        self.lib.bpe_free_tokens(self.owner)
 
 
 class NativeBpe:
     def __init__(self, library: str, data):
-        tokens, ids, rules, byte_ids, unk, fuse, delimiter, replacement, added = data
+        tokens, ids, rules, byte_ids, unk, fuse, delimiter, replacement, added, safe = data
         parts = [token.encode() for token in tokens]
         offsets = np.cumsum([0, *map(len, parts)], dtype=np.int32)
         ids = np.asarray(ids, dtype=np.uint32)
@@ -99,10 +133,13 @@ class NativeBpe:
             ct.c_char_p,
             ct.c_char_p,
             u32,
+            ct.c_char_p,
         ]
         self._lib.bpe_create.restype = pointer
         self._lib.bpe_destroy.argtypes = [pointer]
         self._lib.bpe_destroy.restype = None
+        self._lib.bpe_free_tokens.argtypes = [pointer]
+        self._lib.bpe_free_tokens.restype = None
         self._lib.bpe_encode.argtypes = [
             pointer,
             pointer,
@@ -114,6 +151,7 @@ class NativeBpe:
             ct.c_int32,
             pointer,
             ct.POINTER(ct.c_size_t),
+            ct.POINTER(pointer),
         ]
         self._lib.bpe_encode.restype = pointer
         self._model = self._lib.bpe_create(
@@ -129,6 +167,7 @@ class NativeBpe:
             delimiter.encode(),
             replacement.encode(),
             added,
+            safe,
         )
 
     def __del__(self):
@@ -139,6 +178,7 @@ class NativeBpe:
         valid, offsets, text = strings.buffers()
         lengths = np.empty(len(strings), dtype=np.int32)
         count = ct.c_size_t()
+        owner = ct.c_void_p()
         address = self._lib.bpe_encode(
             self._model,
             text.address,
@@ -150,12 +190,11 @@ class NativeBpe:
             eos,
             lengths.ctypes.data,
             ct.byref(count),
+            ct.byref(owner),
         )
-        values = (
-            np.ctypeslib.as_array((ct.c_int32 * count.value).from_address(address)).copy()
-            if count.value
-            else np.empty(0, dtype=np.int32)
-        )
+        allocation = _TokenBuffer(self._lib, owner)
+        buffer = pa.foreign_buffer(address, 4 * count.value, base=allocation) if count.value else pa.py_buffer(b"")
+        values = pa.Array.from_buffers(pa.int32(), count.value, [None, buffer])
         return lengths[lengths >= 0], values
 
 
@@ -182,5 +221,8 @@ def native_bpe_library(backend, *, enabled=True):
         return
     with TemporaryDirectory(prefix="halo-bpe-") as directory:
         library = str(Path(directory) / "bpe.so")
-        subprocess.run([compiler, "-std=c++20", "-O3", "-shared", "-fPIC", str(source), "-o", library], check=True)
+        subprocess.run(
+            [compiler, "-std=c++20", "-O3", "-march=native", "-shared", "-fPIC", str(source), "-o", library],
+            check=True,
+        )
         yield NativeBpeLibrary(library, data, hashlib.sha256(source.read_bytes()).hexdigest())
