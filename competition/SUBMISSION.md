@@ -66,6 +66,8 @@ HF_HOME="/tmp/halo-scratch/hf" HF_HUB_DISABLE_IMPLICIT_TOKEN=1 \
 - Requires `gcc` on `PATH` for native compilation (falls back cleanly if unavailable).
 - Only `nemotron-3.5-lightning-tokenization-cpu16` was measured; GPU training throughput and other datasets were not benchmarked.
 
+Public writeup: [Halo opt-* tracks: native tokenizers on the judge image](https://halo-tokenizer-track-record.lovable.app).
+
 ## Acknowledgment
 
 - Rules read and accepted by: `@himanshu748`, 2026-12-04
