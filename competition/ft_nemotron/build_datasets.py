@@ -239,6 +239,12 @@ def main() -> None:
             if done % 25 == 0 or done == len(train_tasks):
                 time.time() - t0
 
+    if not accepted_records:
+        raise RuntimeError(
+            f"No verified training trajectories generated (attempted={len(train_tasks)}, errors={errors}); "
+            "refusing to overwrite existing training dataset."
+        )
+
     accepted_records.sort(key=lambda r: r["task_id"])
     verify_zero_overlap(accepted_records, eval_rows)
 
