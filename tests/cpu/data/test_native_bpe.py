@@ -1,12 +1,33 @@
 """The source-built encoder preserves merge order and fallback token IDs."""
 
 import shutil
+from pathlib import Path
 
 import pyarrow as pa
 import pytest
 from tokenizers import Tokenizer, models, normalizers, pre_tokenizers
 
+from halo.data.pipeline import native_bpe
 from halo.data.pipeline.native_bpe import native_bpe_library
+
+
+@pytest.mark.skipif(shutil.which("g++") is None, reason="native BPE requires g++")
+def test_native_bpe_uses_prestarted_compile_and_removes_it(monkeypatch):
+    class Owner:
+        pass
+
+    owner = Owner()
+    backend = Tokenizer(models.BPE({"x": 0, "▁": 1}, [], unk_token="x"))
+    backend.normalizer = normalizers.Replace(" ", "▁")
+    build = native_bpe.start_native_bpe_build()
+    native_bpe.stage_native_bpe_build(owner, build)
+    monkeypatch.setattr(native_bpe, "start_native_bpe_build", lambda: pytest.fail("started a second compile"))
+
+    with native_bpe_library(backend, tokenizer=owner) as library:
+        assert library is not None
+        assert build.process.poll() == 0
+        assert Path(library.library).is_file()
+    assert not Path(build.library).exists()
 
 
 @pytest.mark.skipif(shutil.which("g++") is None, reason="native BPE requires g++")
