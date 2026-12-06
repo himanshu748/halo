@@ -1,0 +1,44 @@
+"""The source-built encoder preserves merge order and fallback token IDs."""
+
+import shutil
+
+import pyarrow as pa
+import pytest
+from tokenizers import Tokenizer, models, normalizers, pre_tokenizers
+
+from halo.data.pipeline.native_bpe import native_bpe_library
+
+
+@pytest.mark.skipif(shutil.which("g++") is None, reason="native BPE requires g++")
+@pytest.mark.parametrize("inert_split", [False, True])
+def test_native_bpe_keeps_crossing_merges(inert_split):
+    words = ["<unk>", "a", ">", "▁", "▁a", ">▁", *[f"<0x{i:02X}>" for i in range(256)]]
+    vocab = dict(zip(words, range(len(words)), strict=True))
+    tokenizer = Tokenizer(
+        models.BPE(vocab, [(">", "▁"), ("▁", "a")], unk_token="<unk>", fuse_unk=True, byte_fallback=True)
+    )
+    tokenizer.normalizer = normalizers.Replace(" ", "▁")
+    if inert_split:
+        tokenizer.pre_tokenizer = pre_tokenizers.Split(" ", behavior="merged_with_previous")
+    tokenizer.add_special_tokens(["<TAG>"])
+    raw = ["a a a", "> a", ">▁a", "a  a", "a 🧬", "a<TAG> a", " 🦊 a", None, ""]
+    strings = pa.array(["outside", *raw]).slice(1)
+    controls = [e.ids for e in tokenizer.encode_batch([s for s in raw if s], add_special_tokens=False)]
+    with native_bpe_library(tokenizer) as library:
+        assert library is not None
+        encoder = library.load()
+        full_lengths, full_values = encoder.encode(strings, 256, -1)
+        cap_lengths, cap_values = encoder.encode(strings, 2, vocab["a"])
+    for lengths, values, expected in (
+        (full_lengths, full_values, controls),
+        (cap_lengths, cap_values, [ids[:2] + [vocab["a"]] for ids in controls]),
+    ):
+        assert lengths.tolist() == [len(ids) for ids in expected]
+        assert values.to_pylist() == [token for ids in expected for token in ids]
+
+
+def test_native_bpe_defers_unsupported_normalization():
+    tokenizer = Tokenizer(models.BPE({"<unk>": 0}, [], unk_token="<unk>"))
+    tokenizer.normalizer = normalizers.NFC()
+    with native_bpe_library(tokenizer) as library:
+        assert library is None
