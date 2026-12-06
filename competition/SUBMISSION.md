@@ -12,11 +12,11 @@
 
 ## What changed and why
 
-Raw-text datasets using the Hugging Face backend encode in batches. Compatible BPE tokenizers use a source-built encoder over Arrow string buffers. The bake starts compilation during tokenizer and dataset loading, then joins it before workers fork. The encoder uses a bounded open-addressed cache for short normalized chunks at boundaries no merge can cross. It writes token IDs into Arrow buffers and preserves EOS, truncation and row order. Other tokenizers use the Hugging Face path. Eligible local Parquet files are decoded in parallel into file-backed Arrow input.
+Raw-text datasets using the Hugging Face backend encode in batches. Compatible BPE tokenizers use a source-built encoder over Arrow string buffers. Compilation overlaps tokenizer loading, and a subprocess prepares model tables during dataset loading. Both are joined before workers fork; the prepared tables are reused only if they match the current tokenizer. The encoder caches short normalized chunks at boundaries no merge can cross and writes token IDs into Arrow buffers, preserving EOS, truncation and row order. Other tokenizers use the Hugging Face path. Eligible local Parquet files are decoded in parallel into file-backed Arrow input.
 
 ## Result
 
-Provisional: **3,045,447.1 → 14,299,757.0 text-tokens/s (4.6955×)** against the competition base. Median whole launch was **58.9 → 32.1 s** on 16 pinned CPUs in the pinned Halo image on Modal. Three cold repeats per side passed the kit's inputs, batch digests, cold launches and whole-launch checks. See the [kit report](artifacts/gemma4-26b-a4b-tokenization-cpu16/report.txt).
+Provisional: **3,198,124.9 → 16,380,892.1 text-tokens/s (5.1220×)** against the competition base. Median whole launch was **56.3 → 31.6 s** on 16 pinned CPUs in the pinned Halo image on Modal. Three cold repeats per side passed the kit's inputs, batch digests, cold launches and whole-launch checks. See the [kit report](artifacts/gemma4-26b-a4b-tokenization-cpu16/report.txt).
 
 ## How to reproduce
 
@@ -24,7 +24,7 @@ Provisional: **3,045,447.1 → 14,299,757.0 text-tokens/s (4.6955×)** against t
 HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure gemma4-26b-a4b-tokenization-cpu16 --root "/tmp/halo-reference-$(git rev-parse HEAD)"
 ```
 
-The host had an H100; the tokenization row did not use it. From empty caches, the standalone command took 98 seconds on the competition base and 70 seconds on measured revision `cb406ee1`, with matching batch digests. The subsequent metadata update does not change executable code.
+The host had an H100; the tokenization row did not use it. From empty caches, the standalone command took 115 seconds on the competition base and 92 seconds on measured revision `522f62cc`, with matching batch digests. The subsequent metadata update does not change executable code.
 
 ## Platforms used
 
