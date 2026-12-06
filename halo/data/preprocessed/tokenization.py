@@ -178,6 +178,7 @@ def _map_text_rows(
         ),
         desc=f"tokenizing {split_name}",
         num_proc=resolve_map_num_proc(config.num_proc),
+        inherit_on_fork=True,
         # Every source column goes, as at runtime: a source `labels` column would otherwise be baked as targets.
         remove_columns=list(dataset.column_names),
         batched=True,

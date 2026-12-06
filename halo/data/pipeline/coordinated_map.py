@@ -9,6 +9,7 @@ import os
 import shutil
 import types
 import uuid
+import weakref
 from collections.abc import Callable
 from typing import Any
 
@@ -18,6 +19,7 @@ import pyarrow as pa
 import pyarrow.compute as pc
 from datasets import Dataset, DatasetDict, load_from_disk
 from datasets import fingerprint as hf_fingerprint
+from multiprocess import get_start_method
 from multiprocess.reduction import ForkingPickler
 from trl.data_utils import _pack_bfd, _pack_wrapped
 
@@ -143,20 +145,32 @@ def _load_map_callable(payload: bytes, cache_key: str) -> Callable:
     return ForkingPickler.loads(payload)
 
 
+_fork_callables = weakref.WeakValueDictionary()
+
+
+def _load_fork_callable(key: str) -> Callable:
+    return _fork_callables[key]._fn
+
+
 class _PickledOnceCallable:
     """A multi-worker map callable that pickles itself once: ``datasets`` pickles the callable into each task serially,
     about a second each for a captured tokenizer. ``cache_key`` rides along so the fingerprint ``datasets`` takes of
     the bytes, which hold no helper's source, changes with the cache name."""
 
-    def __init__(self, fn: Callable, fn_kwargs: dict | None, cache_key: str):
+    def __init__(self, fn: Callable, fn_kwargs: dict | None, cache_key: str, inherit_on_fork: bool = False):
         self._fn = functools.partial(fn, **fn_kwargs) if fn_kwargs else fn
         self._cache_key = cache_key
         self._payload: bytes | None = None
+        self._fork_key = uuid.uuid4().hex if inherit_on_fork and get_start_method() == "fork" else None
+        if self._fork_key is not None:
+            _fork_callables[self._fork_key] = self
 
     def __call__(self, *args, **kwargs):
         return self._fn(*args, **kwargs)
 
     def __reduce__(self):
+        if self._fork_key is not None:
+            return _load_fork_callable, (self._fork_key,)
         if self._payload is None:
             # The pickler the pool's task queue uses, so a worker rebuilds what a per-task pickle would carry.
             self._payload = bytes(ForkingPickler.dumps(self._fn))
@@ -248,6 +262,7 @@ def _cached_map_or_filter(
     num_proc: int,
     op_kwargs: dict,
     cache_key_extras: dict | None = None,
+    inherit_on_fork: bool = False,
 ) -> Dataset | DatasetDict:
     """Shared body of the map and filter seams, so they cannot drift on which kwargs they refuse, which callables they
     reject or what enters the cache name."""
@@ -277,7 +292,7 @@ def _cached_map_or_filter(
     # Wrapped after the naming, which reads the bare callable's source and closure. A coroutine function stays bare:
     # datasets' map and filter pick their async path off the callable they are handed.
     if _maps_in_workers(num_proc) and not inspect.iscoroutinefunction(fn):
-        fn = _PickledOnceCallable(fn, op_kwargs.pop("fn_kwargs", None), cache_file_name)
+        fn = _PickledOnceCallable(fn, op_kwargs.pop("fn_kwargs", None), cache_file_name, inherit_on_fork)
 
     if json_typed:
         work = _typed_map_work(dataset, fn, desc, op_kwargs, operation_name)
@@ -301,11 +316,12 @@ def coordinated_map(
     desc: str | None = None,
     num_proc: int = DATASET_NUM_PROC,
     cache_key_extras: dict | None = None,
+    inherit_on_fork: bool = False,
     **map_kwargs,
 ) -> Dataset | DatasetDict:
     """COLLECTIVE: a deterministically-cached ``dataset.map``; ``cache_key_extras`` keys the output-affecting tunables
     the function's source and closure do not show."""
-    return _cached_map_or_filter("map", dataset, map_fn, desc, num_proc, map_kwargs, cache_key_extras)
+    return _cached_map_or_filter("map", dataset, map_fn, desc, num_proc, map_kwargs, cache_key_extras, inherit_on_fork)
 
 
 def coordinated_filter(
