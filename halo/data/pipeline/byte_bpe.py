@@ -9,6 +9,7 @@ import logging
 import subprocess
 import tempfile
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import multiprocess
@@ -149,7 +150,12 @@ def compiled_byte_bpe(backend) -> Iterator[str | None]:
                     library.byte_bpe_create.restype = _P
                     library.byte_bpe_destroy.argtypes = [_P]
                     library.byte_bpe_destroy.restype = None
+                    library.byte_bpe_scratch.argtypes = []
+                    library.byte_bpe_scratch.restype = _P
+                    library.byte_bpe_free_scratch.argtypes = [_P]
+                    library.byte_bpe_free_scratch.restype = None
                     library.byte_bpe_encode.argtypes = [
+                        _P,
                         _P,
                         _P,
                         _P,
@@ -181,19 +187,33 @@ def compiled_byte_bpe(backend) -> Iterator[str | None]:
                 library.byte_bpe_destroy(encoder)
 
 
-def encode_byte_bpe(key: str, column: pa.ChunkedArray, limit: int, eos: int, backend) -> pa.Table | None:
+def encode_byte_bpe(
+    key: str, column: pa.ChunkedArray | pa.StringArray, limit: int, eos: int, backend
+) -> pa.Table | None:
     """Read Arrow strings in place; exceptional rows go through the same HF backend."""
     if key not in _encoders or column.type != pa.string():
         return None
     library, encoder = _encoders[key]
+    scratch = library.byte_bpe_scratch()
+    if not scratch:
+        return None
+    try:
+        chunks = column.chunks if isinstance(column, pa.ChunkedArray) else [column]
+        return _encode_chunks(library, encoder, scratch, chunks, limit, eos, backend)
+    finally:
+        library.byte_bpe_free_scratch(scratch)
+
+
+def _encode_chunks(library, encoder, scratch, strings_chunks, limit, eos, backend):
     chunks = []
-    for strings in column.chunks:
+    for strings in strings_chunks:
         validity, positions, text = strings.buffers()
         offsets = np.empty(len(strings) + 1, dtype=np.int32)
         fallback = np.zeros(len(strings), dtype=np.uint8)
         out = _P()
         code = library.byte_bpe_encode(
             encoder,
+            scratch,
             text.address,
             positions.address,
             validity.address if validity is not None else None,
@@ -250,3 +270,19 @@ def encode_byte_bpe(key: str, column: pa.ChunkedArray, limit: int, eos: int, bac
             )
         )
     return pa.concat_tables(chunks) if chunks else None
+
+
+def encode_threaded_byte_bpe(key, column, limit, eos, backend, workers, batch_size) -> pa.Table | None:
+    """Encode bounded Arrow batches in parallel, retaining input order."""
+    batches = (chunk.slice(start, batch_size) for chunk in column.chunks for start in range(0, len(chunk), batch_size))
+
+    def encode(batch):
+        return encode_byte_bpe(key, batch, limit, eos, backend)
+
+    tables = []
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for table in pool.map(encode, batches):
+            if table is None:
+                return None
+            tables.append(table)
+    return pa.concat_tables(tables) if tables else None

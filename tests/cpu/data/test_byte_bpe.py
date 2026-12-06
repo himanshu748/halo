@@ -4,7 +4,7 @@ import pyarrow as pa
 import pytest
 from tokenizers import Regex, Tokenizer, models, normalizers, pre_tokenizers
 
-from halo.data.pipeline.byte_bpe import _SPLIT, compiled_byte_bpe, encode_byte_bpe
+from halo.data.pipeline.byte_bpe import _SPLIT, compiled_byte_bpe, encode_byte_bpe, encode_threaded_byte_bpe
 
 
 def _backend():
@@ -54,6 +54,8 @@ def test_native_byte_bpe_preserves_ids_masks_and_row_order():
                 "attention_mask": [[1] * len(ids) for ids in expected],
             }
             assert result.schema.types == [pa.list_(pa.int32()), pa.list_(pa.int8())]
+            threaded = encode_threaded_byte_bpe(key, chunks, cap, eos, backend, workers=3, batch_size=2)
+            assert threaded.equals(result)
 
 
 def test_native_byte_bpe_refuses_normalizer():

@@ -7,7 +7,8 @@ from contextlib import nullcontext
 from typing import Any
 
 import torch
-from datasets import Dataset, Features, Value
+from datasets import Dataset, DatasetInfo, Features, Value
+from datasets.fingerprint import Hasher
 from jinja2 import TemplateError
 from PIL import UnidentifiedImageError
 from PIL.Image import DecompressionBombError
@@ -22,7 +23,7 @@ from halo.data.completion_spans import (
     resolve_span_bounds,
 )
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS, reject_unsupported_media_parts, resolve_json_value
-from halo.data.pipeline.byte_bpe import compiled_byte_bpe, encode_byte_bpe
+from halo.data.pipeline.byte_bpe import compiled_byte_bpe, encode_byte_bpe, encode_threaded_byte_bpe
 from halo.data.pipeline.coordinated_map import coordinated_filter, coordinated_map, resolve_map_num_proc
 from halo.data.pipeline.rejected_rows import is_valid_example, report_rejected_rows
 from halo.data.pipeline.text_rows import (
@@ -41,6 +42,7 @@ from halo.data.vlm_render import (
     resolve_image_token_ids,
     run_vlm_processor,
 )
+from halo.hardware import available_cpu_count, available_host_ram_bytes
 from halo.kernels.logprobs import LABEL_IGNORE_INDEX
 from halo.model_loading.model_preparation import find_generation_config
 from halo.model_loading.tokenizer_backend import install_processor_backend, resolve_tokenizer_backend
@@ -49,6 +51,7 @@ from halo.model_loading.tokenizer_setup import (
     reject_unrendered_reasoning_effort,
     resolve_tokenizer,
 )
+from halo.runtime.ranks import is_multi_rank_run
 
 logger = logging.getLogger(__name__)
 
@@ -69,6 +72,8 @@ _LABEL_PROBE_ROWS = 64
 # What a batched raw-text map writes, pinned to the integer widths ``datasets`` itself gives these two columns, so a
 # batch holding no kept row still types them and the map's Arrow is the row map's.
 _TEXT_OUTPUT_FEATURES = Features({"input_ids": [Value("int32")], "attention_mask": [Value("int8")]})
+# Byte BPE can emit at most one ID and mask per input byte, plus per-row EOS and offsets.
+_TEXT_IN_MEMORY_BYTES = 3 * 1024**3
 # The rows a batched raw-text map encodes at once.
 _TEXT_MAP_BATCH_ROWS = 2048
 
@@ -200,6 +205,27 @@ def _map_text_rows(
             tokenized = coordinated_map(dataset, process, input_columns=[field], **options)
         else:
             logger.info("Using native byte BPE for %s", split_name)
+            tokenized = None
+            if not is_multi_rank_run() and dataset._indices is None:
+                column = dataset.data.column(field)
+                available = available_host_ram_bytes()
+                budget = min(_TEXT_IN_MEMORY_BYTES, available // 4) if available is not None else 0
+                if 5 * column.nbytes + 9 * len(column) <= budget:
+                    table = encode_threaded_byte_bpe(
+                        key,
+                        column,
+                        limit,
+                        -1 if eos is None else eos,
+                        backend,
+                        min(options["num_proc"], available_cpu_count()),
+                        _TEXT_MAP_BATCH_ROWS,
+                    )
+                    if table is not None:
+                        tokenized = Dataset(
+                            table,
+                            info=DatasetInfo(features=_TEXT_OUTPUT_FEATURES),
+                            fingerprint=Hasher.hash((dataset._fingerprint, key, field, limit, eos)),
+                        )
 
             def process_arrow(batch):
                 column = batch[field]
@@ -209,7 +235,8 @@ def _map_text_rows(
                     return process(column.to_pylist())
                 return result
 
-            tokenized = coordinated_map(dataset.with_format("arrow"), process_arrow, **options).with_format(None)
+            if tokenized is None:
+                tokenized = coordinated_map(dataset.with_format("arrow"), process_arrow, **options).with_format(None)
     _report_dropped_rows(
         len(dataset),
         len(tokenized),

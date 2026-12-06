@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cstdint>
 #include <limits>
 #include <memory>
@@ -54,21 +55,33 @@ struct Event {
     }
 };
 
+struct Scratch {
+    std::vector<int32_t> output;
+    std::vector<Node> nodes;
+};
+
 struct Encoder {
-    explicit Encoder(Bytes regex) : split(regex) {}
+    explicit Encoder(Bytes regex) : split(regex) {
+        for (auto &status : unicode) status.store(0, std::memory_order_relaxed);
+    }
     Expression split;
     std::vector<std::unique_ptr<Expression>> properties;
     std::unordered_map<Bytes, uint32_t> vocab;
     std::unordered_map<uint64_t, Merge> merges;
     std::array<std::vector<Bytes>, 256> added;
     std::array<uint32_t, 256> bytes{};
-    std::array<int8_t, 0x110000> unicode{};
+    std::array<std::atomic<int8_t>, 0x110000> unicode;
     std::string pieces, specials;
-    std::vector<int32_t> output;
-    std::vector<Node> nodes;
     bool ignore_merges = false;
 
-    void encode_piece(Bytes part) {
+    Merge find_merge(uint32_t left, uint32_t right) const {
+        auto it = merges.find(pair_key(left, right));
+        return it == merges.end() ? Merge{none, 0} : it->second;
+    }
+
+    void encode_piece(Bytes part, Scratch &scratch) const {
+        auto &output = scratch.output;
+        auto &nodes = scratch.nodes;
         if (part.size() == 1) {
             output.push_back(bytes[static_cast<unsigned char>(part.front())]);
             return;
@@ -82,22 +95,28 @@ struct Encoder {
         }
         if (part.size() <= 64) {
             uint32_t ids[64];
+            Merge edges[63];
             size_t n = part.size();
             for (size_t i = 0; i < n; ++i) ids[i] = bytes[static_cast<unsigned char>(part[i])];
+            for (size_t i = 0; i + 1 < n; ++i) edges[i] = find_merge(ids[i], ids[i + 1]);
             for (;;) {
                 auto best = Merge{none, 0};
                 size_t at = 0;
                 for (size_t i = 0; i + 1 < n; ++i) {
-                    auto m = merges.find(pair_key(ids[i], ids[i + 1]));
-                    if (m != merges.end() && m->second.rank < best.rank) {
+                    if (edges[i].rank < best.rank) {
                         at = i;
-                        best = m->second;
+                        best = edges[i];
                     }
                 }
                 if (best.rank == none) break;
                 ids[at] = best.id;
                 std::move(ids + at + 2, ids + n, ids + at + 1);
                 --n;
+                if (at > 0) edges[at - 1] = find_merge(ids[at - 1], ids[at]);
+                if (at + 1 < n) {
+                    edges[at] = find_merge(ids[at], ids[at + 1]);
+                    std::move(edges + at + 2, edges + n, edges + at + 1);
+                }
             }
             output.insert(output.end(), ids, ids + n);
             return;
@@ -149,13 +168,14 @@ struct Encoder {
                 cp = (cp << 6) | (*p++ & 0x3f);
             }
             if (cp >= unicode.size()) return false;
-            auto &status = unicode[cp];
+            auto status = unicode[cp].load(std::memory_order_relaxed);
             if (!status) {
                 auto expected = hf_mask(cp);
                 int actual = 0;
                 for (size_t i = 0; i < properties.size(); ++i)
                     if (onig_search(properties[i]->value, start, p, start, p, region, 0) >= 0) actual |= 1 << i;
                 status = expected == actual ? 1 : -1;
+                unicode[cp].store(status, std::memory_order_relaxed);
             }
             if (status < 0) return false;
         }
@@ -200,15 +220,22 @@ extern "C" void *byte_bpe_create(
 
 extern "C" void byte_bpe_destroy(Encoder *encoder) { delete encoder; }
 
+extern "C" void *byte_bpe_scratch() noexcept {
+    try { return new Scratch; } catch (...) { return nullptr; }
+}
+
+extern "C" void byte_bpe_free_scratch(Scratch *scratch) { delete scratch; }
+
 static void free_region(OnigRegion *region) { onig_region_free(region, 1); }
 
-extern "C" int byte_bpe_encode(Encoder *e, const char *text, const int32_t *input_offsets, const uint8_t *validity,
+extern "C" int byte_bpe_encode(Encoder *e, Scratch *scratch, const char *text, const int32_t *input_offsets, const uint8_t *validity,
                               uint32_t input_offset, uint32_t rows, int32_t limit, int32_t eos, int (*hf_mask)(uint32_t),
                               int32_t *offsets, uint8_t *fallback, const int32_t **out) noexcept {
     try {
         std::unique_ptr<OnigRegion, decltype(&free_region)> region(onig_region_new(), free_region);
         if (!region) return -1;
-        e->output.clear();
+        auto &output = scratch->output;
+        output.clear();
         offsets[0] = 0;
         for (uint32_t i = 0; i < rows; ++i) {
             offsets[i+1] = offsets[i];
@@ -226,19 +253,19 @@ extern "C" int byte_bpe_encode(Encoder *e, const char *text, const int32_t *inpu
             int32_t at = 0;
             while (at < size) {
                 const auto match = onig_search(e->split.value, start, end, start + at, end, region.get(), 0);
-                if (match == -1) { e->encode_piece(row.substr(at)); break; }
+                if (match == -1) { e->encode_piece(row.substr(at), *scratch); break; }
                 if (match < 0 || region->end[0] <= match || match < at) return -1;
-                if (match > at) e->encode_piece(row.substr(at, match - at));
-                e->encode_piece(row.substr(match, region->end[0] - match));
+                if (match > at) e->encode_piece(row.substr(at, match - at), *scratch);
+                e->encode_piece(row.substr(match, region->end[0] - match), *scratch);
                 at = region->end[0];
-                if (limit >= 0 && e->output.size() - offsets[i] >= uint32_t(limit)) break;
+                if (limit >= 0 && output.size() - offsets[i] >= uint32_t(limit)) break;
             }
-            if (limit >= 0 && e->output.size() - offsets[i] > uint32_t(limit)) e->output.resize(offsets[i]+limit);
-            if (eos >= 0) e->output.push_back(eos);
-            if (e->output.size() > size_t(std::numeric_limits<int32_t>::max())) return -1;
-            offsets[i+1] = e->output.size();
+            if (limit >= 0 && output.size() - offsets[i] > uint32_t(limit)) output.resize(offsets[i]+limit);
+            if (eos >= 0) output.push_back(eos);
+            if (output.size() > size_t(std::numeric_limits<int32_t>::max())) return -1;
+            offsets[i+1] = output.size();
         }
-        *out = e->output.data();
+        *out = output.data();
         return 0;
     } catch (...) { return -1; }
 }

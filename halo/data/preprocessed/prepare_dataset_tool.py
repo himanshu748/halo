@@ -9,8 +9,10 @@ import shutil
 import sys
 from dataclasses import dataclass, field
 
+import pyarrow.parquet as pq
 from accelerate import PartialState
 from datasets import Dataset, DatasetDict
+from datasets.fingerprint import Hasher
 from filelock import FileLock, Timeout
 from huggingface_hub import HfApi, upload_folder
 from huggingface_hub.errors import EntryNotFoundError, RepositoryNotFoundError
@@ -24,16 +26,29 @@ from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.preparation import preprocess_dataset
 from halo.data.render_columns import reject_missing_render_column
 from halo.data.sources.loading import load_dataset_from_source, split_train_test
-from halo.data.sources.paths import EVAL_SPLIT_NAMES, METADATA_FILE, parse_dataset_destination, parse_s3_uri
+from halo.data.sources.paths import (
+    EVAL_SPLIT_NAMES,
+    METADATA_FILE,
+    data_file_builder,
+    parse_dataset_destination,
+    parse_dataset_source,
+    parse_s3_uri,
+)
 from halo.data.sources.s3_client import S3Client
 from halo.data.vlm_render import apply_image_pixel_bounds
-from halo.hardware import available_cpu_count
+from halo.hardware import available_cpu_count, available_host_ram_bytes
 from halo.model_loading.tokenizer_setup import adopt_tokenizer_chat_template, resolve_tokenizer, set_run_chat_template
 
 logger = logging.getLogger(__name__)
 
 # CPUs the bake's default worker count leaves to the tool's own process and the host.
 _BAKE_RESERVED_CPUS = 2
+_MAX_IN_MEMORY_PARQUET_BYTES = 512 * 1024**2
+
+
+def _local_file_identity(path: str) -> tuple[int, ...]:
+    stat = os.stat(path)
+    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
 
 
 @dataclass
@@ -107,11 +122,36 @@ def load_vlm_processor(config: PreprocessingConfig):
     return processor
 
 
+def _read_local_parquet(source: str) -> Dataset | None:
+    kind, _, path = parse_dataset_source(source)
+    if kind != "local" or data_file_builder(path) != "parquet" or not os.path.isfile(path):
+        return None
+    try:
+        identity = _local_file_identity(path)
+        with pq.ParquetFile(path, memory_map=True) as parquet:
+            if not parquet.metadata.num_rows:
+                return None
+            available = available_host_ram_bytes()
+            budget = min(_MAX_IN_MEMORY_PARQUET_BYTES, available // 8) if available is not None else 0
+            size = sum(parquet.metadata.row_group(i).total_byte_size for i in range(parquet.num_row_groups))
+            if size > budget:
+                return None
+            table = parquet.read()
+        if _local_file_identity(path) != identity:
+            return None
+        fingerprint = Hasher.hash(("parquet", os.path.realpath(path), identity))
+        return Dataset(table, fingerprint=fingerprint)
+    except (OSError, ValueError, TypeError) as error:
+        logger.info("Direct Parquet read unavailable for %s (%s); using the dataset builder", source, error)
+        return None
+
+
 def load_input_dataset(args: PrepareDatasetArguments) -> DatasetDict:
     """A DatasetDict with a ``train`` split, its test split cut by ``test_size`` when set."""
     logger.info(f"Loading dataset from {args.input}")
 
-    dataset = load_dataset_from_source(args.input)
+    direct = _read_local_parquet(args.input)
+    dataset = DatasetDict(train=direct) if direct is not None else load_dataset_from_source(args.input)
 
     if isinstance(dataset, Dataset):
         if args.test_size:

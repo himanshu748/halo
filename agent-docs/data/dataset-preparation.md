@@ -82,6 +82,9 @@ Arrow batches. Tokenizers without an unpadded, untruncated fast backend use the 
 Compatible byte-level BPEs can read Arrow string buffers directly. The encoder is compiled when the map starts,
 using the loaded tokenizer's split, vocabulary and merge ranks. If the build or tokenizer is unsupported, the
 map uses Hugging Face. Rows with added-token matches or Unicode property differences also use Hugging Face.
+For a single-rank bake, bounded Arrow inputs without row indices use threads and return an in-memory token table.
+Larger, indexed or multi-rank inputs keep the coordinated map. Small local Parquet inputs to the offline tool can be
+read through a memory map without staging an intermediate Arrow file.
 
 If dropping empties a split the script raises and names the usual cause: a wrong
 `--conversation_field`, or an `--assistant_message_template` that does not match the rendered
