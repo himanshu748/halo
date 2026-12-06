@@ -187,52 +187,28 @@ def build_text_row_processor(
 def build_text_batch_processor(
     tokenizer: PreTrainedTokenizer,
     max_length: int,
-    text_field: str = "text",
     append_eos: bool = True,
     truncate: bool = True,
-) -> Callable[[dict[str, list]], pa.Table]:
-    """The batched form of :func:`build_text_row_processor`, writing the Arrow a text bake stores: one encode call per
-    batch instead of one tokenizer call per row, the ids assembled into Arrow lists instead of Python lists, and a row
-    the row map answers with the rejection row left out, so the map writes each kept row once instead of writing every
-    row and filtering the rejected ones out of a second pass. Its ids are the row map's."""
+) -> Callable[[list[str | None]], pa.Table]:
+    """Encode unpadded, untruncated fast-tokenizer batches into Arrow, with the row map's EOS and rejection policy."""
     eos_id = tokenizer.eos_token_id
     add_eos = append_eos and eos_id is not None
     cap = max_length - 1 if add_eos else max_length
     backend = tokenizer.backend_tokenizer
 
-    def process_batch(batch: dict[str, list]) -> pa.Table:
-        texts = [text for text in batch[text_field] if isinstance(text, str) and text]
-        encoded = backend.encode_batch_fast(texts, add_special_tokens=False) if texts else []
-        # Reserve the last slot for EOS before appending, so an at/over-max_length doc keeps its EOS.
-        lengths = np.fromiter(
-            (min(len(encoding.ids), cap) if truncate else len(encoding.ids) for encoding in encoded),
-            dtype=np.int64,
-            count=len(encoded),
-        )
-        if add_eos:
-            lengths += 1
-        offsets = np.zeros(len(encoded) + 1, dtype=np.int64)
-        np.cumsum(lengths, out=offsets[1:])
-        values = np.empty(int(offsets[-1]), dtype=np.int32)
-        at = 0
-        for encoding, length in zip(encoded, lengths):
+    def process_batch(batch: list[str | None]) -> pa.Table:
+        texts = [text for text in batch if isinstance(text, str) and text]
+        rows = []
+        for encoding in backend.encode_batch_fast(texts, add_special_tokens=False):
             ids = encoding.ids
-            kept = int(length) - 1 if add_eos else int(length)
-            if kept < len(ids):
-                ids = ids[:kept]
-            values[at : at + kept] = ids
+            if truncate and len(ids) > cap:
+                ids = ids[:cap]
             if add_eos:
-                values[at + kept] = eos_id
-            at += int(length)
-        # An over-long batch raises here rather than wrapping a 32-bit offset.
-        arrow_offsets = pa.array(offsets, type=pa.int32())
-        return pa.table(
-            {
-                "input_ids": pa.ListArray.from_arrays(arrow_offsets, pa.array(values)),
-                "attention_mask": pa.ListArray.from_arrays(
-                    arrow_offsets, pa.array(np.ones(len(values), dtype=np.int8))
-                ),
-            }
-        )
+                ids.append(eos_id)
+            if ids:
+                rows.append(ids)
+        input_ids = pa.array(rows, type=pa.list_(pa.int32()))
+        mask = pa.ListArray.from_arrays(input_ids.offsets, pa.array(np.ones(len(input_ids.values), dtype=np.int8)))
+        return pa.table({"input_ids": input_ids, "attention_mask": mask})
 
     return process_batch

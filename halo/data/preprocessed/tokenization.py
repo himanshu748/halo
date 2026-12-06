@@ -172,7 +172,6 @@ def _map_text_rows(
         build_text_batch_processor(
             tokenizer=tokenizer,
             max_length=config.max_length,
-            text_field=config.text_field,
             append_eos=config.append_eos,
             truncate=not config.pack_sequences,
         ),
@@ -180,6 +179,7 @@ def _map_text_rows(
         num_proc=resolve_map_num_proc(config.num_proc),
         # Every source column goes, as at runtime: a source `labels` column would otherwise be baked as targets.
         remove_columns=list(dataset.column_names),
+        input_columns=[config.text_field],
         batched=True,
         batch_size=_TEXT_MAP_BATCH_ROWS,
         features=_TEXT_OUTPUT_FEATURES,
@@ -297,7 +297,14 @@ def tokenize_dataset(
         eos_token_ids = resolve_label_eos_token_ids(config, tokenizer)
 
     logger.info(f"Tokenizing {split_name} split ({len(dataset)} examples)...")
-    if config.mode == "text" and config.tokenizer_backend == "hf":
+    backend = getattr(tokenizer, "backend_tokenizer", None)
+    if (
+        config.mode == "text"
+        and config.tokenizer_backend == "hf"
+        and backend is not None
+        and backend.padding is None
+        and backend.truncation is None
+    ):
         # The batched map leaves the rejected rows out itself, so nothing filters them afterwards.
         tokenized = _map_text_rows(dataset, tokenizer, config, split_name)
     else:

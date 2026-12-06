@@ -77,6 +77,9 @@ Over-length rows are dropped in `chat` and `--is_vlm` mode. `--mode text` instea
 truncates each document to `--max_length` (reserving the last slot for the appended EOS), unless
 `--pack_sequences` is set.
 
+For raw text, the HF fast-tokenizer path reads only the configured text column and builds both token columns in
+Arrow batches. Tokenizers without an unpadded, untruncated fast backend use the per-document path.
+
 If dropping empties a split the script raises and names the usual cause: a wrong
 `--conversation_field`, or an `--assistant_message_template` that does not match the rendered
 assistant turn. The same two causes are caught again after the label bake, where a probe of the first
