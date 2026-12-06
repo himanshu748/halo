@@ -49,6 +49,8 @@ HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference
 
 Applies only to raw-text BFD bakes with compatible `o200k_base` ByteLevel BPE tokenizers (`tokenizer_backend: hf`). Chat, VLM, gigatoken, completion-only, and non-BFD paths fall back to existing code paths. Only the listed CPU reference row was benchmarked; GPU training throughput and other datasets were not measured.
 
+Public writeup: [Halo opt-* tracks: native tokenizers on the judge image](https://halo-tokenizer-track-record.lovable.app).
+
 ## Acknowledgment
 
 - Rules read and accepted by: @himanshu748, 2026-12-04

@@ -67,7 +67,7 @@ builds_on:
 - 'OpenAI and Shantanu Jain: tiktoken 0.14.0 CoreBPE (MIT; halo/data/pipeline/TIKTOKEN_LICENSE)'
 - 'Hugging Face tokenizers (Unicode 16.0 character-class tables for o200k_base pre-tokenization)'
 - 'TRL _pack_bfd Best-Fit-Decreasing packing algorithm and Apache Arrow / PyArrow'
-writeup: ''
+writeup: 'https://halo-tokenizer-track-record.lovable.app'
 artifacts:
 - competition/artifacts/inkling2-small-data-processing-cpu16/report.txt
 - competition/artifacts/inkling2-small-data-processing-cpu16/result.json
