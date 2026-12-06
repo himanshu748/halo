@@ -89,7 +89,9 @@ def load_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer:
     logger.info(f"Loading tokenizer from {config.model_name_or_path}")
     build = start_native_bpe_build() if config.mode == "text" and config.tokenizer_backend == "hf" else None
     try:
-        tokenizer = AutoTokenizer.from_pretrained(config.model_name_or_path, trust_remote_code=config.trust_remote_code)
+        tokenizer = AutoTokenizer.from_pretrained(
+            config.model_name_or_path, trust_remote_code=config.trust_remote_code
+        )
         apply_tokenizer_overrides(tokenizer, config)
         if build is not None and callable(getattr(getattr(tokenizer, "backend_tokenizer", None), "to_str", None)):
             stage_native_bpe_build(tokenizer, build)
