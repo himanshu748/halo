@@ -42,6 +42,8 @@ Modal ran the comparison on the unmodified `public.ecr.aws/whitecircle/halo:hopp
 
 The gigatoken path requires a compatible tokenizer and applies only to raw-text preparation. Direct Arrow tokenization holds the output in memory; other input formats and multi-rank jobs keep the map path. Chat and VLM tokenization and runtime training are unchanged. GPU training throughput and other datasets were not measured.
 
+Public writeup: [Halo opt-* tracks: native tokenizers on the judge image](https://halo-tokenizer-track-record.lovable.app).
+
 ## Acknowledgment
 
 <!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->

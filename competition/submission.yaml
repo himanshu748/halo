@@ -60,7 +60,7 @@ builds_on:
 - gigatoken 0.9.0 and Halo's existing gigatoken compatibility backend
 - 'Halo opt-gpt-oss (c4e09d9) and opt-mistral (ca404c2): direct Arrow dataset and local Parquet loading patterns'
 - 'Halo opt-nemotron (8de5d15): bypass full-table serialization for in-memory Dataset fingerprints'
-writeup: ''
+writeup: 'https://halo-tokenizer-track-record.lovable.app'
 artifacts:
 - competition/artifacts/qwen3-4b-tokenization-cpu16/report.txt
 - competition/artifacts/qwen3-4b-tokenization-cpu16/result.json
