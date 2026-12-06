@@ -16,7 +16,7 @@ import pyarrow as pa
 _ABSENT = (1 << 32) - 1
 _ADAPTER = Path(__file__)
 _SOURCE = _ADAPTER.with_suffix(".cpp")
-_PENDING_BUILDS = weakref.WeakKeyDictionary()
+_pending_builds = weakref.WeakKeyDictionary()
 
 
 class NativeBpeBuild:
@@ -47,11 +47,11 @@ def start_native_bpe_build():
 
 
 def stage_native_bpe_build(tokenizer, build):
-    _PENDING_BUILDS[tokenizer] = (build, weakref.finalize(tokenizer, build.close))
+    _pending_builds[tokenizer] = (build, weakref.finalize(tokenizer, build.close))
 
 
 def _take_native_bpe_build(tokenizer):
-    if pending := _PENDING_BUILDS.pop(tokenizer, None):
+    if pending := _pending_builds.pop(tokenizer, None):
         build, cleanup = pending
         cleanup.detach()
         return build
