@@ -16,10 +16,14 @@ The text bake encodes Arrow string buffers directly with an in-tree C11 BPE enco
 IDs and attention masks in parallel. Halo starts native initialization without blocking the input load. The image's
 GCC compiles the encoder on demand into the launch's `TMPDIR`, inside the benchmark clock. The build needs no
 installs or network access, carries no compiled cache across launches, and commits no binaries.
+Compilation and tokenizer initialization both count toward `tokenize_s` and the kit's launch-to-exit check.
 
 The text bake memory-maps local Parquet and reads all columns if the file and decoded data fit the memory budget.
 A BLAKE2b fingerprint uses the resolved path, file metadata and Parquet footer, avoiding a second pass over the
-decoded table. Unsupported tokenizer configurations and compiler failures fall back automatically to Hugging Face.
+decoded table. The fingerprint identifies the in-memory dataset; each cold launch reads and tokenizes the full
+sample again without reusing a Hugging Face datasets cache.
+The fast paths check the input format, available memory and tokenizer settings, not model or dataset names.
+Unsupported tokenizer configurations and compiler failures fall back automatically to Hugging Face.
 
 ## Result
 
