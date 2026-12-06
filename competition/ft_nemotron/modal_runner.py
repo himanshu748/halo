@@ -234,7 +234,8 @@ def push_checkpoint_to_hf_remote(
     p = Path(local_dir)
     if not p.exists():
         raise FileNotFoundError(f"Checkpoint dir not found: {local_dir}")
-    (p / "README.md").write_text(readme_md, encoding="utf-8")
+    if readme_md:
+        (p / "README.md").write_text(readme_md, encoding="utf-8")
 
     api = HfApi(token=hf_token)
     api.create_repo(repo_id=repo_id, repo_type="model", exist_ok=True, private=False)
@@ -266,6 +267,7 @@ def main(
     seeds: str = "101,202,303",
     limit: int = 0,
     repo_id: str = "",
+    readme_path: str = "",
 ) -> None:
     root = Path(__file__).resolve().parent
     seed_list = [int(s.strip()) for s in seeds.split(",") if s.strip()]
@@ -317,7 +319,8 @@ def main(
         hf_token = os.environ.get("HF_TOKEN", "").strip()
         if not hf_token or not repo_id:
             raise RuntimeError("Set HF_TOKEN env var and --repo-id for push-hf")
-        readme = (root / "MODEL_CARD.md").read_text(encoding="utf-8")
+        card_file = Path(readme_path) if readme_path else (root / "MODEL_CARD.md")
+        readme = card_file.read_text(encoding="utf-8") if card_file.exists() else ""
         push_checkpoint_to_hf_remote.remote(
             local_dir=f"{REMOTE_WORK}/checkpoints/{run_name}_merged",
             repo_id=repo_id,
