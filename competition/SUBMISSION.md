@@ -22,7 +22,7 @@ Eligible local text tokenizers read the BPE model and EOS ID from the tokenizer 
 
 ## Result
 
-Median throughput rose from 4,213,666.0 to 55,251,368.8 text-tokens/s (13.1124×). Median launch-to-exit time fell from 48.9 to 26.5 seconds. Three interleaved measured launches per side followed the discarded warm-ups. Inputs, batch digests, cold launches and whole launches passed the reference kit checks.
+On public revision `8839116fbe29899df7ccf0578edefc7766ade91f`, median throughput rose from 4,283,916.6 to 56,520,641.6 text-tokens/s (13.1937×). Median launch-to-exit time fell from 47.0 to 24.5 seconds. Three interleaved measured launches per side followed the discarded warm-ups. Inputs, batch digests, cold launches and whole launches passed the reference kit checks.
 
 [Kit report](artifacts/mistral-small-4-tokenization-cpu16/report.txt) · [Raw result](artifacts/mistral-small-4-tokenization-cpu16/result.json) · [Launch logs](artifacts/mistral-small-4-tokenization-cpu16/launches.tar.gz)
 

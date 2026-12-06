@@ -13,25 +13,25 @@ run:
   config: scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml
   gpus: 1
   hardware: H100
-  minutes: 1.4854166666666666
+  minutes: 1.2042166666666667
 result:
   metric: text-tokens per second over the whole pinned text sample, on 16 pinned CPUs
   unit: text-tokens/s
   repeats: 3
-  baseline: 4213666.0
-  value: 55251368.8
+  baseline: 4283916.6
+  value: 56520641.6
   conditions: 'reference row mistral-small-4-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map
     workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved
-    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 13.1124 (+1211.24%): the geometric mean of the speedups
+    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 13.1937 (+1219.37%): the geometric mean of the speedups
     of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
     repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 48.9/26.5, 31.9. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 22.9/22.4. The head''s warm-up launch in the clock over its measured median: whole sample 1.04. CPU
-    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.71/0.27 by process tree, -/- by cgroup.'
+    head''s warm-up launch: whole sample 47.0/24.5, 28.5. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 22.6/22.5. The head''s warm-up launch in the clock over its measured median: whole sample 1.02. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.71/0.28 by process tree, -/- by cgroup.'
   points:
   - label: whole sample
-    baseline: 4213666.0
-    value: 55251368.8
+    baseline: 4283916.6
+    value: 56520641.6
   seed: null
 optimization:
   category: tokenization
@@ -74,9 +74,8 @@ agents:
   model: not disclosed
 - name: Devin (Cognition AI)
   model: Not exposed in session; owner confirmation pending
-notes: Measured code 762d07528b01c65a989fcc7a9d267143f87e137d. The result block comes from the unmodified reference kit. The
-  published live-tokenizer special-token fallback guard does not run on the measured local-model path. The runtime is the
-  standalone head reproduction command, including setup and launch.
+notes: Measured code 8839116fbe29899df7ccf0578edefc7766ade91f. The result block comes from the unmodified reference kit.
+  The runtime is the standalone head reproduction command, including setup and launch.
 limitations: Native tokenization is limited to compatible byte-level BPE configurations on raw-text Arrow strings. The measured
   result covers one CPU tokenization row, not GPU training throughput.
 extra:
