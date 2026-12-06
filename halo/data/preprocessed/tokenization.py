@@ -3,6 +3,7 @@
 import functools
 import logging
 from collections.abc import Callable
+from contextlib import nullcontext
 from typing import Any
 
 import torch
@@ -21,6 +22,7 @@ from halo.data.completion_spans import (
     resolve_span_bounds,
 )
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS, reject_unsupported_media_parts, resolve_json_value
+from halo.data.pipeline.byte_bpe import compiled_byte_bpe, encode_byte_bpe
 from halo.data.pipeline.coordinated_map import coordinated_filter, coordinated_map, resolve_map_num_proc
 from halo.data.pipeline.rejected_rows import is_valid_example, report_rejected_rows
 from halo.data.pipeline.text_rows import (
@@ -167,23 +169,47 @@ def _map_text_rows(
     dataset: Dataset, tokenizer: PreTrainedTokenizer, config: PreprocessingConfig, split_name: str
 ) -> Dataset:
     """Raw-text rows through the batched processor, which leaves the rejected rows out itself."""
-    tokenized = coordinated_map(
-        dataset,
-        build_text_batch_processor(
-            tokenizer=tokenizer,
-            max_length=config.max_length,
-            append_eos=config.append_eos,
-            truncate=not config.pack_sequences,
-        ),
-        desc=f"tokenizing {split_name}",
-        num_proc=resolve_map_num_proc(config.num_proc),
-        # Every source column goes, as at runtime: a source `labels` column would otherwise be baked as targets.
-        remove_columns=list(dataset.column_names),
-        input_columns=[config.text_field],
-        batched=True,
-        batch_size=_TEXT_MAP_BATCH_ROWS,
-        features=_TEXT_OUTPUT_FEATURES,
+    process = build_text_batch_processor(
+        tokenizer=tokenizer,
+        max_length=config.max_length,
+        append_eos=config.append_eos,
+        truncate=not config.pack_sequences,
     )
+    options = {
+        "desc": f"tokenizing {split_name}",
+        "num_proc": resolve_map_num_proc(config.num_proc),
+        # Every source column goes, as at runtime: a source `labels` column would otherwise be baked as targets.
+        "remove_columns": list(dataset.column_names),
+        "batched": True,
+        "batch_size": _TEXT_MAP_BATCH_ROWS,
+        "features": _TEXT_OUTPUT_FEATURES,
+    }
+    backend = tokenizer.backend_tokenizer
+    field = config.text_field
+    eos = tokenizer.eos_token_id if config.append_eos else None
+    limit = -1 if config.pack_sequences else config.max_length - int(eos is not None)
+    arrow_strings = (
+        dataset.format["type"] is None
+        and dataset.features.get(field) == Value("string")
+        and (config.pack_sequences or config.max_length > 0)
+    )
+    with compiled_byte_bpe(backend) if arrow_strings else nullcontext() as key:
+        if key is None:
+            if arrow_strings:
+                logger.info("Native byte BPE not enabled for this backend; using Hugging Face tokenization")
+            tokenized = coordinated_map(dataset, process, input_columns=[field], **options)
+        else:
+            logger.info("Using native byte BPE for %s", split_name)
+
+            def process_arrow(batch):
+                column = batch[field]
+                result = encode_byte_bpe(key, column, limit, -1 if eos is None else eos, tokenizer.backend_tokenizer)
+                if result is None:
+                    logger.warning("Native byte BPE could not encode an Arrow batch; using Hugging Face tokenization")
+                    return process(column.to_pylist())
+                return result
+
+            tokenized = coordinated_map(dataset.with_format("arrow"), process_arrow, **options).with_format(None)
     _report_dropped_rows(
         len(dataset),
         len(tokenized),

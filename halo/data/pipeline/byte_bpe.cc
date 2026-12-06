@@ -1,0 +1,244 @@
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <queue>
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <vector>
+
+extern "C" {
+struct OnigRegex;
+struct OnigRegion {
+    int allocated, num_regs;
+    int *beg, *end;
+    void *history;
+};
+extern char OnigEncodingUTF8, OnigSyntaxRuby;
+int onig_new(OnigRegex **, const unsigned char *, const unsigned char *, unsigned int, void *, void *, void *);
+void onig_free(OnigRegex *);
+OnigRegion *onig_region_new();
+void onig_region_free(OnigRegion *, int);
+int onig_search(OnigRegex *, const unsigned char *, const unsigned char *, const unsigned char *,
+                const unsigned char *, OnigRegion *, unsigned int);
+}
+
+namespace {
+using Bytes = std::string_view;
+struct Merge { uint32_t rank, id; };
+constexpr uint32_t none = std::numeric_limits<uint32_t>::max();
+
+struct Expression {
+    OnigRegex *value = nullptr;
+    explicit Expression(Bytes pattern) {
+        auto p = reinterpret_cast<const unsigned char *>(pattern.data());
+        if (onig_new(&value, p, p + pattern.size(), 0, &OnigEncodingUTF8, &OnigSyntaxRuby, nullptr) != 0)
+            value = nullptr;
+    }
+    ~Expression() { if (value) onig_free(value); }
+    Expression(const Expression &) = delete;
+    Expression &operator=(const Expression &) = delete;
+};
+
+uint64_t pair_key(uint32_t left, uint32_t right) {
+    return (uint64_t(left) << 32) | right;
+}
+
+struct Node { uint32_t id, prev, next; };
+struct Event {
+    uint32_t rank, left, a, b, merged;
+    bool operator>(const Event &other) const {
+        return rank != other.rank ? rank > other.rank : left > other.left;
+    }
+};
+
+struct Encoder {
+    explicit Encoder(Bytes regex) : split(regex) {}
+    Expression split;
+    std::vector<std::unique_ptr<Expression>> properties;
+    std::unordered_map<Bytes, uint32_t> vocab;
+    std::unordered_map<uint64_t, Merge> merges;
+    std::array<std::vector<Bytes>, 256> added;
+    std::array<uint32_t, 256> bytes{};
+    std::array<int8_t, 0x110000> unicode{};
+    std::string pieces, specials;
+    std::vector<int32_t> output;
+    std::vector<Node> nodes;
+    bool ignore_merges = false;
+
+    void encode_piece(Bytes part) {
+        if (part.size() == 1) {
+            output.push_back(bytes[static_cast<unsigned char>(part.front())]);
+            return;
+        }
+        if (ignore_merges) {
+            auto full = vocab.find(part);
+            if (full != vocab.end()) {
+                output.push_back(full->second);
+                return;
+            }
+        }
+        if (part.size() <= 64) {
+            uint32_t ids[64];
+            size_t n = part.size();
+            for (size_t i = 0; i < n; ++i) ids[i] = bytes[static_cast<unsigned char>(part[i])];
+            for (;;) {
+                auto best = Merge{none, 0};
+                size_t at = 0;
+                for (size_t i = 0; i + 1 < n; ++i) {
+                    auto m = merges.find(pair_key(ids[i], ids[i + 1]));
+                    if (m != merges.end() && m->second.rank < best.rank) {
+                        at = i;
+                        best = m->second;
+                    }
+                }
+                if (best.rank == none) break;
+                ids[at] = best.id;
+                std::move(ids + at + 2, ids + n, ids + at + 1);
+                --n;
+            }
+            output.insert(output.end(), ids, ids + n);
+            return;
+        }
+        nodes.clear();
+        for (uint32_t i = 0; i < part.size(); ++i)
+            nodes.push_back({bytes[static_cast<unsigned char>(part[i])], i == 0 ? none : i - 1,
+                             i + 1 == part.size() ? none : i + 1});
+        std::priority_queue<Event, std::vector<Event>, std::greater<Event>> pending;
+        auto queue = [&](uint32_t i) {
+            if (i == none || nodes[i].next == none) return;
+            auto a = nodes[i].id, b = nodes[nodes[i].next].id;
+            auto m = merges.find(pair_key(a, b));
+            if (m != merges.end()) pending.push({m->second.rank, i, a, b, m->second.id});
+        };
+        for (uint32_t i = 0; i + 1 < nodes.size(); ++i) queue(i);
+        while (!pending.empty()) {
+            auto e = pending.top();
+            pending.pop();
+            auto &left = nodes[e.left];
+            if (left.next == none || left.id != e.a || nodes[left.next].id != e.b) continue;
+            auto &right = nodes[left.next];
+            left.id = e.merged;
+            left.next = right.next;
+            right.next = none;
+            if (left.next != none) nodes[left.next].prev = e.left;
+            queue(left.prev);
+            queue(e.left);
+        }
+        for (uint32_t i = 0; i != none; i = nodes[i].next) output.push_back(nodes[i].id);
+    }
+
+    bool compatible(Bytes text, int (*hf_mask)(uint32_t), OnigRegion *region) {
+        auto p = reinterpret_cast<const unsigned char *>(text.data());
+        auto end = p + text.size();
+        while (p < end) {
+            if (!added[*p].empty()) {
+                Bytes tail(reinterpret_cast<const char *>(p), end - p);
+                for (Bytes token : added[*p]) if (tail.substr(0, token.size()) == token) return false;
+            }
+            uint32_t cp = *p;
+            if (cp < 128) { ++p; continue; }
+            const auto start = p++;
+            unsigned length = cp < 0xe0 ? 2 : cp < 0xf0 ? 3 : 4;
+            if (cp < 0xc2 || cp > 0xf4 || end - start < length) return false;
+            cp &= (1u << (7 - length)) - 1;
+            for (unsigned i = 1; i < length; ++i) {
+                if ((*p & 0xc0) != 0x80) return false;
+                cp = (cp << 6) | (*p++ & 0x3f);
+            }
+            if (cp >= unicode.size()) return false;
+            auto &status = unicode[cp];
+            if (!status) {
+                auto expected = hf_mask(cp);
+                int actual = 0;
+                for (size_t i = 0; i < properties.size(); ++i)
+                    if (onig_search(properties[i]->value, start, p, start, p, region, 0) >= 0) actual |= 1 << i;
+                status = expected == actual ? 1 : -1;
+            }
+            if (status < 0) return false;
+        }
+        return true;
+    }
+};
+}
+
+extern "C" void *byte_bpe_create(
+    const char *regex, const char *probes, uint32_t probe_count, const char *pieces, const uint32_t *offsets,
+    const uint32_t *ids, uint32_t count, const uint32_t *merges, uint32_t merge_count, const uint32_t *bytes,
+    const char *specials, const uint32_t *special_offsets, uint32_t n_specials, int ignore_merges
+) noexcept {
+    try {
+        auto e = std::make_unique<Encoder>(regex);
+        if (!e->split.value) return nullptr;
+        while (probe_count--) {
+            auto probe = std::make_unique<Expression>(probes);
+            if (!probe->value) return nullptr;
+            probes += Bytes(probes).size() + 1;
+            e->properties.push_back(std::move(probe));
+        }
+        e->ignore_merges = ignore_merges;
+        std::copy(bytes, bytes + 256, e->bytes.begin());
+        e->pieces.assign(pieces, offsets[count]);
+        e->specials.assign(specials, special_offsets[n_specials]);
+        if (e->ignore_merges) {
+            e->vocab.reserve(count);
+            for (uint32_t i = 0; i < count; ++i)
+                e->vocab.emplace(Bytes(e->pieces.data() + offsets[i], offsets[i + 1] - offsets[i]), ids[i]);
+        }
+        e->merges.reserve(merge_count);
+        for (uint32_t i = 0; i < merge_count; ++i)
+            e->merges.insert_or_assign(pair_key(merges[i*3], merges[i*3+1]), Merge{i, merges[i*3+2]});
+        for (uint32_t i = 0; i < n_specials; ++i) {
+            Bytes token(e->specials.data() + special_offsets[i], special_offsets[i+1] - special_offsets[i]);
+            e->added[static_cast<unsigned char>(token.front())].push_back(token);
+        }
+        return e.release();
+    } catch (...) { return nullptr; }
+}
+
+extern "C" void byte_bpe_destroy(Encoder *encoder) { delete encoder; }
+
+static void free_region(OnigRegion *region) { onig_region_free(region, 1); }
+
+extern "C" int byte_bpe_encode(Encoder *e, const char *text, const int32_t *input_offsets, const uint8_t *validity,
+                              uint32_t input_offset, uint32_t rows, int32_t limit, int32_t eos, int (*hf_mask)(uint32_t),
+                              int32_t *offsets, uint8_t *fallback, const int32_t **out) noexcept {
+    try {
+        std::unique_ptr<OnigRegion, decltype(&free_region)> region(onig_region_new(), free_region);
+        if (!region) return -1;
+        e->output.clear();
+        offsets[0] = 0;
+        for (uint32_t i = 0; i < rows; ++i) {
+            offsets[i+1] = offsets[i];
+            const auto j = input_offset + i;
+            if (validity && !(validity[j/8] & (1u << (j % 8)))) continue;
+            const int32_t size = input_offsets[j+1] - input_offsets[j];
+            if (size == 0) continue;
+            Bytes row(text + input_offsets[j], size);
+            if (!e->compatible(row, hf_mask, region.get())) {
+                fallback[i] = 1;
+                continue;
+            }
+            auto start = reinterpret_cast<const unsigned char *>(row.data());
+            auto end = start + size;
+            int32_t at = 0;
+            while (at < size) {
+                const auto match = onig_search(e->split.value, start, end, start + at, end, region.get(), 0);
+                if (match == -1) { e->encode_piece(row.substr(at)); break; }
+                if (match < 0 || region->end[0] <= match || match < at) return -1;
+                if (match > at) e->encode_piece(row.substr(at, match - at));
+                e->encode_piece(row.substr(match, region->end[0] - match));
+                at = region->end[0];
+                if (limit >= 0 && e->output.size() - offsets[i] >= uint32_t(limit)) break;
+            }
+            if (limit >= 0 && e->output.size() - offsets[i] > uint32_t(limit)) e->output.resize(offsets[i]+limit);
+            if (eos >= 0) e->output.push_back(eos);
+            if (e->output.size() > size_t(std::numeric_limits<int32_t>::max())) return -1;
+            offsets[i+1] = e->output.size();
+        }
+        *out = e->output.data();
+        return 0;
+    } catch (...) { return -1; }
+}

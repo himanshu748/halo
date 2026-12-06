@@ -1,0 +1,252 @@
+"""Source-built BPE for offset-free raw-text maps with a compatible byte alphabet and split."""
+
+import contextlib
+import ctypes as ct
+import functools
+import hashlib
+import json
+import logging
+import subprocess
+import tempfile
+from collections.abc import Iterator
+from pathlib import Path
+
+import multiprocess
+import numpy as np
+import pyarrow as pa
+from tokenizers import Regex, pre_tokenizers
+
+logger = logging.getLogger(__name__)
+
+_SOURCE = Path(__file__).with_suffix(".cc")
+_SPLIT = (
+    r"[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]*[\p{Ll}\p{Lm}\p{Lo}\p{M}]+"
+    r"|[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]+[\p{Ll}\p{Lm}\p{Lo}\p{M}]*"
+    r"|\p{N}| ?[^\s\p{L}\p{N}]+[\r\n/]*|\s*[\r\n]+|\s+(?!\S)|\s+"
+)
+_PROPERTIES = (r"\p{L}", r"\p{N}", r"\p{Lu}", r"\p{Lt}", r"\p{Lm}", r"\p{Lo}", r"\p{M}", r"\p{Ll}", r"\s")
+_MASK_CALLBACK = ct.CFUNCTYPE(ct.c_int, ct.c_uint32)
+_P = ct.c_void_p
+_N = ct.c_uint32
+_S = ct.c_char_p
+
+_encoders: dict[str, tuple[ct.CDLL, int]] = {}
+
+
+@functools.lru_cache(maxsize=1)
+def _property_probes():
+    return [pre_tokenizers.Split(Regex(pattern), behavior="removed") for pattern in _PROPERTIES]
+
+
+@_MASK_CALLBACK
+def _hf_property_mask(codepoint: int) -> int:
+    char = chr(codepoint)
+    return sum(1 << i for i, probe in enumerate(_property_probes()) if not probe.pre_tokenize_str(char))
+
+
+def _byte_alphabet() -> dict[int, int]:
+    visible = set(range(33, 127)) | set(range(161, 173)) | set(range(174, 256))
+    escaped = iter(range(256, 512))
+    return {(value if value in visible else next(escaped)): value for value in range(256)}
+
+
+def _flatten_strings(strings: list[bytes]) -> tuple[bytes, np.ndarray]:
+    offsets = np.empty(len(strings) + 1, dtype=np.uint32)
+    offsets[0] = 0
+    np.cumsum([len(value) for value in strings], out=offsets[1:])
+    return b"".join(strings), offsets
+
+
+def _compatible_split(state: dict) -> str | None:
+    if state.get("normalizer") is not None or state.get("padding") is not None or state.get("truncation") is not None:
+        return None
+    if (state.get("post_processor") or {}).get("type") not in (None, "ByteLevel"):
+        return None
+    pre = state.get("pre_tokenizer") or {}
+    parts = pre.get("pretokenizers", [])
+    if pre.get("type") != "Sequence" or len(parts) != 2:
+        return None
+    split, byte = parts
+    if split != {"type": "Split", "pattern": {"Regex": _SPLIT}, "behavior": "Isolated", "invert": False}:
+        return None
+    if (
+        byte.get("type") != "ByteLevel"
+        or byte.get("add_prefix_space") is not False
+        or byte.get("use_regex") is not False
+    ):
+        return None
+    model = state["model"]
+    if model.get("type") != "BPE" or any(
+        model.get(key)
+        for key in ("dropout", "unk_token", "continuing_subword_prefix", "end_of_word_suffix", "byte_fallback")
+    ):
+        return None
+    if any(
+        not item["content"] or any(item.get(key) for key in ("single_word", "lstrip", "rstrip", "normalized"))
+        for item in state.get("added_tokens", [])
+    ):
+        return None
+    return split["pattern"]["Regex"]
+
+
+def _load_model(library: ct.CDLL, state: dict, regex: str) -> int:
+    model = state["model"]
+    vocab = model["vocab"]
+    alphabet = _byte_alphabet()
+    byte_ids = np.empty(256, dtype=np.uint32)
+    for character, byte in alphabet.items():
+        byte_ids[byte] = vocab[chr(character)]
+    pieces, offsets = _flatten_strings([bytes(alphabet[ord(c)] for c in word) for word in vocab])
+    ids = np.fromiter(vocab.values(), dtype=np.uint32, count=len(vocab))
+    merges = np.empty((len(model["merges"]), 3), dtype=np.uint32)
+    for i, pair in enumerate(model["merges"]):
+        left, right = pair.split(" ") if isinstance(pair, str) else pair
+        merges[i] = vocab[left], vocab[right], vocab[left + right]
+    specials, special_offsets = _flatten_strings([item["content"].encode() for item in state.get("added_tokens", [])])
+    return library.byte_bpe_create(
+        regex.encode(),
+        b"\0".join(pattern.encode() for pattern in _PROPERTIES) + b"\0",
+        len(_PROPERTIES),
+        pieces,
+        offsets.ctypes.data,
+        ids.ctypes.data,
+        len(ids),
+        merges.ctypes.data,
+        len(merges),
+        byte_ids.ctypes.data,
+        specials,
+        special_offsets.ctypes.data,
+        len(special_offsets) - 1,
+        model.get("ignore_merges", False),
+    )
+
+
+@contextlib.contextmanager
+def compiled_byte_bpe(backend) -> Iterator[str | None]:
+    """An encoder inherited by forked map workers, or None if its semantics or build cannot be supported."""
+    with tempfile.TemporaryDirectory(prefix="halo-byte-bpe-") as directory:
+        path = str(Path(directory) / "encoder.so")
+        key = None
+        try:
+            if multiprocess.get_start_method() != "fork":
+                yield_native = None
+            else:
+                serialized = backend.to_str()
+                state = json.loads(serialized)
+                regex = _compatible_split(state)
+                yield_native = None
+                if regex:
+                    source = _SOURCE.read_bytes()
+                    signature = hashlib.sha256(source + serialized.encode()).hexdigest()
+                    subprocess.run(
+                        ["g++", "-std=c++17", "-O3", "-shared", "-fPIC", str(_SOURCE), "-l:libonig.so.5", "-o", path],
+                        check=True,
+                        capture_output=True,
+                        timeout=30,
+                    )
+                    library = ct.CDLL(path)
+                    library.byte_bpe_create.argtypes = [_S, _S, _N, _S, _P, _P, _N, _P, _N, _P, _S, _P, _N, ct.c_int]
+                    library.byte_bpe_create.restype = _P
+                    library.byte_bpe_destroy.argtypes = [_P]
+                    library.byte_bpe_destroy.restype = None
+                    library.byte_bpe_encode.argtypes = [
+                        _P,
+                        _P,
+                        _P,
+                        _P,
+                        _N,
+                        _N,
+                        ct.c_int32,
+                        ct.c_int32,
+                        _MASK_CALLBACK,
+                        _P,
+                        _P,
+                        ct.POINTER(_P),
+                    ]
+                    library.byte_bpe_encode.restype = ct.c_int
+                    encoder = _load_model(library, state, regex)
+                    if encoder and signature not in _encoders:
+                        _encoders[signature] = library, encoder
+                        key = yield_native = signature
+                    elif encoder:
+                        library.byte_bpe_destroy(encoder)
+        except (OSError, RuntimeError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as exc:
+            logger.info("Native byte BPE unavailable (%s); using Hugging Face tokenization", exc)
+            yield_native = None
+        try:
+            yield yield_native
+        finally:
+            if key is not None:
+                library, encoder = _encoders.pop(key)
+                library.byte_bpe_destroy(encoder)
+
+
+def encode_byte_bpe(key: str, column: pa.ChunkedArray, limit: int, eos: int, backend) -> pa.Table | None:
+    """Read Arrow strings in place; exceptional rows go through the same HF backend."""
+    if key not in _encoders or column.type != pa.string():
+        return None
+    library, encoder = _encoders[key]
+    chunks = []
+    for strings in column.chunks:
+        validity, positions, text = strings.buffers()
+        offsets = np.empty(len(strings) + 1, dtype=np.int32)
+        fallback = np.zeros(len(strings), dtype=np.uint8)
+        out = _P()
+        code = library.byte_bpe_encode(
+            encoder,
+            text.address,
+            positions.address,
+            validity.address if validity is not None else None,
+            strings.offset,
+            len(strings),
+            limit,
+            eos,
+            _hf_property_mask,
+            offsets.ctypes.data,
+            fallback.ctypes.data,
+            ct.byref(out),
+        )
+        if code:
+            return None
+        values = (
+            np.ctypeslib.as_array(ct.cast(out, ct.POINTER(ct.c_int32)), shape=(int(offsets[-1]),)).copy()
+            if offsets[-1]
+            else np.empty(0, dtype=np.int32)
+        )
+        if fallback.any():
+            rows = np.flatnonzero(fallback)
+            encoded = backend.encode_batch_fast([strings[int(i)].as_py() for i in rows], add_special_tokens=False)
+            replacements = {}
+            lengths = np.diff(offsets)
+            for row, encoding in zip(rows, encoded, strict=True):
+                ids = encoding.ids
+                if limit >= 0:
+                    ids = ids[:limit]
+                if eos >= 0:
+                    ids.append(eos)
+                replacements[row] = ids
+                lengths[row] = len(ids)
+            new_offsets = np.empty_like(offsets)
+            new_offsets[0] = 0
+            np.cumsum(lengths, out=new_offsets[1:])
+            output = np.empty(new_offsets[-1], dtype=np.int32)
+            before = 0
+            for row, ids in replacements.items():
+                output[new_offsets[before] : new_offsets[row]] = values[offsets[before] : offsets[row]]
+                output[new_offsets[row] : new_offsets[row + 1]] = ids
+                before = row + 1
+            output[new_offsets[before] :] = values[offsets[before] :]
+            offsets, values = new_offsets, output
+        keep = np.append(True, offsets[1:] != offsets[:-1])
+        arrow_offsets = pa.array(offsets[keep] if not keep.all() else offsets)
+        chunks.append(
+            pa.table(
+                {
+                    "input_ids": pa.ListArray.from_arrays(arrow_offsets, pa.array(values)),
+                    "attention_mask": pa.ListArray.from_arrays(
+                        arrow_offsets, pa.array(np.ones(len(values), dtype=np.int8))
+                    ),
+                }
+            )
+        )
+    return pa.concat_tables(chunks) if chunks else None

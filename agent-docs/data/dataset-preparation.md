@@ -79,6 +79,9 @@ truncates each document to `--max_length` (reserving the last slot for the appen
 
 For raw text, the HF fast-tokenizer path reads only the configured text column and builds both token columns in
 Arrow batches. Tokenizers without an unpadded, untruncated fast backend use the per-document path.
+Compatible byte-level BPEs can read Arrow string buffers directly. The encoder is compiled when the map starts,
+using the loaded tokenizer's split, vocabulary and merge ranks. If the build or tokenizer is unsupported, the
+map uses Hugging Face. Rows with added-token matches or Unicode property differences also use Hugging Face.
 
 If dropping empties a split the script raises and names the usual cause: a wrong
 `--conversation_field`, or an `--assistant_message_template` that does not match the rendered
