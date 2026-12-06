@@ -1,0 +1,90 @@
+{
+  "split": "challenge",
+  "arc_revision": "210d026faf9955653af8916fad021475a3f00453",
+  "arc_ids": [],
+  "generation": {
+    "reasoning_effort": "low",
+    "handoff_max_new_tokens": 1024,
+    "arc_max_new_tokens": 96,
+    "batch_size": 8
+  },
+  "runs": {
+    "base": {
+      "17": {
+        "challenge_rows": 64,
+        "challenge_schema_validity": 1.0,
+        "challenge_record_exact_match": 0.90625,
+        "challenge_field_accuracy": 0.9765625,
+        "challenge_abstention_recall": 1.0,
+        "challenge_false_abstention_rate": 0.005208333333333333,
+        "challenge_handoff_completion_rate": 1
+      },
+      "29": {
+        "challenge_rows": 64,
+        "challenge_schema_validity": 1.0,
+        "challenge_record_exact_match": 0.9375,
+        "challenge_field_accuracy": 0.984375,
+        "challenge_abstention_recall": 1.0,
+        "challenge_false_abstention_rate": 0.0,
+        "challenge_handoff_completion_rate": 1
+      },
+      "43": {
+        "challenge_rows": 64,
+        "challenge_schema_validity": 1.0,
+        "challenge_record_exact_match": 0.921875,
+        "challenge_field_accuracy": 0.98046875,
+        "challenge_abstention_recall": 1.0,
+        "challenge_false_abstention_rate": 0.0,
+        "challenge_handoff_completion_rate": 1
+      }
+    },
+    "adapter": {
+      "17": {
+        "challenge_rows": 64,
+        "challenge_schema_validity": 1.0,
+        "challenge_record_exact_match": 0.828125,
+        "challenge_field_accuracy": 0.95703125,
+        "challenge_abstention_recall": 1.0,
+        "challenge_false_abstention_rate": 0.010416666666666666,
+        "challenge_handoff_completion_rate": 1
+      },
+      "29": {
+        "challenge_rows": 64,
+        "challenge_schema_validity": 1.0,
+        "challenge_record_exact_match": 0.8125,
+        "challenge_field_accuracy": 0.953125,
+        "challenge_abstention_recall": 1.0,
+        "challenge_false_abstention_rate": 0.010416666666666666,
+        "challenge_handoff_completion_rate": 1
+      },
+      "43": {
+        "challenge_rows": 64,
+        "challenge_schema_validity": 1.0,
+        "challenge_record_exact_match": 0.828125,
+        "challenge_field_accuracy": 0.95703125,
+        "challenge_abstention_recall": 1.0,
+        "challenge_false_abstention_rate": 0.010416666666666666,
+        "challenge_handoff_completion_rate": 1
+      }
+    }
+  },
+  "generations": "challenge-baseline.generations.json",
+  "mean": {
+    "base": {
+      "challenge_schema_validity": 1.0,
+      "challenge_record_exact_match": 0.921875,
+      "challenge_field_accuracy": 0.98046875,
+      "challenge_abstention_recall": 1.0,
+      "challenge_false_abstention_rate": 0.001736111111111111,
+      "challenge_handoff_completion_rate": 1
+    },
+    "adapter": {
+      "challenge_schema_validity": 1.0,
+      "challenge_record_exact_match": 0.8229166666666666,
+      "challenge_field_accuracy": 0.9557291666666666,
+      "challenge_abstention_recall": 1.0,
+      "challenge_false_abstention_rate": 0.010416666666666666,
+      "challenge_handoff_completion_rate": 1
+    }
+  }
+}

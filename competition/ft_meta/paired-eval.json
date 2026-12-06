@@ -1,0 +1,122 @@
+{
+  "split": "test",
+  "arc_revision": "210d026faf9955653af8916fad021475a3f00453",
+  "arc_ids": [
+    "Mercury_SC_401766",
+    "Mercury_7109323",
+    "Mercury_7210210",
+    "Mercury_7180810",
+    "MCAS_2005_9_21",
+    "ACTAAP_2009_5_8",
+    "MCAS_2003_8_11",
+    "Mercury_7038518",
+    "LEAP__4_10225",
+    "Mercury_SC_400059",
+    "Mercury_416536",
+    "AIMS_2008_8_13",
+    "Mercury_7064260",
+    "NCEOGA_2013_5_11",
+    "Mercury_184818",
+    "Mercury_SC_413143",
+    "Mercury_SC_415422",
+    "Mercury_7268328",
+    "Mercury_183033",
+    "MCAS_2011_8_17694",
+    "NCEOGA_2013_5_9",
+    "Mercury_SC_401295",
+    "Mercury_SC_402103",
+    "Mercury_7017045",
+    "Mercury_7267715",
+    "Mercury_7159285",
+    "Mercury_SC_401265",
+    "Mercury_416651",
+    "LEAP_2000_8_4",
+    "Mercury_SC_400578",
+    "Mercury_7044328",
+    "Mercury_416593"
+  ],
+  "runs": {
+    "base": {
+      "17": {
+        "rows": 96,
+        "schema_validity": 0.0,
+        "record_exact_match": 0.0,
+        "field_accuracy": 0.0,
+        "abstention_recall": 0.0,
+        "false_abstention_rate": 0.0,
+        "arc_accuracy": 0.53125,
+        "arc_rows": 32
+      },
+      "29": {
+        "rows": 96,
+        "schema_validity": 0.0,
+        "record_exact_match": 0.0,
+        "field_accuracy": 0.0,
+        "abstention_recall": 0.0,
+        "false_abstention_rate": 0.0,
+        "arc_accuracy": 0.53125,
+        "arc_rows": 32
+      },
+      "43": {
+        "rows": 96,
+        "schema_validity": 0.0,
+        "record_exact_match": 0.0,
+        "field_accuracy": 0.0,
+        "abstention_recall": 0.0,
+        "false_abstention_rate": 0.0,
+        "arc_accuracy": 0.53125,
+        "arc_rows": 32
+      }
+    },
+    "adapter": {
+      "17": {
+        "rows": 96,
+        "schema_validity": 1.0,
+        "record_exact_match": 0.9583333333333334,
+        "field_accuracy": 0.9895833333333334,
+        "abstention_recall": 1.0,
+        "false_abstention_rate": 0.012618296529968454,
+        "arc_accuracy": 0.9375,
+        "arc_rows": 32
+      },
+      "29": {
+        "rows": 96,
+        "schema_validity": 1.0,
+        "record_exact_match": 0.9583333333333334,
+        "field_accuracy": 0.9895833333333334,
+        "abstention_recall": 1.0,
+        "false_abstention_rate": 0.012618296529968454,
+        "arc_accuracy": 0.9375,
+        "arc_rows": 32
+      },
+      "43": {
+        "rows": 96,
+        "schema_validity": 1.0,
+        "record_exact_match": 0.9583333333333334,
+        "field_accuracy": 0.9895833333333334,
+        "abstention_recall": 1.0,
+        "false_abstention_rate": 0.012618296529968454,
+        "arc_accuracy": 0.90625,
+        "arc_rows": 32
+      }
+    }
+  },
+  "mean": {
+    "base": {
+      "schema_validity": 0.0,
+      "record_exact_match": 0.0,
+      "field_accuracy": 0.0,
+      "abstention_recall": 0.0,
+      "false_abstention_rate": 0.0,
+      "arc_accuracy": 0.53125
+    },
+    "adapter": {
+      "schema_validity": 1.0,
+      "record_exact_match": 0.9583333333333334,
+      "field_accuracy": 0.9895833333333334,
+      "abstention_recall": 1.0,
+      "false_abstention_rate": 0.012618296529968454,
+      "arc_accuracy": 0.9270833333333334
+    }
+  }
+}

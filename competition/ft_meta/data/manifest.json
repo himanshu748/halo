@@ -1,0 +1,17 @@
+{
+  "seed": 17403,
+  "splits": {
+    "train": {
+      "rows": 960,
+      "sha256": "710aa47eabcf1e9a39700145c2fdb1aa1a10c46a8274a57542ffc00582bfbbf3"
+    },
+    "dev": {
+      "rows": 96,
+      "sha256": "3c2b6a3fc5f74a48bf0b1963b3e38e4c9a9b80ef51931a0b59ab034b7e2c8db1"
+    },
+    "test": {
+      "rows": 96,
+      "sha256": "60b491c9c9ecb3ba76f9f060d5a846ebb59f53a7e78c860e96aec36f6a5080ed"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "settings": {
+    "max_new_tokens": 1024,
+    "batch_size": 8,
+    "reasoning_effort": "low"
+  },
+  "split": "probe",
+  "seed": 17,
+  "results": {
+    "tool": {
+      "accuracy": 1,
+      "completion_rate": 1,
+      "rows": 64,
+      "seconds": 141.051
+    },
+    "sql": {
+      "status": "cost_deadline",
+      "seconds": 350.002
+    },
+    "schedule": {
+      "status": "cost_deadline",
+      "seconds": 350.002
+    }
+  },
+  "winner": null,
+  "scorer_sha256": "3e51a2991482a299257f07eee9a64e0fb702800642f51bde4b986a0fcfccda93",
+  "split_sha256": {
+    "tool": "426911cc36cf77e439807717eb1f583a8e552d131aecf2ef156c22c24e8c92ba",
+    "sql": "e658045277ab9d5098eb8fa291be7b2acd4eb52513565732a7402c06646b5dbd",
+    "schedule": "a16a5db038c721a1db46ee00a8677239f0092f7f458786e731bd3d7a26bd6757"
+  },
+  "rescored": true
+}

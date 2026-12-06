@@ -1,0 +1,121 @@
+{
+  "settings": {
+    "max_new_tokens": 4096,
+    "batch_size": 32,
+    "reasoning_effort": "low",
+    "arc_batch_size": 8,
+    "arc_max_new_tokens": 1024
+  },
+  "task": "sql",
+  "split": "test",
+  "arc_ids": [
+    "Mercury_SC_401766",
+    "Mercury_7109323",
+    "Mercury_7210210",
+    "Mercury_7180810",
+    "MCAS_2005_9_21",
+    "ACTAAP_2009_5_8",
+    "MCAS_2003_8_11",
+    "Mercury_7038518",
+    "LEAP__4_10225",
+    "Mercury_SC_400059",
+    "Mercury_416536",
+    "AIMS_2008_8_13",
+    "Mercury_7064260",
+    "NCEOGA_2013_5_11",
+    "Mercury_184818",
+    "Mercury_SC_413143",
+    "Mercury_SC_415422",
+    "Mercury_7268328",
+    "Mercury_183033",
+    "MCAS_2011_8_17694",
+    "NCEOGA_2013_5_9",
+    "Mercury_SC_401295",
+    "Mercury_SC_402103",
+    "Mercury_7017045",
+    "Mercury_7267715",
+    "Mercury_7159285",
+    "Mercury_SC_401265",
+    "Mercury_416651",
+    "LEAP_2000_8_4",
+    "Mercury_SC_400578",
+    "Mercury_7044328",
+    "Mercury_416593"
+  ],
+  "runs": {
+    "base": {
+      "17": {
+        "accuracy": 0.5,
+        "completion_rate": 1,
+        "rows": 96,
+        "arc_accuracy": 0.96875,
+        "arc_rows": 32,
+        "arc_completion_rate": 1
+      },
+      "29": {
+        "accuracy": 0.5208333333333334,
+        "completion_rate": 1,
+        "rows": 96,
+        "arc_accuracy": 0.96875,
+        "arc_rows": 32,
+        "arc_completion_rate": 1
+      },
+      "43": {
+        "accuracy": 0.5416666666666666,
+        "completion_rate": 1,
+        "rows": 96,
+        "arc_accuracy": 0.96875,
+        "arc_rows": 32,
+        "arc_completion_rate": 1
+      }
+    },
+    "adapter": {
+      "17": {
+        "accuracy": 1,
+        "completion_rate": 1,
+        "rows": 96,
+        "arc_accuracy": 0.96875,
+        "arc_rows": 32,
+        "arc_completion_rate": 1
+      },
+      "29": {
+        "accuracy": 1,
+        "completion_rate": 1,
+        "rows": 96,
+        "arc_accuracy": 0.96875,
+        "arc_rows": 32,
+        "arc_completion_rate": 1
+      },
+      "43": {
+        "accuracy": 1,
+        "completion_rate": 1,
+        "rows": 96,
+        "arc_accuracy": 0.9375,
+        "arc_rows": 32,
+        "arc_completion_rate": 1
+      }
+    }
+  },
+  "mean": {
+    "base": {
+      "accuracy": 0.5208333333333334,
+      "completion_rate": 1,
+      "arc_accuracy": 0.96875,
+      "arc_completion_rate": 1
+    },
+    "adapter": {
+      "accuracy": 1,
+      "completion_rate": 1,
+      "arc_accuracy": 0.9583333333333334,
+      "arc_completion_rate": 1
+    }
+  },
+  "keep": true,
+  "scorer_sha256": "040a908ed36662d59e358c16d6b1f3055b887d8938c5449197eb9ca5bf13cdb7",
+  "split_sha256": {
+    "tool": "292dfd383ab845b640f80aa1aaf1e1960a9d30f2a8ec23eca84ba606d9a7be94",
+    "sql": "4413d3fb9f301ba82f160b90842f6922bc17368d544f155b16f6b199376d1ea6",
+    "schedule": "2a7a8c3522ba0341423cf22725975289803f686b6d35285836a25643e51b6697",
+    "schedule-small": "fbf88a8e90b700eb7ed8bb719a7aa81044125054f576b59d9d7b5150960a592b"
+  }
+}

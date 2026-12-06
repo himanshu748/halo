@@ -5,41 +5,63 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## Track
 
-- Track: <!-- for example opt-gemma or ft-gpt-oss -->
-- Model: <!-- its Hub ID, for example openai/gpt-oss-20b: the same value as extra.model in submission.yaml -->
-- Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
-- Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
-- Team lead: <!-- @github-handle -->
-- Branch of the public fork that holds the final code: <!-- for example work -->
+- Track: `ft-meta`
+- Model: `meta-models/Muse-Glimmer-30B`
+- Best-use tracks: none in this draft
+- Team lead: @himanshu748
+- Public draft branch: [`ft-meta`](https://github.com/himanshu748/halo/tree/ft-meta); final review pending
+- Artifacts: [adapter](https://huggingface.co/HIMANSHUKUMARJHA/halo-ft-meta-glimmer-sql), [dataset](https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-ft-meta-sql-reports), [writeup](https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-ft-meta-sql-writeup)
 
 ## What changed and why
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+We trained a Halo LoRA adapter to turn sales-report requests into read-only
+SQLite queries. The scorer compares ordered query results with references
+on four deterministic databases. Training pairs synthetic SQL with licensed
+ARC-Challenge replay; the SQL test holds out reporting combinations.
 
 ## Result
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+The [screening follow-up](ft_meta/pivot-followup.json) selected SQL: five-task
+scheduling did not meet the completion gate at either cap, while the base got
+84.375% on the separate SQL confirmation slice with 100% completion.
 
-## How to reproduce
+On [96 untouched SQL test rows](ft_meta/pivot-paired-followup.json), both models
+completed every row with low reasoning effort and a cap of 4,096 new tokens.
+The 32-item ARC screen used a 1,024-token cap.
 
-```bash
-# the one command from run.command in submission.yaml
-```
+| Generation seed | SQL execution accuracy, base → adapter | ARC accuracy, base → adapter |
+| --- | ---: | ---: |
+| 17 | 50.00% → 100% | 96.875% → 96.875% |
+| 29 | 52.08% → 100% | 96.875% → 96.875% |
+| 43 | 54.17% → 100% | 96.875% → 93.75% |
+| Mean | 52.08% → 100% | 96.875% → 95.833% |
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
+The adapter passed the preset keep-gate. This measures adaptation to one
+synthetic schema and its conventions, not general SQL. In particular, the
+net-units prompts do not specify the literal database status for a return.
+The base used `'return'` throughout that family; substituting the fixture's
+`'returned'` in saved queries made every answer in that family pass.
+The adapter still improved on the other two families. The seeds repeat the same
+test rows, and the small ARC screen does not establish general parity.
+The [earlier handoff work](ft_meta/PIVOT.md) is archived as a negative result.
+
+## Reproduce
+
+From a checkout of the judged branch in the public Halo Blackwell image,
+with writable scratch mounted at `/mnt/halo`, run the manifest's `run.command`
+then `finetune.eval_command` on one B200. The first generates the frozen
+training mix and trains with seed 42; the second scores the unmodified base
+and the adapter on identical test inputs. The recipe and evaluator live in
+the judged checkout, not the historical Halo base checkout. A full
+fresh-checkout GPU rerun has not been verified.
 
 ## What it builds on
 
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
-
-## Limits
-
-<!-- Where it does not help, what it costs, what you did not test. -->
+[Meta Muse Glimmer 30B](https://huggingface.co/meta-models/Muse-Glimmer-30B)
+and [AllenAI ARC](https://huggingface.co/datasets/allenai/ai2_arc).
 
 ## Acknowledgment
 
 <!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
 
-- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+- Rules read and accepted by: @himanshu748, 2026-12-04

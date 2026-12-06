@@ -1,0 +1,21 @@
+{
+  "seeds": {
+    "challenge": 24503,
+    "matched-train": 24519
+  },
+  "arc_revision": "210d026faf9955653af8916fad021475a3f00453",
+  "splits": {
+    "challenge": {
+      "rows": 64,
+      "sha256": "fd177f4a3e641d5da270acd6e8c1b4fe2effc2b4ba61aba702fbf713c138bbc1"
+    },
+    "matched-train": {
+      "rows": 384,
+      "sha256": "5cb47706b5ca9ed18d31a63eed6d865340884185ea6e189f6275f5591d10ddca"
+    },
+    "replay": {
+      "rows": 192,
+      "sha256": "32e2b0141fae8221f39f04ee4903e03b5fc121daa0d1cd54353812010cadf135"
+    }
+  }
+}
