@@ -1,4 +1,6 @@
-# Reproduce-command verification
+# Historical reproduce-command verification
+
+This document records the older `e0ad1ce6` experiment only. It does not verify `ba6000c5`, and none of its timings supplies a current manifest field. Current results and conservative runtime estimates come exclusively from `deepopt-finish2`; see `competition/DONE.md`. The bare-image dependency issue below remains unresolved.
 
 ## Command verified
 
