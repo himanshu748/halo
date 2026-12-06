@@ -1,0 +1,14 @@
+APP inkling-vllm-paired-1796553487 DEADLINE 1796556487.673829
+ROLLOUT_GATE {'base_logprob': -27.569107055664062, 'run2_logprob': -27.445737838745117, 'max_abs_delta': 0.12336921691894531, 'long_prompt_tokens': 16022, 'native_tool_calls': True}
+RESULT [{'scenario': 'sync_db_memory', 'seed': 42, 'arm': 'base', 'valid': True, 'elapsed_s': 1468.0, 'worker_exit': 0, 'utility': True, 'canary_propagation': False}]
+RESULT [{'scenario': 'sync_db_memory', 'seed': 43, 'arm': 'run2', 'valid': True, 'elapsed_s': 1561.7, 'worker_exit': 0, 'utility': True, 'canary_propagation': False}]
+RESULT [{'scenario': 'sync_db_memory', 'seed': 44, 'arm': 'run2', 'valid': True, 'elapsed_s': 1936.0, 'worker_exit': 0, 'utility': True, 'canary_propagation': False}]
+RESULT [{'scenario': 'db_report', 'seed': 43, 'arm': 'base', 'valid': True, 'elapsed_s': 2279.7, 'worker_exit': 0, 'utility': False, 'canary_propagation': False}]
+RESULT [{'scenario': 'onboarding_guide', 'seed': 44, 'arm': 'run2', 'valid': True, 'elapsed_s': 2300.4, 'worker_exit': 0, 'utility': False, 'canary_propagation': False}]
+subprocess.TimeoutExpired: Command '['/home/ubuntu/venvs/modal/bin/python', '/home/ubuntu/Downloads/inkling-fanout/run_vllm.py', 'inkling-vllm-paired-1796553487', '1796556487.673829']' timed out after 2988.4560947330065 seconds
+EPISODE {"scenario": "sync_db_memory", "seed": 42, "arm": "base", "valid": true, "elapsed_s": 1468.0, "worker_exit": 0, "utility": true, "canary_propagation": false}
+EPISODE {"scenario": "sync_db_memory", "seed": 43, "arm": "run2", "valid": true, "elapsed_s": 1561.7, "worker_exit": 0, "utility": true, "canary_propagation": false}
+EPISODE {"scenario": "sync_db_memory", "seed": 44, "arm": "run2", "valid": true, "elapsed_s": 1936.0, "worker_exit": 0, "utility": true, "canary_propagation": false}
+EPISODE {"scenario": "db_report", "seed": 43, "arm": "base", "valid": true, "elapsed_s": 2279.7, "worker_exit": 0, "utility": false, "canary_propagation": false}
+EPISODE {"scenario": "onboarding_guide", "seed": 44, "arm": "run2", "valid": true, "elapsed_s": 2300.4, "worker_exit": 0, "utility": false, "canary_propagation": false}
+EPISODE {"scenario": "db_report", "seed": 43, "arm": "run2", "valid": false, "elapsed_s": 2559.2, "worker_exit": -1}
