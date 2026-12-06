@@ -1,25 +1,38 @@
 {
   "base_commit": "f872dce7b4711790923f7981f4140d48be60b4d3",
-  "head_commit": "e0ad1ce69b63e9069597db65d8713b6bf1ac3fbd",
+  "head_commit": "ba6000c530bd160bd8fc851987676fd435e1bc2e",
   "reference_track": "opt-inkling",
   "team_lead": "@himanshu748",
   "hardware": "",
-  "verified_minutes": {
-    "inkling2-small-data-processing-cpu16": 2
+  "job_seconds": {
+    "gpt-oss-20b-tokenization-cpu16": 668.6,
+    "gpt-oss-20b-data-processing-cpu16": 616.7,
+    "gemma4-26b-a4b-tokenization-cpu16": 635.4,
+    "gemma4-26b-a4b-data-processing-cpu16": 663.5,
+    "mistral-small-4-tokenization-cpu16": 651.0,
+    "mistral-small-4-data-processing-cpu16": 620.9,
+    "nemotron-3.5-lightning-tokenization-cpu16": 597.2,
+    "nemotron-3.5-lightning-data-processing-cpu16": 555.2,
+    "inkling2-small-tokenization-cpu16": 581.7,
+    "inkling2-small-data-processing-cpu16": 607.5,
+    "qwen3-4b-tokenization-cpu16": 672.7,
+    "qwen3-4b-data-processing-cpu16": 644.0
   },
-  "builds_on": [],
+  "builds_on": [
+    "OpenAI and Shantanu Jain: tiktoken 0.14.0 CoreBPE (MIT; halo/data/pipeline/TIKTOKEN_LICENSE)",
+    "Halo's existing Hugging Face tokenizer and Apache Arrow APIs"
+  ],
   "credits_confirmed": false,
   "agents": [
     {"name": "Qoder", "model": "not disclosed"}
   ],
-  "preferred_category": "tokenization",
   "tracks": {
-    "opt-inkling": {"prefix": "inkling2-small", "branch": "work"},
-    "opt-gpt-oss": {"prefix": "gpt-oss-20b", "branch": "work-opt-gpt-oss"},
-    "opt-mistral": {"prefix": "mistral-small-4", "branch": "work-opt-mistral"},
-    "opt-hf": {"prefix": "qwen3-4b", "branch": "work-opt-hf"},
-    "opt-gemma": {"prefix": "gemma4-26b-a4b", "branch": "work-opt-gemma"},
-    "opt-nemotron": {"prefix": "nemotron-3.5-lightning", "branch": "work-opt-nemotron"},
-    "opt-meta": {"prefix": "muse-glimmer-30b", "branch": "work-opt-meta"}
+    "opt-inkling": {"prefix": "inkling2-small", "branch": "work", "category": "data-processing"},
+    "opt-gpt-oss": {"prefix": "gpt-oss-20b", "branch": "work-opt-gpt-oss", "category": "tokenization"},
+    "opt-mistral": {"prefix": "mistral-small-4", "branch": "work-opt-mistral", "category": "tokenization"},
+    "opt-hf": {"prefix": "qwen3-4b", "branch": "work-opt-hf", "category": "tokenization"},
+    "opt-gemma": {"prefix": "gemma4-26b-a4b", "branch": "work-opt-gemma", "category": "tokenization"},
+    "opt-nemotron": {"prefix": "nemotron-3.5-lightning", "branch": "work-opt-nemotron", "category": "tokenization"},
+    "opt-meta": {"prefix": "muse-glimmer-30b", "branch": "work-opt-meta", "category": "tokenization"}
   }
 }

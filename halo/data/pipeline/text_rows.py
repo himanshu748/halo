@@ -1,6 +1,7 @@
 """Text row processors: the per-row chat render and tokenization a coordinated map runs over a text corpus."""
 
 import functools
+import os
 from collections.abc import Callable
 from typing import Any
 
@@ -20,6 +21,7 @@ from halo.data.conversation import (
     reject_image_content,
     resolve_json_value,
 )
+from halo.data.pipeline.fast_bpe import build_fast_bpe
 from halo.data.pipeline.rejected_rows import build_rejection_row
 from halo.models.introspection.context_window import is_bounded_length
 
@@ -190,6 +192,7 @@ def build_text_batch_processor(
     text_field: str = "text",
     append_eos: bool = True,
     truncate: bool = True,
+    num_threads: int = 1,
 ) -> Callable[[dict[str, list]], pa.Table]:
     """The batched form of :func:`build_text_row_processor`, writing the Arrow a text bake stores: one encode call per
     batch instead of one tokenizer call per row, the ids assembled into Arrow lists instead of Python lists, and a row
@@ -198,14 +201,24 @@ def build_text_batch_processor(
     eos_id = tokenizer.eos_token_id
     add_eos = append_eos and eos_id is not None
     cap = max_length - 1 if add_eos else max_length
+    fast_bpe = build_fast_bpe(tokenizer, num_threads)
     backend = tokenizer.backend_tokenizer
+    if fast_bpe is None and num_threads > 1:
+        # One map uses the cores that its per-row worker processes used before; Rayon inherits their CPU affinity.
+        os.environ["TOKENIZERS_PARALLELISM"] = "true"
+        os.environ.setdefault("RAYON_NUM_THREADS", str(num_threads))
 
     def process_batch(batch: dict[str, list]) -> pa.Table:
         texts = [text for text in batch[text_field] if isinstance(text, str) and text]
-        encoded = backend.encode_batch_fast(texts, add_special_tokens=False) if texts else []
+        if fast_bpe is not None:
+            encoded = fast_bpe.encode_batch(texts)
+            if fast_bpe.returns_buffers:
+                encoded = [np.frombuffer(ids, dtype=np.uint32) if not isinstance(ids, list) else ids for ids in encoded]
+        else:
+            encoded = [encoding.ids for encoding in backend.encode_batch_fast(texts, add_special_tokens=False)]
         # Reserve the last slot for EOS before appending, so an at/over-max_length doc keeps its EOS.
         lengths = np.fromiter(
-            (min(len(encoding.ids), cap) if truncate else len(encoding.ids) for encoding in encoded),
+            (min(len(ids), cap) if truncate else len(ids) for ids in encoded),
             dtype=np.int64,
             count=len(encoded),
         )
@@ -215,8 +228,7 @@ def build_text_batch_processor(
         np.cumsum(lengths, out=offsets[1:])
         values = np.empty(int(offsets[-1]), dtype=np.int32)
         at = 0
-        for encoding, length in zip(encoded, lengths):
-            ids = encoding.ids
+        for ids, length in zip(encoded, lengths):
             kept = int(length) - 1 if add_eos else int(length)
             if kept < len(ids):
                 ids = ids[:kept]

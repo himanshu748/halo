@@ -2,9 +2,10 @@ schema: 1
 track: opt-gemma
 partner_tracks: []
 title: Batched Arrow-native tokenization for raw-text preparation
-description: Adds a batched raw-text path for HF tokenizers in halo/data/preprocessed/tokenization.py and halo/data/pipeline/text_rows.py.
-  It encodes 1,000 documents per call, writes token IDs directly into NumPy/Arrow arrays, and removes the second rejected-row
-  filter while preserving EOS, truncation, packing and token IDs.
+description: Batches raw-text preparation in halo/data/preprocessed/tokenization.py and halo/data/pipeline/text_rows.py, writing
+  token IDs directly into NumPy/Arrow arrays and omitting rejected rows in the same map. Compatible byte-level BPEs use native
+  tiktoken threads through halo/data/pipeline/fast_bpe.py; other tokenizers use HF's threaded batch encoder. NFC normalization
+  avoids a full Unicode rescan at every Qwen launch. EOS, truncation, packing and token IDs are preserved.
 base_commit: "f872dce7b4711790923f7981f4140d48be60b4d3"
 run:
   command: HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure gemma4-26b-a4b-tokenization-cpu16
@@ -12,26 +13,26 @@ run:
   config: scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml
   gpus: 1
   hardware: ''
-  minutes: null
+  minutes: 11
 result:
   metric: text-tokens per second over the whole pinned text sample, on 16 pinned CPUs
   unit: text-tokens/s
-  baseline: 2862274.0
-  value: 5766875.5
   repeats: 3
-  seed: null
+  baseline: 2810862.4
+  value: 4095169.0
   conditions: 'reference row gemma4-26b-a4b-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map
     workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved
-    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 2.0148 (+101.48%): the geometric mean of the speedups
+    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 1.4569 (+45.69%): the geometric mean of the speedups
     of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
     repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 65.8/47.6, 49.2. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 18.2/18.2. The head''s warm-up launch in the clock over its measured median: whole sample 1.05. CPU
-    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.59/0.67 by process tree, -/- by cgroup.'
+    head''s warm-up launch: whole sample 62.4/50.5, 52.9. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 11.6/11.9. The head''s warm-up launch in the clock over its measured median: whole sample 1.06. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.60/0.39 by process tree, -/- by cgroup.'
+  seed: null
   points:
   - label: whole sample
-    baseline: 2862274.0
-    value: 5766875.5
+    baseline: 2810862.4
+    value: 4095169.0
 optimization:
   category: tokenization
   dataset: HuggingFaceFW/fineweb-edu
@@ -54,7 +55,9 @@ partner:
   video: ''
 final_review: false
 trajectories: []
-builds_on: []
+builds_on:
+- 'OpenAI and Shantanu Jain: tiktoken 0.14.0 CoreBPE (MIT; halo/data/pipeline/TIKTOKEN_LICENSE)'
+- Halo's existing Hugging Face tokenizer and Apache Arrow APIs
 writeup: ''
 artifacts:
 - competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/report.txt
@@ -62,11 +65,15 @@ artifacts:
 agents:
 - name: Qoder
   model: not disclosed
-notes: Provisional draft for head e0ad1ce69b63e9069597db65d8713b6bf1ac3fbd; not the final reviewed submission. Result values
-  come unchanged from competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/report.txt. run.hardware is empty because the
-  CPU-only measurement workers recorded no GPU type. run.minutes is empty pending verification of this row's exact reproduce
-  command. builds_on and the completeness of agents require participant confirmation. Regenerate from final measurement reports
-  before submission.
+notes: 'Provisional draft for head ba6000c530bd160bd8fc851987676fd435e1bc2e; not the final reviewed submission. Result values
+  come unchanged from competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/report.txt. run.hardware remains an empty string:
+  the CPU-only workers recorded no GPU, and the template allows only GPU labels with no documented CPU alternative. This is
+  unresolved for final submission. run.gpus is 1 as README explicitly requires for data-processing and tokenization rows,
+  not an observed GPU count. run.minutes is a conservative estimate from this row''s full 635.4-second comparison job in deepopt-finish2/status.jsonl,
+  rounded up to minutes. That job includes checkout, downloads, preparation, eight launches and reporting, so it overestimates
+  one measure command. It is not fresh-checkout runtime verification on the bare public image. The completeness of builds_on
+  and agents still requires participant confirmation. The bare public image''s known dependency issue remains unresolved;
+  see competition/VERIFY.md.'
 limitations: 'Applies only to raw-text datasets with tokenizer_backend: hf. Chat, VLM and gigatoken paths are unchanged. The
   batched map holds up to 1,000 encoded documents before Arrow assembly, which can increase peak memory. Only the listed CPU
   reference row was measured; GPU training throughput and other datasets were not tested.'
