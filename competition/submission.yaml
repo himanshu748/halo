@@ -3,8 +3,8 @@ track: opt-mistral
 partner_tracks:
 - modal
 title: Native byte-level BPE for Mistral raw-text preparation
-description: Encodes Arrow text in parallel with native byte-level BPE. Scans ASCII letter and digit pieces directly and caches
-  recent short-piece results by their bytes. The C11 build uses gcc -O2 inside the clock.
+description: Encodes Arrow text in parallel with native byte-level BPE and wraps native token buffers in bounded Arrow blocks
+  with a shared attention mask. The C11 build uses gcc -O2 inside the clock.
 base_commit: "f872dce7b4711790923f7981f4140d48be60b4d3"
 run:
   command: HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure mistral-small-4-tokenization-cpu16
@@ -12,25 +12,25 @@ run:
   config: scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml
   gpus: 1
   hardware: H100
-  minutes: 1.7894166666666667
+  minutes: 1.4126333333333332
 result:
   metric: text-tokens per second over the whole pinned text sample, on 16 pinned CPUs
   unit: text-tokens/s
   repeats: 3
-  baseline: 4124783.8
-  value: 25151097.3
+  baseline: 4387298.7
+  value: 31124393.6
   conditions: 'reference row mistral-small-4-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map
     workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved
-    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 6.0976 (+509.76%): the geometric mean of the speedups
+    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 7.0942 (+609.42%): the geometric mean of the speedups
     of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
     repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 45.5/23.6, 25.5. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 21.2/21.9. The head''s warm-up launch in the clock over its measured median: whole sample 1.03. CPU
-    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.70/0.21 by process tree, -/- by cgroup.'
+    head''s warm-up launch: whole sample 47.6/27.4, 27.4. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 20.5/20.2. The head''s warm-up launch in the clock over its measured median: whole sample 1.04. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.71/0.24 by process tree, -/- by cgroup.'
   points:
   - label: whole sample
-    baseline: 4124783.8
-    value: 25151097.3
+    baseline: 4387298.7
+    value: 31124393.6
   seed: null
 optimization:
   category: tokenization
@@ -59,7 +59,8 @@ builds_on:
 - Halo's raw-text pipeline, Apache Arrow, Oniguruma and Hugging Face Tokenizers
 - The team's opt-nemotron and opt-inkling tracks' in-tree BPE and temporary-build approach, including the opt-inkling C11
   build approach; no source copied
-- The team's opt-nemotron direct Parquet reads and threaded Arrow encoding approach; no source copied
+- The team's opt-nemotron direct Parquet reads and threaded Arrow encoding, and native-owned Arrow blocks, shared mask and
+  short-piece cache from work-opt-nemotron 8de5d15; no source copied
 - Modal sandbox harness supplied by the team's opt-gemma session
 writeup: ''
 artifacts:
@@ -71,7 +72,7 @@ agents:
   model: not disclosed
 - name: Devin (Cognition AI)
   model: Not exposed in session; owner confirmation pending
-notes: Measured code cd1bf1ae3c6928cd6260b5fa32742d65aacbc0c3. The result block comes from the unmodified reference kit. The
+notes: Measured code 4f2a901492bcb172bbec36c48346d920781257ed. The result block comes from the unmodified reference kit. The
   runtime is the standalone head reproduction command, including setup and launch.
 limitations: Native tokenization is limited to compatible byte-level BPE configurations on raw-text Arrow strings. The measured
   result covers one CPU tokenization row, not GPU training throughput.
