@@ -5,41 +5,41 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## Track
 
-- Track: <!-- for example opt-gemma or ft-gpt-oss -->
-- Model: <!-- its Hub ID, for example openai/gpt-oss-20b: the same value as extra.model in submission.yaml -->
-- Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
-- Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
-- Team lead: <!-- @github-handle -->
-- Branch of the public fork that holds the final code: <!-- for example work -->
+- Track: `ft-gemma`
+- Model: `google/gemma-4-E2B-it`
+- Best-use tracks: none recorded yet
+- Team lead: @himanshu748
+- Planned public fork branch: `ft-gemma`
 
 ## What changed and why
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+The Halo SFT recipe adapts Gemma's text attention to extract booking terms and cite their supporting policy clauses. The synthetic policies contain distractor services and sometimes omit terms, so a correct answer must select the right source and abstain when it lacks evidence. The generator partitions fictional organizations before generating examples, and the evaluator compares the unchanged base and trained adapter on the same held-out policies.
 
 ## Result
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+Not measured yet.
 
 ## How to reproduce
 
 ```bash
-# the one command from run.command in submission.yaml
+python -m competition.ft_gemma.generate_data --sources competition/ft_gemma/sources.json --output /tmp/halo-ft-gemma-data
+python scripts/training/sft.py competition/ft_gemma/policy-sft.yaml
+python -m competition.ft_gemma.evaluate --adapter /tmp/halo-ft-gemma-checkpoints/checkpoint-150 --data /tmp/halo-ft-gemma-data/test.jsonl --output /tmp/halo-ft-gemma-scores.json
 ```
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
+Run inside the public Halo Hopper image. Regenerating the splits from the committed inventory needs no OpenAI token.
 
 ## What it builds on
 
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
+- [Gemma 4 E2B IT](https://huggingface.co/google/gemma-4-E2B-it), the base checkpoint.
+- [GSM8K](https://huggingface.co/datasets/openai/gsm8k), for a small arithmetic regression check only.
 
 ## Limits
 
-<!-- Where it does not help, what it costs, what you did not test. -->
+The main task uses fictional policies with clause IDs and does not establish performance on real policy documents.
 
 ## Acknowledgment
 
 <!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
 
-- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+- Rules read and accepted by: @himanshu748, 2026-12-04

@@ -1,0 +1,34 @@
+model_name_or_path: google/gemma-4-E2B-it
+model_revision: 4adf15748de9e1a0097b6274cee9c15836c41c37
+attn_implementation: sdpa
+bf16: true
+dataset:
+  - /tmp/halo-ft-gemma-data/train.jsonl
+conversation_field: messages
+assistant_message_template: "<|turn>model\n"
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_target_modules: [q_proj, k_proj, v_proj, o_proj]
+seed: 64831
+data_seed: 64831
+per_device_train_batch_size: 4
+gradient_accumulation_steps: 2
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+max_length: 1024
+packing: false
+max_steps: 150
+learning_rate: 1.0e-4
+lr_scheduler_type: cosine
+warmup_steps: 8
+output_dir: /tmp/halo-ft-gemma-checkpoints
+eval_strategy: 'no'
+save_strategy: steps
+save_steps: 150
+save_total_limit: 1
+save_only_model: true
+report_to: none
+logging_steps: 5
+logging_first_step: true
