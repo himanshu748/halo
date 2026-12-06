@@ -9,12 +9,14 @@ validity, and per-family accuracy.
 from __future__ import annotations
 
 import argparse
-from collections import defaultdict
 import json
 import math
-from pathlib import Path
 import time
+from collections import defaultdict
+from pathlib import Path
 
+import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer
 from verifier import compare_results, execute_readonly_sql, extract_sql
 
 
@@ -44,9 +46,6 @@ def main() -> None:
     parser.add_argument("--batch-size", type=int, default=25)
     parser.add_argument("--limit", type=int, default=0)
     args = parser.parse_args()
-
-    import torch
-    from transformers import AutoModelForCausalLM, AutoTokenizer
 
     tasks = _load_jsonl(args.eval_data)
     if args.limit > 0:
@@ -93,13 +92,12 @@ def main() -> None:
         device_map="cuda",
     )
     if args.lora_path:
-        from peft import PeftModel
+        from peft import PeftModel  # noqa: PLC0415
 
         model = PeftModel.from_pretrained(model, args.lora_path)
         model = model.merge_and_unload()
     model.eval()
-    load_s = time.time() - t0
-    print(f"Loaded {args.model} (lora={args.lora_path or 'none'}) in {load_s:.1f}s", flush=True)
+    time.time() - t0
 
     per_seed_summaries = []
     per_seed_exact_rates = []
@@ -136,11 +134,6 @@ def main() -> None:
                 )
             for row in gen:
                 completions.append(tokenizer.decode(row[in_len:], skip_special_tokens=True))
-            print(
-                f"  [seed={seed}] generated {min(start + args.batch_size, len(tasks))}/{len(tasks)} "
-                f"({time.time() - st0:.1f}s)",
-                flush=True,
-            )
 
         exact_cnt = 0
         exec_ok_cnt = 0
@@ -148,7 +141,7 @@ def main() -> None:
         fam_tot: dict[str, int] = defaultdict(int)
         err_types: dict[str, int] = defaultdict(int)
 
-        for t, text in zip(tasks, completions):
+        for t, text in zip(tasks, completions, strict=False):
             pred_sql = extract_sql(text)
             pred_res = execute_readonly_sql(t["schema_sql"], t["seed_sql"], pred_sql)
             cmp = compare_results(pred_res, ref_results[t["task_id"]])
@@ -191,11 +184,6 @@ def main() -> None:
             "elapsed_s": round(time.time() - st0, 1),
         }
         per_seed_summaries.append(seed_summary)
-        print(
-            f"[seed={seed}] exact={exact_cnt}/{n} ({exact_rate*100:.2f}%) "
-            f"exec_ok={exec_ok_rate*100:.2f}% elapsed={seed_summary['elapsed_s']}s",
-            flush=True,
-        )
 
     mean_exact, std_exact = _mean_std(per_seed_exact_rates)
     mean_exec, std_exec = _mean_std(per_seed_exec_ok_rates)
@@ -228,19 +216,6 @@ def main() -> None:
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2), encoding="utf-8")
-    print(
-        "FINAL EVAL SUMMARY:",
-        json.dumps(
-            {
-                "model": args.model,
-                "lora_path": args.lora_path or None,
-                "exact_match_mean_pct": round(mean_exact * 100, 2),
-                "exact_match_std_pct": round(std_exact * 100, 2),
-                "exec_ok_mean_pct": round(mean_exec * 100, 2),
-            }
-        ),
-        flush=True,
-    )
 
 
 if __name__ == "__main__":

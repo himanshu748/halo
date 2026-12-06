@@ -9,12 +9,11 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
 import subprocess
 import time
+from pathlib import Path
 
 import modal
-
 
 APP_NAME = "halo-ft-nemotron"
 VOLUME_NAME = "halo-ft-nemotron"
@@ -27,9 +26,7 @@ vol = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
 halo_image = (
     modal.Image.from_registry("public.ecr.aws/whitecircle/halo:blackwell-1.3.0")
     .entrypoint([])
-    .run_commands(
-        "pip install --no-cache-dir --upgrade 'typing_extensions>=4.14' 'aiohttp>=3.12' 'whitehalo==1.3.0'"
-    )
+    .run_commands("pip install --no-cache-dir --upgrade 'typing_extensions>=4.14' 'aiohttp>=3.12' 'whitehalo==1.3.0'")
     .env(
         {
             "PYTHONPATH": "/workspace",
@@ -143,8 +140,6 @@ def run_train_and_merge_remote(
             raise RuntimeError(f"No adapter_config.json found under {adapter_dir}: {list(adapter_root.iterdir())}")
         resolved_adapter = str(ckpts[-1])
 
-    print(f"Halo SFT finished in {train_s:.1f}s. Merging adapter {resolved_adapter} via Halo merge_peft_adapters.py...", flush=True)
-
     mproc = subprocess.run(
         [
             "python",
@@ -233,7 +228,7 @@ def push_checkpoint_to_hf_remote(
     hf_token: str,
     readme_md: str,
 ) -> dict:
-    from huggingface_hub import HfApi
+    from huggingface_hub import HfApi  # noqa: PLC0415
 
     vol.reload()
     p = Path(local_dir)
@@ -298,23 +293,14 @@ def main(
         out_local = root / "results" / "base_eval.json"
         out_local.parent.mkdir(parents=True, exist_ok=True)
         out_local.write_text(json.dumps(report, indent=2), encoding="utf-8")
-        print(f"Saved local base eval report to {out_local}")
-        print(json.dumps({
-            "exact_match_mean": report["exact_match_mean"],
-            "exact_match_std": report["exact_match_std"],
-            "exec_ok_mean": report["exec_ok_mean"],
-            "per_family": report["per_family"],
-        }, indent=2))
     elif action == "train":
-        res = run_train_and_merge_remote.remote(
+        run_train_and_merge_remote.remote(
             files=read_code_files(include_train=True),
             recipe_rel="recipe.yaml",
             run_name=run_name,
         )
-        print("Train & merge result:", json.dumps(res, indent=2))
     elif action == "merge":
-        res = run_merge_only_remote.remote(run_name=run_name)
-        print("Merge result:", json.dumps(res, indent=2))
+        run_merge_only_remote.remote(run_name=run_name)
     elif action == "eval-trained":
         merged_dir = f"{REMOTE_WORK}/checkpoints/{run_name}_merged"
         report = run_eval_remote.remote(
@@ -327,24 +313,16 @@ def main(
         out_local = root / "results" / f"{run_name}_eval.json"
         out_local.parent.mkdir(parents=True, exist_ok=True)
         out_local.write_text(json.dumps(report, indent=2), encoding="utf-8")
-        print(f"Saved local trained eval report to {out_local}")
-        print(json.dumps({
-            "exact_match_mean": report["exact_match_mean"],
-            "exact_match_std": report["exact_match_std"],
-            "exec_ok_mean": report["exec_ok_mean"],
-            "per_family": report["per_family"],
-        }, indent=2))
     elif action == "push-hf":
         hf_token = os.environ.get("HF_TOKEN", "").strip()
         if not hf_token or not repo_id:
             raise RuntimeError("Set HF_TOKEN env var and --repo-id for push-hf")
         readme = (root / "MODEL_CARD.md").read_text(encoding="utf-8")
-        res = push_checkpoint_to_hf_remote.remote(
+        push_checkpoint_to_hf_remote.remote(
             local_dir=f"{REMOTE_WORK}/checkpoints/{run_name}_merged",
             repo_id=repo_id,
             hf_token=hf_token,
             readme_md=readme,
         )
-        print("HF upload result:", json.dumps(res, indent=2))
     else:
         raise ValueError(f"Unknown action: {action}")

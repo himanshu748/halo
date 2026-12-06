@@ -58,4 +58,3 @@ if __name__ == "__main__":
     test_extract_sql_handles_think_and_fences()
     test_readonly_guard_blocks_mutations()
     test_all_eval_reference_queries_execute_and_match()
-    print("All ft-nemotron unit tests passed!")

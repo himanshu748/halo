@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import math
 import re
 import sqlite3
 import time
+from dataclasses import dataclass
 from typing import Any
-
 
 _THINK_RE = re.compile(r"<think>.*?</think>", flags=re.DOTALL | re.IGNORECASE)
 _CODE_FENCE_RE = re.compile(r"```(?:sql|sqlite)?\s*(.*?)```", flags=re.DOTALL | re.IGNORECASE)
@@ -108,8 +107,8 @@ def compare_results(pred: ExecResult, ref: ExecResult, float_tol: float = 1e-2) 
 
     schema_match = pred.columns == ref.columns
     rows_match = len(pred.rows) == len(ref.rows) and all(
-        len(pr) == len(rr) and all(_cell_equal(pa, ra, float_tol) for pa, ra in zip(pr, rr))
-        for pr, rr in zip(pred.rows, ref.rows)
+        len(pr) == len(rr) and all(_cell_equal(pa, ra, float_tol) for pa, ra in zip(pr, rr, strict=False))
+        for pr, rr in zip(pred.rows, ref.rows, strict=False)
     )
     return {
         "valid_sql": True,

@@ -14,11 +14,10 @@ Each task family combines multiple real-world SQLite pitfalls:
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable
 
 from schemas import DomainSpec, build_schema_sql, build_seed_sql
-
 
 SYSTEM_PROMPT = (
     "You are an expert SQLite analytical engineer. Given a SQLite schema and an analytical "

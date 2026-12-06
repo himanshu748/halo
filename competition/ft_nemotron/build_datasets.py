@@ -9,18 +9,17 @@
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import os
-from pathlib import Path
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
 
 from schemas import EVAL_DOMAINS, TRAIN_DOMAINS
 from tasks import SYSTEM_PROMPT, SqlTask, build_tasks_for_domains
 from verifier import compare_results, execute_readonly_sql, extract_sql
-
 
 BASETEN_ENDPOINT = "https://inference.baseten.co/v1/chat/completions"
 DEFAULT_TEACHER_MODEL = "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B"
@@ -75,7 +74,14 @@ def _call_baseten(
             else:
                 full = content.strip()
             return full, usage
-        except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, KeyError, json.JSONDecodeError, OSError) as exc:
+        except (
+            urllib.error.URLError,
+            urllib.error.HTTPError,
+            TimeoutError,
+            KeyError,
+            json.JSONDecodeError,
+            OSError,
+        ) as exc:
             last_err = exc
             time.sleep(1.5 * (attempt + 1))
     raise RuntimeError(f"Baseten API failed after retries: {last_err}")
@@ -91,8 +97,7 @@ def _generate_verified_example(
     assert ref_res.ok, f"Reference SQL failed for {task.task_id}: {ref_res.error}"
 
     teacher_sys = (
-        SYSTEM_PROMPT
-        + " Before the ```sql``` block, briefly state in 3-5 concise bullet points how you avoid "
+        SYSTEM_PROMPT + " Before the ```sql``` block, briefly state in 3-5 concise bullet points how you avoid "
         "fan-out, NULL/anti-join traps, LEFT JOIN filter errors, integer division, and tie-breaking issues."
     )
 
@@ -193,7 +198,6 @@ def main() -> None:
         )
     eval_path = args.out_dir / "eval_tasks.jsonl"
     _write_jsonl(eval_path, eval_rows)
-    print(f"Wrote {len(eval_rows)} eval tasks to {eval_path}")
 
     if args.eval_only:
         return
@@ -204,7 +208,6 @@ def main() -> None:
 
     train_tasks = build_tasks_for_domains(TRAIN_DOMAINS, variants_per_family=args.train_variants, base_db_seed=10000)
     train_tasks = train_tasks[: args.max_train]
-    print(f"Generating rejection-sampled trajectories for {len(train_tasks)} train tasks using {args.teacher_model} on Baseten...")
 
     accepted_records: list[dict] = []
     rejected = 0
@@ -234,12 +237,7 @@ def main() -> None:
             else:
                 rejected += 1
             if done % 25 == 0 or done == len(train_tasks):
-                elapsed = time.time() - t0
-                print(
-                    f"[{done}/{len(train_tasks)}] accepted={len(accepted_records)} rejected={rejected} "
-                    f"errors={errors} ptok={total_ptok} ctok={total_ctok} elapsed={elapsed:.1f}s",
-                    flush=True,
-                )
+                time.time() - t0
 
     accepted_records.sort(key=lambda r: r["task_id"])
     verify_zero_overlap(accepted_records, eval_rows)
@@ -263,7 +261,6 @@ def main() -> None:
         "elapsed_s": round(time.time() - t0, 1),
     }
     (args.out_dir / "generation_meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
-    print("Dataset generation summary:", json.dumps(meta, indent=2))
 
 
 if __name__ == "__main__":
