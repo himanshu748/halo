@@ -68,7 +68,7 @@ _LABEL_PROBE_ROWS = 64
 # batch holding no kept row still types them and the map's Arrow is the row map's.
 _TEXT_OUTPUT_FEATURES = Features({"input_ids": [Value("int32")], "attention_mask": [Value("int8")]})
 # The rows a batched raw-text map encodes at once.
-_TEXT_MAP_BATCH_ROWS = 1000
+_TEXT_MAP_BATCH_ROWS = 2048
 
 
 def _completion_only_labels(
