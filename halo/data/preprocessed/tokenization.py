@@ -43,7 +43,7 @@ from halo.data.vlm_render import (
     run_vlm_processor,
 )
 from halo.kernels.logprobs import LABEL_IGNORE_INDEX
-from halo.model_loading.model_preparation import find_generation_config
+from halo.model_loading.generation_config import find_generation_config
 from halo.model_loading.tokenizer_backend import install_processor_backend, resolve_tokenizer_backend
 from halo.model_loading.tokenizer_setup import (
     record_special_token_id,
