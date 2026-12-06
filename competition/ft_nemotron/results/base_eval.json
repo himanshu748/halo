@@ -1,0 +1,311 @@
+{
+  "model": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+  "lora_path": null,
+  "eval_data": "/mnt/halo/ft_nemotron/data/eval_tasks.jsonl",
+  "n_tasks": 200,
+  "seeds": [
+    101,
+    202,
+    303
+  ],
+  "temperature": 0.6,
+  "top_p": 0.95,
+  "max_tokens": 1024,
+  "exact_match_mean": 0.43,
+  "exact_match_std": 0.005,
+  "exec_ok_mean": 0.74,
+  "exec_ok_std": 0.0229,
+  "per_family": {
+    "above_group_avg": {
+      "mean": 0.2833,
+      "std": 0.0289
+    },
+    "category_pivot": {
+      "mean": 0.2333,
+      "std": 0.0289
+    },
+    "dense_rank_within_group": {
+      "mean": 0.7333,
+      "std": 0.0289
+    },
+    "fanout_net_margin": {
+      "mean": 0.4,
+      "std": 0.0866
+    },
+    "left_join_group_activity": {
+      "mean": 0.15,
+      "std": 0.1
+    },
+    "mom_growth_and_cum": {
+      "mean": 0.5667,
+      "std": 0.0289
+    },
+    "multi_child_b_audit": {
+      "mean": 0.4333,
+      "std": 0.0577
+    },
+    "null_safe_antijoin_summary": {
+      "mean": 0.1667,
+      "std": 0.1041
+    },
+    "orphan_audit": {
+      "mean": 0.6833,
+      "std": 0.1041
+    },
+    "weighted_unit_val_share": {
+      "mean": 0.65,
+      "std": 0.1
+    }
+  },
+  "per_seed": [
+    {
+      "seed": 101,
+      "n_tasks": 200,
+      "exact_match_count": 85,
+      "exact_match_rate": 0.425,
+      "exec_ok_rate": 0.745,
+      "error_breakdown": {
+        "result_mismatch": 64,
+        "OperationalError: no such column: prev_month_total": 8,
+        "OperationalError: incomplete input": 4,
+        "OperationalError: no such column: b.tool_cost": 4,
+        "OperationalError: no such column: v.vessel_name": 2,
+        "OperationalError: no such column: s.site_stipend": 2,
+        "OperationalError: misuse of window function AVG()": 2,
+        "OperationalError: no such column: cat0_gross": 2,
+        "OperationalError: no such column: cc.cohort_id": 1,
+        "OperationalError: no such column: r.site_id": 1,
+        "OperationalError: no such column: rc.site_id": 1,
+        "OperationalError: misuse of aliased window function group_avg": 1,
+        "OperationalError: no such column: pt.sub_id": 1,
+        "OperationalError: near \"FROM\": syntax error": 1,
+        "OperationalError: no such column: s.plan_segment": 1,
+        "OperationalError: no such column: st.subscriber_name": 1,
+        "OperationalError: no such column: s.policy_id": 1,
+        "OperationalError: no such column: a.child_a_count": 1,
+        "OperationalError: no such column: md.day_id": 1,
+        "OperationalError: ambiguous column name: day_id": 1,
+        "OperationalError: no such column: s.panel_type": 1,
+        "OperationalError: no such column: ls.property_label": 1,
+        "OperationalError: no such column: ec.prop_id": 1,
+        "OperationalError: no such column: e2.entity_total": 1,
+        "OperationalError: near \"is\": syntax error": 1,
+        "OperationalError: no such column: q.delivery_id": 1,
+        "OperationalError: near \"THEN\": syntax error": 1,
+        "OperationalError: no such column: s.batch_id": 1,
+        "OperationalError: no such column: ft.adj_total": 1,
+        "OperationalError: no such column: sm.match_id": 1,
+        "OperationalError: no such table: teams": 1,
+        "OperationalError: no such column: f.match_id": 1,
+        "OperationalError: no such column: branch_name": 1,
+        "OperationalError: no such column: boc.cycle_id": 1,
+        "OperationalError: DISTINCT is not supported for window functions": 1
+      },
+      "per_family": {
+        "above_group_avg": 0.3,
+        "category_pivot": 0.25,
+        "dense_rank_within_group": 0.75,
+        "fanout_net_margin": 0.35,
+        "left_join_group_activity": 0.15,
+        "mom_growth_and_cum": 0.6,
+        "multi_child_b_audit": 0.4,
+        "null_safe_antijoin_summary": 0.2,
+        "orphan_audit": 0.6,
+        "weighted_unit_val_share": 0.65
+      },
+      "elapsed_s": 267.4
+    },
+    {
+      "seed": 202,
+      "n_tasks": 200,
+      "exact_match_count": 86,
+      "exact_match_rate": 0.43,
+      "exec_ok_rate": 0.76,
+      "error_breakdown": {
+        "result_mismatch": 66,
+        "OperationalError: no such column: prev_month_total": 9,
+        "OperationalError: incomplete input": 4,
+        "OperationalError: no such column: cat0_gross": 3,
+        "OperationalError: no such column: v.vessel_name": 2,
+        "OperationalError: no such column: s.site_stipend": 2,
+        "OperationalError: misuse of aliased window function group_avg": 2,
+        "OperationalError: no such column: b.tool_cost": 2,
+        "OperationalError: ambiguous column name: cycle_id": 2,
+        "OperationalError: no such column: t.plan_segment": 1,
+        "OperationalError: no such column: st.plan_segment": 1,
+        "OperationalError: near \"(\": syntax error": 1,
+        "OperationalError: no such column: st.subscriber_name": 1,
+        "OperationalError: no such column: c.policyholder_name": 1,
+        "OperationalError: no such column: policyholder_name": 1,
+        "OperationalError: no such column: mc.day_id": 1,
+        "OperationalError: no such column: q.day_id": 1,
+        "OperationalError: ambiguous column name: day_id": 1,
+        "OperationalError: no such column: prop_id": 1,
+        "OperationalError: no such column: e.prop_id": 1,
+        "OperationalError: no such column: c.closing_id": 1,
+        "OperationalError: no such column: c.courier_id": 1,
+        "OperationalError: ambiguous column name: delivery_id": 1,
+        "OperationalError: no such column: mb.tool_cost": 1,
+        "OperationalError: no such table: plant_wing": 1,
+        "OperationalError: no such column: tooling_cost": 1,
+        "OperationalError: no such column: ac.catalog_fee": 1,
+        "OperationalError: no such column: c.catalog_fee": 1,
+        "OperationalError: no such column: catalog_fee": 1,
+        "OperationalError: near \"SELECT\": syntax error": 1,
+        "OperationalError: no such column: branches.branch_id": 1
+      },
+      "per_family": {
+        "above_group_avg": 0.3,
+        "category_pivot": 0.2,
+        "dense_rank_within_group": 0.75,
+        "fanout_net_margin": 0.5,
+        "left_join_group_activity": 0.05,
+        "mom_growth_and_cum": 0.55,
+        "multi_child_b_audit": 0.5,
+        "null_safe_antijoin_summary": 0.25,
+        "orphan_audit": 0.65,
+        "weighted_unit_val_share": 0.55
+      },
+      "elapsed_s": 248.0
+    },
+    {
+      "seed": 303,
+      "n_tasks": 200,
+      "exact_match_count": 87,
+      "exact_match_rate": 0.435,
+      "exec_ok_rate": 0.715,
+      "error_breakdown": {
+        "result_mismatch": 56,
+        "OperationalError: no such column: prev_month_total": 9,
+        "OperationalError: incomplete input": 4,
+        "OperationalError: no such column: b.tool_cost": 3,
+        "OperationalError: no such column: s.site_stipend": 2,
+        "OperationalError: misuse of window function AVG()": 2,
+        "OperationalError: ambiguous column name: day_id": 2,
+        "OperationalError: no such column: cat0_gross": 2,
+        "OperationalError: no such column: total_gross": 1,
+        "OperationalError: no such column: c.site_stipend": 1,
+        "OperationalError: no such column: arm_label": 1,
+        "OperationalError: no such table: tel_line_items": 1,
+        "OperationalError: no such column: t.plan_segment": 1,
+        "OperationalError: no such column: sf.sub_id": 1,
+        "OperationalError: ambiguous column name: plan_segment": 1,
+        "OperationalError: no such column: st.subscriber_id": 1,
+        "OperationalError: no such column: st2.entity_total": 1,
+        "OperationalError: no such column: st.subscriber_name": 1,
+        "OperationalError: no such column: s.policy_id": 1,
+        "OperationalError: no such column: valid_parent_count": 1,
+        "OperationalError: no such column: f.claim_id": 1,
+        "OperationalError: ambiguous column name: claim_id": 1,
+        "OperationalError: no such column: policy_id": 1,
+        "OperationalError: no such column: a.array_id": 1,
+        "OperationalError: no such table: daily_group": 1,
+        "OperationalError: no such column: d.prop_id": 1,
+        "OperationalError: no such column: rc.closing_id": 1,
+        "OperationalError: ambiguous column name: delivery_id": 1,
+        "OperationalError: no such column: q.delivery_id": 1,
+        "OperationalError: no such column: delivery_complaints_refunded": 1,
+        "OperationalError: no such column: bi.line_id": 1,
+        "OperationalError: no such column: m.tool_cost": 1,
+        "OperationalError: ambiguous column name: batch_id": 1,
+        "OperationalError: no such column: fm.match_id": 1,
+        "OperationalError: no such column: sm.match_id": 1,
+        "OperationalError: no such column: m_final.avg_parent_amount": 1,
+        "OperationalError: ambiguous column name: match_id": 1,
+        "OperationalError: no such column: qc.catalog_fee": 1,
+        "OperationalError: no such column: ac.cycle_id": 1,
+        "OperationalError: no such column: c.catalog_fee": 1,
+        "OperationalError: no such column: c.copies_bought": 1
+      },
+      "per_family": {
+        "above_group_avg": 0.25,
+        "category_pivot": 0.25,
+        "dense_rank_within_group": 0.7,
+        "fanout_net_margin": 0.35,
+        "left_join_group_activity": 0.25,
+        "mom_growth_and_cum": 0.55,
+        "multi_child_b_audit": 0.4,
+        "null_safe_antijoin_summary": 0.05,
+        "orphan_audit": 0.8,
+        "weighted_unit_val_share": 0.75
+      },
+      "elapsed_s": 197.9
+    }
+  ],
+  "sample_failures_seed0": [
+    {
+      "task_id": "eval_maritime_shipping_null_safe_antijoin_summary_v0",
+      "family": "null_safe_antijoin_summary",
+      "error": "result_mismatch",
+      "pred_sql": "SELECT\n    v.vessel_name,\n    COUNT(vy.voyage_id) AS valid_parent_count,\n    ROUND(AVG(vy.port_tariff), 2) AS avg_parent_amount\nFROM\n    mar_vessels v\n    JOIN mar_voyages vy ON v.vessel_id = vy.vessel_id\n    LEFT JOIN mar_customs_holds ch ON vy.voyage_id = ch.voyage_id\n        AND ch.hold_reason = 'manifest_gap'\nWHERE\n    vy.voyage_status = 'arrived'\n    AND ch.hold_id IS NULL\nGROUP BY\n    v.vess"
+    },
+    {
+      "task_id": "eval_maritime_shipping_null_safe_antijoin_summary_v1",
+      "family": "null_safe_antijoin_summary",
+      "error": "result_mismatch",
+      "pred_sql": "SELECT\n    v.vessel_name,\n    COUNT(voy.voyage_id) AS valid_parent_count,\n    ROUND(AVG(voy.port_tariff), 2) AS avg_parent_amount\nFROM\n    mar_vessels v\n    JOIN mar_voyages voy ON v.vessel_id = voy.vessel_id\n    LEFT JOIN mar_customs_holds ch ON voy.voyage_id = ch.voyage_id AND ch.hold_reason = 'xray_flag'\nGROUP BY\n    v.vessel_id, v.vessel_name\nHAVING\n    COUNT(CASE WHEN ch.hold_id IS NULL THEN "
+    },
+    {
+      "task_id": "eval_maritime_shipping_left_join_group_activity_v0",
+      "family": "left_join_group_activity",
+      "error": "result_mismatch",
+      "pred_sql": "WITH qualifying_voyages AS (\n    SELECT DISTINCT v.vessel_id, v.flag_region\n    FROM mar_vessels v\n    JOIN mar_voyages vs ON v.vessel_id = vs.vessel_id\n    WHERE vs.voyage_status = 'arrived'\n      AND vs.sail_date >= '2025-03-01'\n),\nentity_counts AS (\n    SELECT\n        q.flag_region,\n        COUNT(DISTINCT q.vessel_id) AS total_entities,\n        COUNT(DISTINCT CASE WHEN q.vessel_id IS NOT NULL T"
+    },
+    {
+      "task_id": "eval_maritime_shipping_left_join_group_activity_v1",
+      "family": "left_join_group_activity",
+      "error": "result_mismatch",
+      "pred_sql": "WITH qualifying_voyages AS (\n    SELECT DISTINCT v.vessel_id\n    FROM mar_voyages v\n    WHERE v.voyage_status = 'arrived'\n      AND v.sail_date >= '2025-02-01'\n)\nSELECT\n    m.flag_region,\n    COUNT(DISTINCT m.vessel_id) AS total_entities,\n    COUNT(DISTINCT q.vessel_id) AS active_entities,\n    ROUND(100.0 * COUNT(DISTINCT q.vessel_id) / COUNT(DISTINCT m.vessel_id), 2) AS active_pct,\n    ROUND(COAL"
+    },
+    {
+      "task_id": "eval_maritime_shipping_mom_growth_and_cum_v1",
+      "family": "mom_growth_and_cum",
+      "error": "OperationalError: no such column: prev_month_total",
+      "pred_sql": "WITH filtered AS (\n    SELECT\n        strftime('%Y-%m', sail_date) AS ym,\n        port_tariff\n    FROM mar_voyages\n    WHERE voyage_status IN ('arrived', 'cancelled')\n),\nmonthly_totals AS (\n    SELECT\n        ym,\n        ROUND(SUM(port_tariff), 2) AS month_total\n    FROM filtered\n    GROUP BY ym\n),\nordered_totals AS (\n    SELECT\n        ym,\n        month_total,\n        LAG(month_total) OVER (ORDER"
+    },
+    {
+      "task_id": "eval_maritime_shipping_multi_child_b_audit_v0",
+      "family": "multi_child_b_audit",
+      "error": "OperationalError: no such column: v.vessel_name",
+      "pred_sql": "WITH child_b AS (\n    SELECT\n        voyage_id,\n        COUNT(*) AS child_b_count,\n        ROUND(SUM(demurrage_fee), 2) AS child_b_sum\n    FROM mar_customs_holds\n    GROUP BY voyage_id\n    HAVING COUNT(*) >= 2\n),\nchild_a_counts AS (\n    SELECT\n        voyage_id,\n        COUNT(*) AS child_a_count\n    FROM mar_containers\n    GROUP BY voyage_id\n),\nbase AS (\n    SELECT\n        v.voyage_id,\n        v.v"
+    },
+    {
+      "task_id": "eval_maritime_shipping_multi_child_b_audit_v1",
+      "family": "multi_child_b_audit",
+      "error": "OperationalError: no such column: v.vessel_name",
+      "pred_sql": "WITH voyage_counts AS (\n    -- Count containers and customs holds per voyage independently\n    SELECT\n        v.voyage_id,\n        COUNT(c.container_id)      AS child_a_count,\n        COUNT(h.hold_id)           AS child_b_count,\n        ROUND(SUM(h.demurrage_fee), 2) AS child_b_sum\n    FROM mar_voyages v\n    LEFT JOIN mar_containers c ON c.voyage_id = v.voyage_id\n    LEFT JOIN mar_customs_holds h "
+    },
+    {
+      "task_id": "eval_maritime_shipping_category_pivot_v0",
+      "family": "category_pivot",
+      "error": "result_mismatch",
+      "pred_sql": "WITH vessel_containers AS (\n    SELECT\n        v.vessel_name,\n        c.cargo_category,\n        ROUND(SUM(c.teu_count * c.freight_rate), 2) AS gross\n    FROM mar_vessels v\n    LEFT JOIN mar_voyages vg ON vg.vessel_id = v.vessel_id\n    LEFT JOIN mar_containers c ON c.voyage_id = vg.voyage_id\n    WHERE vg.voyage_status = 'arrived'\n    GROUP BY v.vessel_name, c.cargo_category\n),\npivoted AS (\n    SELE"
+    },
+    {
+      "task_id": "eval_maritime_shipping_category_pivot_v1",
+      "family": "category_pivot",
+      "error": "result_mismatch",
+      "pred_sql": "WITH vessel_containers AS (\n    SELECT\n        v.vessel_name,\n        c.cargo_category,\n        ROUND(SUM(c.teu_count * c.freight_rate), 2) AS gross\n    FROM mar_vessels v\n    LEFT JOIN mar_voyages vo ON v.vessel_id = vo.vessel_id\n    LEFT JOIN mar_containers c ON vo.voyage_id = c.voyage_id\n    WHERE vo.voyage_status = 'at_sea'\n    GROUP BY v.vessel_name, c.cargo_category\n),\npivoted AS (\n    SELEC"
+    },
+    {
+      "task_id": "eval_maritime_shipping_above_group_avg_v0",
+      "family": "above_group_avg",
+      "error": "result_mismatch",
+      "pred_sql": "WITH entity_totals AS (\n    SELECT\n        v.flag_region,\n        v.vessel_name,\n        ROUND(COALESCE(SUM(mv.port_tariff), 0.0), 2) AS entity_total\n    FROM mar_vessels v\n    LEFT JOIN mar_voyages mv ON v.vessel_id = mv.vessel_id\n        AND mv.voyage_status != 'cancelled'\n    GROUP BY v.flag_region, v.vessel_name\n),\ngroup_averages AS (\n    SELECT\n        flag_region,\n        ROUND(AVG(entity_to"
+    },
+    {
+      "task_id": "eval_maritime_shipping_above_group_avg_v1",
+      "family": "above_group_avg",
+      "error": "result_mismatch",
+      "pred_sql": "WITH entity_totals AS (\n    SELECT\n        v.flag_region,\n        v.vessel_name,\n        ROUND(COALESCE(SUM(mv.port_tariff), 0.0), 2) AS entity_total\n    FROM mar_vessels v\n    LEFT JOIN mar_voyages mv ON v.vessel_id = mv.vessel_id\n        AND mv.voyage_status != 'at_sea'\n    GROUP BY v.flag_region, v.vessel_name\n),\nregion_averages AS (\n    SELECT\n        flag_region,\n        ROUND(AVG(entity_tota"
+    },
+    {
+      "task_id": "eval_maritime_shipping_weighted_unit_val_share_v0",
+      "family": "weighted_unit_val_share",
+      "error": "result_mismatch",
+      "pred_sql": "WITH relevant_voyages AS (\n    SELECT v.voyage_id\n    FROM mar_voyages v\n    WHERE v.voyage_status = 'arrived'\n      AND v.voyage_id NOT IN (\n        SELECT h.voyage_id\n        FROM mar_customs_holds h\n        WHERE h.hold_status = 'assessed'\n      )\n)\nSELECT\n    c.cargo_category,\n    SUM(c.teu_count) AS total_qty,\n    ROUND(1.0 * SUM(c.teu_count * c.freight_rate) / SUM(c.teu_count), 2) AS weighte"
+    }
+  ],
+  "total_elapsed_s": 740.3,
+  "modal_wall_s": 745.7
+}

@@ -1,0 +1,45 @@
+# Halo LoRA SFT recipe for ft-nemotron (NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16)
+# Single-GPU B200 configuration with deterministic seed and zero train/eval domain overlap.
+
+model_name_or_path: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
+trust_remote_code: true
+
+dataset: competition/ft_nemotron/data/train_sft.jsonl
+conversation_field: messages
+eval_strategy: "no"
+
+expert_parallel_size: 1
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_dropout: 0.05
+lora_target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - in_proj
+  - out_proj
+
+output_dir: checkpoints/nemotron_sql_trap_v1_adapter
+save_only_model: true
+save_strategy: "epoch"
+save_total_limit: 1
+
+num_train_epochs: 3
+per_device_train_batch_size: 4
+gradient_accumulation_steps: 4
+learning_rate: 1.5e-4
+lr_scheduler_type: cosine
+warmup_steps: 10
+weight_decay: 0.01
+max_grad_norm: 1.0
+max_length: 2048
+packing: false
+bf16: true
+gradient_checkpointing: true
+assistant_message_template: "<|im_start|>assistant\n"
+
+seed: 42
+logging_steps: 5
+report_to: none

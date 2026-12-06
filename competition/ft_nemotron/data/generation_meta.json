@@ -1,0 +1,15 @@
+{
+  "teacher_platform": "Baseten Model APIs",
+  "teacher_model": "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B",
+  "train_attempted": 960,
+  "train_accepted": 780,
+  "train_rejected": 180,
+  "acceptance_rate": 0.8125,
+  "eval_count": 200,
+  "train_domains": 24,
+  "eval_domains": 10,
+  "prompt_tokens": 624087,
+  "completion_tokens": 477417,
+  "estimated_baseten_usd": 1.5203,
+  "elapsed_s": 471.1
+}

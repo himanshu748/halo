@@ -1,45 +1,55 @@
 # Submission
 
-<!-- One page at most. This file says in words what submission.yaml says in fields, so keep the two in step:
-update this file in the same commit as the manifest, and state no number here that the manifest does not hold. -->
-
 ## Track
 
-- Track: <!-- for example opt-gemma or ft-gpt-oss -->
-- Model: <!-- its Hub ID, for example openai/gpt-oss-20b: the same value as extra.model in submission.yaml -->
-- Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
-- Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
-- Team lead: <!-- @github-handle -->
-- Branch of the public fork that holds the final code: <!-- for example work -->
+- Track: `ft-nemotron`
+- Model: `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16`
+- Category (optimization tracks): n/a
+- Reference row (optimization tracks): n/a
+- Best-use tracks: `modal`, `baseten`
+- Team lead: `@himanshu748`
+- Branch of the public fork that holds the final code: `ft-nemotron`
 
 ## What changed and why
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+We post-trained `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16` with Halo LoRA SFT (`r=32`, `alpha=64`, targeting attention `q_proj/k_proj/v_proj/o_proj` and Mamba `in_proj/out_proj`, 18.29M trainable parameters) to fix silent analytical SQLite bugs: multi-child join fan-out double counting, `NOT IN` NULL foreign-key traps, `LEFT JOIN` `ON`-vs-`WHERE` filter placement, SQLite integer division truncation, and tie-sensitive window ranking. Training data (780 execution-verified trajectories across 24 domains) was generated via Baseten Model APIs (`nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B`) with strict SQLite rejection sampling, and evaluation spans 200 held-out tasks across 10 completely disjoint domains with zero overlap in domain IDs, table names, vocabularies, or prompts. After 3 epochs (4m 46s on 1x B200 on Modal), we merged the adapter into standalone BF16 shards using Halo's `scripts/after_training/merge_peft_adapters.py --streaming` and published both the model and dataset publicly on Hugging Face.
 
 ## Result
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+Headline metric: **exact SQLite execution match** improved from **43.00%** (std 0.50%) to **74.83%** (std 2.36%), a **+31.83 percentage point** (+74.0% relative) gain across 3 seeds (`101, 202, 303`) on 1x B200 (`NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16`, BF16, `temperature=0.2`, `top_p=0.95`, `max_tokens=768`, `batch_size=25`, training `seed=42`).
+
+- Overall exact execution match (3-seed mean): `43.00%` -> `74.83%`
+- Overall valid SQL execution rate (3-seed mean): `74.00%` -> `86.17%`
+- Seed 101 exact match: `42.50%` -> `77.50%`
+- Seed 202 exact match: `43.00%` -> `73.00%`
+- Seed 303 exact match: `43.50%` -> `74.00%`
+- `above_group_avg`: `28.33%` -> `93.33%`
+- `null_safe_antijoin_summary`: `16.67%` -> `65.00%`
+- `mom_growth_and_cum`: `56.67%` -> `100.00%`
+- `category_pivot`: `23.33%` -> `61.67%`
+- `weighted_unit_val_share`: `65.00%` -> `98.33%`
+- `multi_child_b_audit`: `43.33%` -> `71.67%`
+- `orphan_audit`: `68.33%` -> `91.67%`
+- `dense_rank_within_group`: `73.33%` -> `90.00%`
+- `fanout_net_margin`: `40.00%` -> `53.33%`
+- `left_join_group_activity`: `15.00%` -> `23.33%`
 
 ## How to reproduce
 
 ```bash
-# the one command from run.command in submission.yaml
+python competition/ft_nemotron/eval_sql.py --model HIMANSHUKUMARJHA/nemotron-3.5-lightning-sql-trap-sft --eval-data competition/ft_nemotron/data/eval_tasks.jsonl --output /tmp/trained_eval.json --seeds 101 202 303
 ```
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
+Needs 1x B200 GPU inside `public.ecr.aws/whitecircle/halo:blackwell-1.3.0`; takes ~16 minutes for all 3 seeds (replace `--model` with `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16` for the base score). Training reproduces with `python scripts/training/sft.py competition/ft_nemotron/recipe.yaml` (~5 minutes on 1x B200).
 
 ## What it builds on
 
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
+- `https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16`
 
 ## Limits
 
-<!-- Where it does not help, what it costs, what you did not test. -->
+Evaluated on synthetic 4-table SQLite analytical schemas across 10 unseen domains; PostgreSQL/BigQuery dialects, very wide production schemas (>50 tables), and non-SQL general benchmarks were not tested. `left_join_group_activity` improved modestly (`15.00%` -> `23.33%`) and remains a candidate for follow-up RLVR/GRPO.
 
 ## Acknowledgment
 
-<!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
-
-- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+- Rules read and accepted by: `@himanshu748`, `2026-12-06`
