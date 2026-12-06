@@ -7,6 +7,7 @@ update this file in the same commit as the manifest, and state no number here th
 
 - Track: `ft-mistral`
 - Model: `mistralai/Ministral-3-3B-Instruct-2512-BF16`
+- Best-use track: `modal`
 - Team lead: @himanshu748
 - Branch for final code: `work-ft-mistral`
 
@@ -16,7 +17,13 @@ Warehouse systems can deliver inventory revisions out of order. This recipe uses
 
 ## Result
 
-GPU scores are pending. The paired evaluator parses and compares the entire output array, rejecting extra prose, wrong ordering, and repeated IDs. It scores the base checkpoint and adapter against the same held-out rows and seeds.
+Mean exact match went from 0.00% to 81.94% on one H200, with the same 96 held-out rows under each seed. The scorer checks the entire array, so a formatting error and a wrong answer both count as failures.
+
+| CUDA seed | Base | LoRA |
+|---|---:|---:|
+| 42 | 0.00% | 82.29% |
+| 1729 | 0.00% | 81.25% |
+| 31415 | 0.00% | 82.29% |
 
 ## How to reproduce
 
@@ -24,7 +31,11 @@ GPU scores are pending. The paired evaluator parses and compares the entire outp
 python -m competition.ft_mistral.evaluate --adapter HIMANSHUKUMARJHA/halo-ft-mistral-inventory-lora
 ```
 
-For training, mount the checkout at `/workspace` in the Halo image, generate the JSONL files with `python -m competition.ft_mistral.data --output "$HALO_DATA_ROOT"`, and run `finetune.command`. The evaluation command regenerates the same validation file contents if no file is supplied.
+Run the command from this checkout in the Halo image. It regenerates the validation data and evaluates both checkpoints. `run.command` in the manifest fetches the pinned public evaluator so it can run from the original competition checkout as well. For training, mount this checkout at `/workspace`, generate the JSONL files with `python -m competition.ft_mistral.data --output "$HALO_DATA_ROOT"`, and run `finetune.command`.
+
+## Platforms used
+
+Modal ran 125 SFT LoRA steps and the paired evaluation on one ephemeral H200. The recorded evaluation took about 0.69 minutes. Both Modal apps are stopped.
 
 ## What it builds on
 

@@ -1,0 +1,3 @@
+{"model": "baseline", "runs": [{"seed": 42, "correct": 0, "examples": 96, "exact_match": 0.0}, {"seed": 1729, "correct": 0, "examples": 96, "exact_match": 0.0}, {"seed": 31415, "correct": 0, "examples": 96, "exact_match": 0.0}], "exact_match": 0.0}
+{"model": "trained", "runs": [{"seed": 42, "correct": 79, "examples": 96, "exact_match": 0.8229166666666666}, {"seed": 1729, "correct": 78, "examples": 96, "exact_match": 0.8125}, {"seed": 31415, "correct": 79, "examples": 96, "exact_match": 0.8229166666666666}], "exact_match": 0.8194444444444444}
+{"elapsed_seconds": 41.477909427000014}
