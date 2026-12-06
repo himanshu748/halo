@@ -6,6 +6,8 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any, Literal, get_args
 
+import numpy as np
+
 if TYPE_CHECKING:
     from transformers import PreTrainedTokenizer
 
@@ -35,11 +37,12 @@ def _rebuild_proxy(tokenizer: Any) -> GigatokenTokenizerProxy:
     proxy = GigatokenTokenizerProxy.__new__(GigatokenTokenizerProxy)
     object.__setattr__(proxy, "_wrapped", tokenizer)
     object.__setattr__(proxy, "_compat", None)
+    object.__setattr__(proxy, "_encoder", None)
     return proxy
 
 
 class GigatokenTokenizerProxy:
-    """Stand-in for an HF tokenizer encoding via gigatoken. Only ``__call__`` reaches Rust; ``__class__`` reports the
+    """Stand-in for an HF tokenizer encoding via gigatoken. ``__class__`` reports the
     wrapped type so ``isinstance`` checks behave. The backend is dropped on pickling and rebuilt lazily in map
     workers."""
 
@@ -50,24 +53,36 @@ class GigatokenTokenizerProxy:
                 "Install the extra: uv pip install 'halo[gigatoken]'."
             )
         object.__setattr__(self, "_wrapped", tokenizer)
-        object.__setattr__(self, "_compat", gigatoken.Tokenizer(tokenizer).as_hf())
+        object.__setattr__(self, "_encoder", gigatoken.Tokenizer(tokenizer))
+        object.__setattr__(self, "_compat", self._encoder.as_hf())
 
     def __call__(self, text: Any = None, **kwargs: Any) -> Any:
         if self._compat is None:
-            object.__setattr__(self, "_compat", gigatoken.Tokenizer(self._wrapped).as_hf())
+            if self._encoder is None:
+                object.__setattr__(self, "_encoder", gigatoken.Tokenizer(self._wrapped))
+            object.__setattr__(self, "_compat", self._encoder.as_hf())
         return self._compat(text, **kwargs)
+
+    def encode_batch(self, texts: list[str], *, parallel: bool | None) -> list[np.ndarray]:
+        """The unpadded, untruncated token IDs as views into the native encoder's buffer."""
+        if self._encoder is None:
+            object.__setattr__(self, "_encoder", gigatoken.Tokenizer(self._wrapped))
+        encoded = self._encoder.encode_batch(texts, parallel=parallel).layout
+        values = encoded.content.data
+        offsets = encoded.offsets.data
+        return [values[start:end] for start, end in zip(offsets[:-1], offsets[1:], strict=True)]
 
     @property  # type: ignore[misc]
     def __class__(self) -> type:
         return type(self._wrapped)
 
     def __getattr__(self, name: str) -> Any:
-        if name in ("_wrapped", "_compat"):
+        if name in ("_wrapped", "_compat", "_encoder"):
             raise AttributeError(name)
         return getattr(self._wrapped, name)
 
     def __setattr__(self, name: str, value: Any) -> None:
-        if name in ("_wrapped", "_compat"):
+        if name in ("_wrapped", "_compat", "_encoder"):
             object.__setattr__(self, name, value)
         else:
             setattr(self._wrapped, name, value)

@@ -39,9 +39,14 @@ from halo.data.vlm_render import (
     resolve_image_token_ids,
     run_vlm_processor,
 )
+from halo.env import env_flag
 from halo.kernels.logprobs import LABEL_IGNORE_INDEX
 from halo.model_loading.model_preparation import find_generation_config
-from halo.model_loading.tokenizer_backend import install_processor_backend, resolve_tokenizer_backend
+from halo.model_loading.tokenizer_backend import (
+    GigatokenTokenizerProxy,
+    install_processor_backend,
+    resolve_tokenizer_backend,
+)
 from halo.model_loading.tokenizer_setup import (
     record_special_token_id,
     reject_unrendered_reasoning_effort,
@@ -294,12 +299,17 @@ def tokenize_dataset(
     Refuses ``reasoning_effort_field`` under a template that renders no level, as run setup does, since a run training
     the baked rows renders none of them."""
     reject_unrendered_reasoning_effort(tokenizer, config.reasoning_effort_field)
-    tokenizer = resolve_tokenizer_backend(tokenizer, config.tokenizer_backend)
+    backend = config.tokenizer_backend
+    if config.mode == "text" and env_flag("HALO_RAW_TEXT_GIGATOKEN"):
+        backend = "gigatoken"
+    tokenizer = resolve_tokenizer_backend(tokenizer, backend)
     if config.mode != "text" and eos_token_ids is None:
         eos_token_ids = resolve_label_eos_token_ids(config, tokenizer)
 
     logger.info(f"Tokenizing {split_name} split ({len(dataset)} examples)...")
-    if config.mode == "text" and config.tokenizer_backend == "hf":
+    if config.mode == "text" and (
+        type(tokenizer) is GigatokenTokenizerProxy or getattr(tokenizer, "backend_tokenizer", None) is not None
+    ):
         # The batched map leaves the rejected rows out itself, so nothing filters them afterwards.
         tokenized = _map_text_rows(dataset, tokenizer, config, split_name)
     else:

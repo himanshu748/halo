@@ -23,6 +23,7 @@ from halo.data.conversation import (
 )
 from halo.data.pipeline.fast_bpe import build_fast_bpe
 from halo.data.pipeline.rejected_rows import build_rejection_row
+from halo.model_loading.tokenizer_backend import GigatokenTokenizerProxy
 from halo.models.introspection.context_window import is_bounded_length
 
 _TEXT_RENDER_KNOBS = (
@@ -201,21 +202,29 @@ def build_text_batch_processor(
     eos_id = tokenizer.eos_token_id
     add_eos = append_eos and eos_id is not None
     cap = max_length - 1 if add_eos else max_length
-    fast_bpe = build_fast_bpe(tokenizer, num_threads)
+    use_gigatoken = type(tokenizer) is GigatokenTokenizerProxy
+    fast_bpe = None if use_gigatoken else build_fast_bpe(tokenizer, num_threads)
     backend = tokenizer.backend_tokenizer
     if fast_bpe is None and num_threads > 1:
         # One map uses the cores that its per-row worker processes used before; Rayon inherits their CPU affinity.
-        os.environ["TOKENIZERS_PARALLELISM"] = "true"
+        if not use_gigatoken:
+            os.environ["TOKENIZERS_PARALLELISM"] = "true"
         os.environ.setdefault("RAYON_NUM_THREADS", str(num_threads))
 
     def process_batch(batch: dict[str, list]) -> pa.Table:
-        texts = [text for text in batch[text_field] if isinstance(text, str) and text]
-        if fast_bpe is not None:
+        texts = [text for text in batch.get(text_field, ()) if isinstance(text, str) and text]
+        if not texts:
+            encoded = []
+        elif use_gigatoken:
+            encoded = tokenizer.encode_batch(texts, parallel=False if num_threads == 1 else None)
+        elif fast_bpe is not None:
             encoded = fast_bpe.encode_batch(texts)
             if fast_bpe.returns_buffers:
                 encoded = [np.frombuffer(ids, dtype=np.uint32) if not isinstance(ids, list) else ids for ids in encoded]
         else:
             encoded = [encoding.ids for encoding in backend.encode_batch_fast(texts, add_special_tokens=False)]
+        if not add_eos:
+            encoded = [ids for ids in encoded if len(ids)]
         # Reserve the last slot for EOS before appending, so an at/over-max_length doc keeps its EOS.
         lengths = np.fromiter(
             (min(len(ids), cap) if truncate else len(ids) for ids in encoded),

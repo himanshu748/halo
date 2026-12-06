@@ -116,6 +116,17 @@ def test_proxy_pickle_roundtrip():
     assert list(restored(text)["input_ids"]) == tokenizer(text)["input_ids"]
 
 
+def test_raw_text_bulk_opt_in_preserves_hf_rows(monkeypatch):
+    pytest.importorskip("gigatoken")
+    monkeypatch.delenv("HALO_RAW_TEXT_GIGATOKEN", raising=False)
+    tokenizer = load_cached_tokenizer(MODEL_NAME)
+    dataset = Dataset.from_dict({"text": ["", "A document.\n\n" * 50, "e\u0301 🚀", None, tokenizer.eos_token]})
+    config = PreprocessingConfig(model_name_or_path=MODEL_NAME, mode="text", max_length=32, num_proc=1)
+    expected = tokenize_dataset(dataset, tokenizer, config)[:]
+    monkeypatch.setenv("HALO_RAW_TEXT_GIGATOKEN", "1")
+    assert tokenize_dataset(dataset, tokenizer, config)[:] == expected
+
+
 def test_proxy_transparency():
     """Attribute writes must reach the wrapped tokenizer so its bound methods see them."""
     pytest.importorskip("gigatoken")
