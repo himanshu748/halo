@@ -15,7 +15,7 @@ import pyarrow as pa
 _ABSENT = (1 << 32) - 1
 
 
-def _model_data(backend, state):
+def _model_options(backend, state):
     model = state["model"]
     post = state["post_processor"]
     normalizer = state["normalizer"] or {}
@@ -52,12 +52,16 @@ def _model_data(backend, state):
         or delimiter in replacement
     ):
         return None
+    return delimiter, replacement
+
+
+def _model_data(model, added_tokens, delimiter, replacement):
     vocab = model["vocab"]
     unk = vocab.get(model.get("unk_token"))
     if unk is None or len(set(vocab.values())) != len(vocab) or any(not 0 <= i < (1 << 31) for i in vocab.values()):
         return None
-    tokens, ids = list(vocab), list(vocab.values())
-    for token in state["added_tokens"]:
+    symbols = [(token, idx) for token, idx in vocab.items() if len(token) == 1]
+    for token in added_tokens:
         content, idx = token["content"], token["id"]
         if (
             not content
@@ -65,27 +69,31 @@ def _model_data(backend, state):
             or any(token[k] for k in ("single_word", "lstrip", "rstrip", "normalized"))
         ):
             return None
-        tokens.append(content)
-        ids.append(idx)
+        symbols.append((content, idx))
     rules = []
     blocked = set()
     can_split = len(replacement) == 1 and replacement in vocab
     fallback_symbols = {f"<0x{i:02X}>" for i in range(256)} if model["byte_fallback"] else set()
     fallback_symbols.add(model.get("unk_token"))
     for left, right in model["merges"]:
-        if left not in vocab or right not in vocab or left + right not in vocab:
-            return None
         merged = left + right
-        rules.append((vocab[left], vocab[right], vocab[merged]))
+        try:
+            rules.append((vocab[left], vocab[right], vocab[merged]))
+        except KeyError:
+            return None
         if left in fallback_symbols or right in fallback_symbols or merged in fallback_symbols:
             can_split = False
-        if can_split and replacement in merged:
-            blocked.update(merged[i - 1] for i, char in enumerate(merged) if i and char == replacement)
+        if can_split:
+            index = merged.find(replacement, 1)
+            while index >= 0:
+                blocked.add(merged[index - 1])
+                index = merged.find(replacement, index + 1)
     byte_ids = [vocab.get(f"<0x{i:02X}>", _ABSENT) for i in range(256)] if model["byte_fallback"] else [_ABSENT] * 256
     if model["byte_fallback"] and _ABSENT in byte_ids:
         return None
     # The first merge crossing a split would produce a surface containing its adjacent pair.
     safe = bytes(i for i in range(1, 128) if can_split and chr(i) not in blocked and chr(i) != replacement)
+    tokens, ids = zip(*symbols, strict=True) if symbols else ((), ())
     return (
         tokens,
         ids,
@@ -95,7 +103,7 @@ def _model_data(backend, state):
         model["fuse_unk"],
         delimiter,
         replacement,
-        len(state["added_tokens"]),
+        len(added_tokens),
         safe,
     )
 
@@ -219,19 +227,25 @@ def native_bpe_library(backend, *, enabled=True):
     except Exception:
         yield None
         return
-    data = _model_data(backend, state)
+    options = _model_options(backend, state)
     adapter = Path(__file__)
     source = adapter.with_suffix(".cpp")
-    if data is None or not source.is_file():
+    if options is None or not source.is_file():
         yield None
         return
     with TemporaryDirectory(prefix="halo-bpe-") as directory:
         library = str(Path(directory) / "bpe.so")
-        subprocess.run(
-            [compiler, "-std=c++20", "-O3", "-march=native", "-shared", "-fPIC", str(source), "-o", library],
-            check=True,
-        )
-        digest = hashlib.sha256(serialized.encode())
-        digest.update(adapter.read_bytes())
-        digest.update(source.read_bytes())
+        command = [compiler, "-std=c++20", "-O3", "-march=native", "-shared", "-fPIC", str(source), "-o", library]
+        with subprocess.Popen(command) as compile_process:
+            data = _model_data(state["model"], state["added_tokens"], *options)
+            if data is not None:
+                digest = hashlib.sha256(serialized.encode())
+                digest.update(adapter.read_bytes())
+                digest.update(source.read_bytes())
+            status = compile_process.wait()
+        if data is None:
+            yield None
+            return
+        if status:
+            raise subprocess.CalledProcessError(status, command)
         yield NativeBpeLibrary(library, data, digest.hexdigest())

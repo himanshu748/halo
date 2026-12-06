@@ -50,6 +50,24 @@ def test_native_bpe_fuses_only_unknown_characters():
     assert ids.to_pylist() == [token for row in expected for token in row]
 
 
+@pytest.mark.skipif(shutil.which("g++") is None, reason="native BPE requires g++")
+def test_native_bpe_reuses_chunks_without_reusing_prior_row_content():
+    words = ["<unk>", "a", "b", "▁", "▁a", "▁b"]
+    tokenizer = Tokenizer(
+        models.BPE({word: idx for idx, word in enumerate(words)}, [("▁", "a"), ("▁", "b")], unk_token="<unk>")
+    )
+    tokenizer.normalizer = normalizers.Replace(" ", "▁")
+    texts = ["a b " * 30, "b▁a", "a b", "a  a", "b a", "a"]
+    with native_bpe_library(tokenizer) as library:
+        assert library is not None
+        encoder = library.load()
+        for batch in (texts, texts[::-1]):
+            expected = [e.ids for e in tokenizer.encode_batch(batch)]
+            lengths, values = encoder.encode(pa.array(batch), 256, -1)
+            assert lengths.tolist() == [len(ids) for ids in expected]
+            assert values.to_pylist() == [token for ids in expected for token in ids]
+
+
 def test_native_bpe_defers_unsupported_normalization():
     tokenizer = Tokenizer(models.BPE({"<unk>": 0}, [], unk_token="<unk>"))
     tokenizer.normalizer = normalizers.NFC()

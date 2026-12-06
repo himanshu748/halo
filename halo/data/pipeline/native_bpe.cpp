@@ -52,7 +52,11 @@ struct MergeTable {
 };
 
 struct Bpe {
-    struct CachedChunk { std::string text; std::vector<int32_t> ids; };
+    struct CachedChunk {
+        size_t hash = 0;
+        std::string text;
+        std::vector<int32_t> ids;
+    };
     Symbols symbols, added;
     MergeTable merges;
     std::string delimiter, replacement;
@@ -64,6 +68,7 @@ struct Bpe {
     std::vector<CachedChunk> cache;
     uint32_t ascii[128];
     size_t max_added = 0;
+    std::string normalized;
     std::vector<Node> nodes;
     std::vector<Edge> edges;
 
@@ -131,22 +136,23 @@ struct Bpe {
     }
 
     void normalize(std::string_view raw, std::vector<int32_t>& out, size_t end) {
-        if (raw.empty()) return;
-        std::string normalized;
+        if (raw.empty() || out.size() >= end) return;
+        auto at = raw.find(delimiter);
+        if (at == std::string_view::npos) {
+            chunks(raw, out, end);
+            return;
+        }
+        normalized.clear();
+        normalized.reserve(raw.size());
         size_t i = 0;
-        while (true) {
-            const auto at = raw.find(delimiter, i);
-            if (at == std::string_view::npos) break;
+        do {
             normalized.append(raw.substr(i, at - i));
             normalized.append(replacement);
             i = at + delimiter.size();
-        }
-        if (!i) {
-            chunks(raw, out, end);
-        } else {
-            normalized.append(raw.substr(i));
-            chunks(normalized, out, end);
-        }
+            at = raw.find(delimiter, i);
+        } while (at != std::string_view::npos);
+        normalized.append(raw.substr(i));
+        chunks(normalized, out, end);
     }
 
     void chunk(std::string_view text, std::vector<int32_t>& out, size_t end) {
@@ -155,15 +161,25 @@ struct Bpe {
             segment(text, out, end);
             return;
         }
-        auto& entry = cache[StringHash{}(text) & (cache.size() - 1)];
-        if (entry.text == text) {
-            out.insert(out.end(), entry.ids.begin(), entry.ids.end());
-        } else {
-            const auto from = out.size();
-            segment(text, out, end);
-            entry.text.assign(text);
-            entry.ids.assign(out.begin() + from, out.end());
+        const auto hash = StringHash{}(text);
+        const auto mask = cache.size() - 1;
+        auto* target = &cache[hash & mask];
+        for (size_t probe = 0; probe < 4; ++probe) {
+            auto& entry = cache[(hash + probe) & mask];
+            if (entry.text.empty()) {
+                target = &entry;
+                break;
+            }
+            if (entry.hash == hash && entry.text == text) {
+                out.insert(out.end(), entry.ids.begin(), entry.ids.end());
+                return;
+            }
         }
+        const auto from = out.size();
+        segment(text, out, end);
+        target->hash = hash;
+        target->text.assign(text);
+        target->ids.assign(out.begin() + from, out.end());
     }
 
     void chunks(std::string_view text, std::vector<int32_t>& out, size_t end) {
