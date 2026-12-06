@@ -12,11 +12,11 @@
 
 ## What changed and why
 
-Raw-text datasets using the Hugging Face backend encode in batches. Compatible BPE tokenizers use a source-built encoder over Arrow string buffers. It caches short normalized chunks only at boundaries no merge can cross, writes token IDs into Arrow buffers, and preserves EOS, truncation and row order. Other tokenizers use the Hugging Face path.
+Raw-text datasets using the Hugging Face backend encode in batches. Compatible BPE tokenizers use a source-built encoder over Arrow string buffers. It compiles once before fork while preparing the tokenizer tables, and uses a bounded open-addressed cache for short normalized chunks at boundaries no merge can cross. It writes token IDs into Arrow buffers and preserves EOS, truncation and row order. Other tokenizers use the Hugging Face path.
 
 ## Result
 
-Provisional: **3,581,990.2 → 12,322,577.8 text-tokens/s (3.4401×)** against the competition base. Median whole launch was **49.2 → 29.5 s** on 16 pinned CPUs in the pinned Halo image on Modal. Three cold repeats per side passed the kit's inputs, batch digests, cold launches and whole-launch checks. See the [kit report](artifacts/gemma4-26b-a4b-tokenization-cpu16/report.txt).
+Provisional: **3,115,429.6 → 13,347,153.5 text-tokens/s (4.2842×)** against the competition base. Median whole launch was **60.3 → 36.6 s** on 16 pinned CPUs in the pinned Halo image on Modal. Three cold repeats per side passed the kit's inputs, batch digests, cold launches and whole-launch checks. See the [kit report](artifacts/gemma4-26b-a4b-tokenization-cpu16/report.txt).
 
 ## How to reproduce
 
@@ -24,11 +24,13 @@ Provisional: **3,581,990.2 → 12,322,577.8 text-tokens/s (3.4401×)** against t
 HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure gemma4-26b-a4b-tokenization-cpu16 --root "/tmp/halo-reference-$(git rev-parse HEAD)"
 ```
 
-The host had an H100; the tokenization row did not use it. The standalone command was verified from empty caches on the base and the preceding native revision, before the unknown-character fix.
+The host had an H100; the tokenization row did not use it.
 
 ## Platforms used
 
 Modal ran the H100 comparison in the pinned judge image and the CPU-only profiling and iteration.
+
+Coding agents: Qoder and Devin by Cognition AI. Their underlying model IDs are not disclosed.
 
 ## What it builds on
 
