@@ -5,6 +5,7 @@ import os
 import pickle
 from collections.abc import Mapping
 
+import pyarrow.parquet as pq
 from datasets import Dataset, DatasetDict, concatenate_datasets, load_dataset, load_from_disk
 
 from halo.data.pipeline.coordinated_map import datasets_cache_dir, run_load_rank_first
@@ -44,7 +45,7 @@ from halo.runtime.consensus import (
     store_join_recorded_failure,
 )
 from halo.runtime.filesystem import agree_input_probe_across_ranks, is_fs_load_rank, is_input_shared_filesystem
-from halo.runtime.ranks import get_node_rank, is_global_main_process
+from halo.runtime.ranks import get_node_rank, is_global_main_process, launcher_global_world_size
 
 # INFO: this module's lines are the run's only record of what data actually loaded.
 logger = info_logger(__name__)
@@ -53,12 +54,13 @@ logger = info_logger(__name__)
 _TRAIN_TEST_SPLIT_SEED = 42
 
 _DEFAULT_DATA_SEED = 42
+_IN_MEMORY_PARQUET_MAX_BYTES = 1 << 30
 
 # Separates the ``conversation`` fallback from a declared column, the only one worth failing on.
 _UNDECLARED = object()
 
 
-def load_dataset_from_source(path: str) -> Dataset | DatasetDict:
+def load_dataset_from_source(path: str, *, in_memory_parquet: bool = False) -> Dataset | DatasetDict:
     """S3 URI, Hub (``id:config`` suffix) or local path, auto-detected."""
     source_type, _bucket, key = parse_dataset_source(path)
 
@@ -90,6 +92,15 @@ def load_dataset_from_source(path: str) -> Dataset | DatasetDict:
         if is_global_main_process():
             logger.info(f"Loading dataset from local {'file' if builder else 'path'}: {key}")
         try:
+            if (
+                in_memory_parquet
+                and builder == "parquet"
+                and launcher_global_world_size() == 1
+                and os.path.isfile(key)
+                and os.path.getsize(key) <= _IN_MEMORY_PARQUET_MAX_BYTES
+            ):
+                table = pq.read_table(key, use_threads=True, pre_buffer=False)
+                return DatasetDict({"train": Dataset(table, split="train")})
             if builder is not None:
                 return load_dataset(builder, data_files=key, keep_in_memory=False)
             return load_from_disk(key, keep_in_memory=False)

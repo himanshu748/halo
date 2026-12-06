@@ -229,7 +229,10 @@ def build_text_batch_processor(
     def process_batch(batch: dict[str, list] | pa.Table) -> pa.Table:
         if use_gigatoken and isinstance(batch, pa.Table):
             column = batch[text_field]
-            strings = pc.filter(column, pc.not_equal(column, "")).combine_chunks()
+            keep = pc.not_equal(column, "")
+            if column.null_count or not pc.all(keep).as_py():
+                column = pc.filter(column, keep)
+            strings = column.chunk(0) if column.num_chunks == 1 else column.combine_chunks()
             encoded = tokenizer.encode_arrow_batch(strings, parallel=parallel) if len(strings) else []
         else:
             encoded = encode_python_rows(batch)

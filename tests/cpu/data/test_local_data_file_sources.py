@@ -45,6 +45,17 @@ def test_every_advertised_file_extension_loads(tmp_path, suffix):
     assert len(train) == len(ROWS)
 
 
+def test_in_memory_parquet_preserves_rows_and_features(tmp_path):
+    path = tmp_path / "samples.parquet"
+    dataset = Dataset.from_list(ROWS)
+    dataset.to_parquet(str(path))
+
+    direct = load_dataset_from_source(str(path), in_memory_parquet=True)["train"]
+    assert direct.cache_files == []
+    assert direct[:] == dataset[:]
+    assert direct.features == dataset.features
+
+
 def test_saved_directory_still_loads_through_load_from_disk(tmp_path):
     """The file branch must not capture the directory form it shares a source type with."""
     directory = tmp_path / "saved"

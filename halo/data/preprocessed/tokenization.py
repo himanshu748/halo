@@ -5,8 +5,10 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
+import pyarrow as pa
 import torch
 from datasets import Dataset, Features, Value
+from datasets.table import InMemoryTable
 from jinja2 import TemplateError
 from PIL import UnidentifiedImageError
 from PIL.Image import DecompressionBombError
@@ -52,6 +54,7 @@ from halo.model_loading.tokenizer_setup import (
     reject_unrendered_reasoning_effort,
     resolve_tokenizer,
 )
+from halo.runtime.ranks import launcher_global_world_size
 
 logger = logging.getLogger(__name__)
 
@@ -184,24 +187,35 @@ def _map_text_rows(
         and input_format["type"] is None
         and config.text_field in input_format["columns"]
     )
-    tokenized = coordinated_map(
-        dataset.with_format("arrow") if use_arrow else dataset,
-        build_text_batch_processor(
-            tokenizer=tokenizer,
-            max_length=config.max_length,
-            text_field=config.text_field,
-            append_eos=config.append_eos,
-            truncate=not config.pack_sequences,
-            num_threads=num_threads,
-        ),
-        desc=f"tokenizing {split_name}",
-        num_proc=None,
-        # Every source column goes, as at runtime: a source `labels` column would otherwise be baked as targets.
-        remove_columns=list(dataset.column_names),
-        batched=True,
-        batch_size=_GIGATOKEN_MAP_BATCH_ROWS if use_gigatoken else _TEXT_MAP_BATCH_ROWS,
-        features=_TEXT_OUTPUT_FEATURES,
+    process_batch = build_text_batch_processor(
+        tokenizer=tokenizer,
+        max_length=config.max_length,
+        text_field=config.text_field,
+        append_eos=config.append_eos,
+        truncate=not config.pack_sequences,
+        num_threads=num_threads,
     )
+    batch_size = _GIGATOKEN_MAP_BATCH_ROWS if use_gigatoken else _TEXT_MAP_BATCH_ROWS
+    if use_arrow and len(dataset) and launcher_global_world_size() == 1:
+        arrow_rows = dataset.with_format("arrow", columns=[config.text_field])
+        table = pa.concat_tables([process_batch(batch) for batch in arrow_rows.iter(batch_size=batch_size)])
+        info = dataset.info.copy()
+        info.features = _TEXT_OUTPUT_FEATURES
+        tokenized = Dataset(InMemoryTable(table), info=info, split=dataset.split)
+    else:
+        tokenized = coordinated_map(
+            dataset.with_format("arrow") if use_arrow else dataset,
+            process_batch,
+            desc=f"tokenizing {split_name}",
+            num_proc=None,
+            # Every source column goes, as at runtime: a source `labels` column would otherwise be baked as targets.
+            remove_columns=list(dataset.column_names),
+            batched=True,
+            batch_size=batch_size,
+            features=_TEXT_OUTPUT_FEATURES,
+        )
+        if use_arrow:
+            tokenized = tokenized.with_format(None)
     _report_dropped_rows(
         len(dataset),
         len(tokenized),
@@ -214,7 +228,7 @@ def _map_text_rows(
         context=f"tokenization of '{split_name}' (rows over max_length={config.max_length})",
         max_length=config.max_length,
     )
-    return tokenized.with_format(None) if use_arrow else tokenized
+    return tokenized
 
 
 def _reject_fully_masked_labels(tokenized: Dataset, split_name: str) -> None:
