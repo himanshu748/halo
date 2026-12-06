@@ -278,8 +278,10 @@ instead of serializing it.
 On UTF-8 Arrow columns, compatible Hugging Face BPE tokenizers can use a source-built batch encoder. It
 reads Arrow buffers directly, caches short normalized chunks split at boundaries its merge table cannot
 cross, and falls back to the Hugging Face encoder for unsupported configurations.
-The offline bake starts the native build while loading a raw-text Hugging Face tokenizer. It reads small
-local Parquet files with plain string columns directly through Arrow; other files use the dataset loader.
+The offline bake starts compilation while loading a raw-text Hugging Face tokenizer. A subprocess
+prepares the native model tables during dataset loading. The bake joins both jobs before forking and
+uses the prepared tables only if they match the current tokenizer. Small local Parquet files with plain
+string columns are read directly through Arrow; other files use the dataset loader.
 
 The pack runs on the `--num_proc` workers too. TRL packs each 1000-row batch on its own, so every worker
 packs whole batches and the artifact holds the same rows at any worker count. Packed rows store no

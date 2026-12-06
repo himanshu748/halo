@@ -100,8 +100,9 @@ def load_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer:
             config.model_name_or_path, trust_remote_code=config.trust_remote_code
         )
         apply_tokenizer_overrides(tokenizer, config)
-        if build is not None and callable(getattr(getattr(tokenizer, "backend_tokenizer", None), "to_str", None)):
-            stage_native_bpe_build(tokenizer, build)
+        backend = getattr(tokenizer, "backend_tokenizer", None)
+        if build is not None and callable(getattr(backend, "encode_batch_fast", None)):
+            stage_native_bpe_build(tokenizer, build, backend=backend)
             build = None
     finally:
         if build is not None:

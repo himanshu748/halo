@@ -2,9 +2,10 @@
 
 import ctypes as ct
 import hashlib
-import json
+import marshal
 import shutil
 import subprocess
+import sys
 import weakref
 from contextlib import contextmanager
 from pathlib import Path
@@ -12,15 +13,19 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 import pyarrow as pa
+from tokenizers import Tokenizer
 
-_ABSENT = (1 << 32) - 1
+from halo.data.pipeline.native_bpe_model import model_data, parse_model
+
 _ADAPTER = Path(__file__)
 _SOURCE = _ADAPTER.with_suffix(".cpp")
+_PREPARER = _ADAPTER.with_name("native_bpe_model.py")
 _pending_builds = weakref.WeakKeyDictionary()
 
 
 class NativeBpeBuild:
     def __init__(self, compiler):
+        self.preparation = None
         self.directory = TemporaryDirectory(prefix="halo-bpe-")
         self.library = str(Path(self.directory.name) / "bpe.so")
         try:
@@ -35,7 +40,26 @@ class NativeBpeBuild:
         if status := self.process.wait():
             raise subprocess.CalledProcessError(status, self.process.args)
 
+    def prepare(self, serialized):
+        directory = Path(self.directory.name)
+        snapshot = directory / "model.json"
+        result = directory / "model.tables"
+        snapshot.write_bytes(serialized)
+        process = subprocess.Popen([sys.executable, str(_PREPARER), str(snapshot), str(result)])
+        self.preparation = serialized, result, process
+
+    def prepared_model(self, serialized):
+        if self.preparation is None:
+            return False, None
+        snapshot, result, process = self.preparation
+        if process.wait() != 0 or serialized != snapshot:
+            return False, None
+        with result.open("rb") as tables:
+            return True, marshal.load(tables)
+
     def close(self):
+        if self.preparation is not None:
+            self.preparation[2].wait()
         if self.process.poll() is None:
             self.process.wait()
         self.directory.cleanup()
@@ -46,7 +70,9 @@ def start_native_bpe_build():
     return NativeBpeBuild(compiler) if compiler and _SOURCE.is_file() else None
 
 
-def stage_native_bpe_build(tokenizer, build):
+def stage_native_bpe_build(tokenizer, build, *, backend=None):
+    if type(backend) is Tokenizer and (serialized := _serialized_model(backend)):
+        build.prepare(serialized)
     _pending_builds[tokenizer] = (build, weakref.finalize(tokenizer, build.close))
 
 
@@ -58,97 +84,11 @@ def _take_native_bpe_build(tokenizer):
     return None
 
 
-def _model_options(backend, state):
-    model = state["model"]
-    post = state["post_processor"]
-    normalizer = state["normalizer"] or {}
-    split = state["pre_tokenizer"] or {}
-    delimiter = normalizer.get("pattern", {}).get("String")
-    replacement = normalizer.get("content")
-    if (
-        model.get("type") != "BPE"
-        or model.get("dropout") is not None
-        or model.get("ignore_merges")
-        or model.get("continuing_subword_prefix")
-        or model.get("end_of_word_suffix")
-        or state["truncation"]
-        or state["padding"]
-        or getattr(backend, "encode_special_tokens", False)
-        or (
-            post is not None
-            and (
-                post.get("type") != "TemplateProcessing"
-                or post.get("single") != [{"Sequence": {"id": "A", "type_id": 0}}]
-            )
-        )
-        or normalizer.get("type") != "Replace"
-        or not delimiter
-        or not isinstance(replacement, str)
-        or not replacement
-        or "\0" in delimiter + replacement
-        or (
-            split
-            and split
-            != {"type": "Split", "pattern": {"String": delimiter}, "behavior": "MergedWithPrevious", "invert": False}
-        )
-        or len(delimiter) != 1
-        or delimiter in replacement
-    ):
+def _serialized_model(backend):
+    try:
+        return backend.__getstate__() if type(backend) is Tokenizer else backend.to_str().encode()
+    except Exception:
         return None
-    return delimiter, replacement
-
-
-def _model_data(model, added_tokens, delimiter, replacement):
-    vocab = model["vocab"]
-    unk = vocab.get(model.get("unk_token"))
-    if unk is None or len(set(vocab.values())) != len(vocab) or any(not 0 <= i < (1 << 31) for i in vocab.values()):
-        return None
-    symbols = [(token, idx) for token, idx in vocab.items() if len(token) == 1]
-    for token in added_tokens:
-        content, idx = token["content"], token["id"]
-        if (
-            not content
-            or not 0 <= idx < (1 << 31)
-            or any(token[k] for k in ("single_word", "lstrip", "rstrip", "normalized"))
-        ):
-            return None
-        symbols.append((content, idx))
-    rules = []
-    blocked = set()
-    can_split = len(replacement) == 1 and replacement in vocab
-    fallback_symbols = {f"<0x{i:02X}>" for i in range(256)} if model["byte_fallback"] else set()
-    fallback_symbols.add(model.get("unk_token"))
-    for left, right in model["merges"]:
-        merged = left + right
-        try:
-            rules.append((vocab[left], vocab[right], vocab[merged]))
-        except KeyError:
-            return None
-        if left in fallback_symbols or right in fallback_symbols or merged in fallback_symbols:
-            can_split = False
-        if can_split:
-            index = merged.find(replacement, 1)
-            while index >= 0:
-                blocked.add(merged[index - 1])
-                index = merged.find(replacement, index + 1)
-    byte_ids = [vocab.get(f"<0x{i:02X}>", _ABSENT) for i in range(256)] if model["byte_fallback"] else [_ABSENT] * 256
-    if model["byte_fallback"] and _ABSENT in byte_ids:
-        return None
-    # The first merge crossing a split would produce a surface containing its adjacent pair.
-    safe = bytes(i for i in range(1, 128) if can_split and chr(i) not in blocked and chr(i) != replacement)
-    tokens, ids = zip(*symbols, strict=True) if symbols else ((), ())
-    return (
-        tokens,
-        ids,
-        rules,
-        byte_ids,
-        unk,
-        model["fuse_unk"],
-        delimiter,
-        replacement,
-        len(added_tokens),
-        safe,
-    )
 
 
 class _TokenBuffer:
@@ -262,28 +202,25 @@ class NativeBpeLibrary:
 def native_bpe_library(backend, *, enabled=True, tokenizer=None):
     build = _take_native_bpe_build(tokenizer) if tokenizer is not None else None
     try:
-        if not enabled or not callable(getattr(backend, "to_str", None)):
-            yield None
-            return
-        try:
-            serialized = backend.to_str()
-            state = json.loads(serialized)
-        except Exception:
-            yield None
-            return
-        options = _model_options(backend, state)
-        if options is None or (build is None and (build := start_native_bpe_build()) is None):
-            yield None
-            return
-        data = _model_data(state["model"], state["added_tokens"], *options)
-        if data is None:
-            yield None
-            return
-        digest = hashlib.sha256(serialized.encode())
-        digest.update(_ADAPTER.read_bytes())
-        digest.update(_SOURCE.read_bytes())
-        build.finish()
-        yield NativeBpeLibrary(build.library, data, digest.hexdigest())
+        serialized = None
+        if enabled and not getattr(backend, "encode_special_tokens", False):
+            serialized = _serialized_model(backend)
+        if serialized:
+            prepared, data = build.prepared_model(serialized) if build is not None else (False, None)
+            if not prepared and (model := parse_model(serialized)) is not None:
+                if build is not None or (build := start_native_bpe_build()) is not None:
+                    data = model_data(*model)
+            if data is not None:
+                digest = hashlib.sha256(serialized)
+                for source in (_ADAPTER, _SOURCE, _PREPARER):
+                    digest.update(source.read_bytes())
+                build.finish()
+                yield NativeBpeLibrary(build.library, data, digest.hexdigest())
+                return
+        if build is not None:
+            build.close()
+            build = None
+        yield None
     finally:
         if build is not None:
             build.close()

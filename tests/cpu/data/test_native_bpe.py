@@ -31,6 +31,31 @@ def test_native_bpe_uses_prestarted_compile_and_removes_it(monkeypatch):
 
 
 @pytest.mark.skipif(shutil.which("g++") is None, reason="native BPE requires g++")
+@pytest.mark.parametrize("replacement", ["▁", "!"])
+def test_native_bpe_prepares_only_the_current_snapshot(monkeypatch, replacement):
+    class Owner:
+        pass
+
+    owner = Owner()
+    backend = Tokenizer(models.BPE({"x": 0, "▁": 1, "!": 2}, [], unk_token="x"))
+    backend.normalizer = normalizers.Replace(" ", "▁")
+    build = native_bpe.start_native_bpe_build()
+    native_bpe.stage_native_bpe_build(owner, build, backend=backend)
+    if replacement == "▁":
+        monkeypatch.setattr(native_bpe, "model_data", lambda *args: pytest.fail("rebuilt matching tables in parent"))
+    else:
+        backend.normalizer = normalizers.Replace(" ", replacement)
+
+    with native_bpe_library(backend, tokenizer=owner) as library:
+        assert library is not None
+        assert build.process.poll() == 0
+        assert build.preparation[2].poll() == 0
+        _, values = library.load().encode(pa.array(["x x"]), 10, -1)
+        assert values.to_pylist() == backend.encode("x x").ids
+    assert not Path(build.directory.name).exists()
+
+
+@pytest.mark.skipif(shutil.which("g++") is None, reason="native BPE requires g++")
 @pytest.mark.parametrize("inert_split", [False, True])
 def test_native_bpe_keeps_crossing_merges(inert_split):
     words = ["<unk>", "a", ">", "▁", "▁a", ">▁", *[f"<0x{i:02X}>" for i in range(256)]]
