@@ -20,14 +20,15 @@ from halo.data.pipeline.native_bpe_model import model_data, parse_model
 
 _ADAPTER = Path(__file__)
 _SOURCE = _ADAPTER.with_suffix(".cpp")
-_JSON_HEADER = _ADAPTER.with_name("native_bpe_json.h")
+_TABLES_SOURCE = _ADAPTER.with_name("native_bpe_tables.c")
 _PREPARER = _ADAPTER.with_name("native_bpe_model.py")
 _pending_builds = weakref.WeakKeyDictionary()
 
 
 class NativeBpeBuild:
-    def __init__(self, compiler, optimization):
+    def __init__(self, compiler, optimization, tables_compiler):
         self.preparation = None
+        self.tables_process = None
         self.directory = TemporaryDirectory(prefix="halo-bpe-")
         self.library = str(Path(self.directory.name) / "bpe.so")
         try:
@@ -48,10 +49,33 @@ class NativeBpeBuild:
         except BaseException:
             self.directory.cleanup()
             raise
+        if tables_compiler:
+            self.tables_library = str(Path(self.directory.name) / "tables.so")
+            try:
+                self.tables_process = subprocess.Popen(
+                    [
+                        tables_compiler,
+                        "-std=c11",
+                        "-O2",
+                        "-pthread",
+                        "-shared",
+                        "-fPIC",
+                        str(_TABLES_SOURCE),
+                        "-o",
+                        self.tables_library,
+                    ]
+                )
+            except BaseException:
+                self.close()
+                raise
 
     def finish(self):
         if status := self.process.wait():
             raise subprocess.CalledProcessError(status, self.process.args)
+
+    def finish_tables(self):
+        if status := self.tables_process.wait():
+            raise subprocess.CalledProcessError(status, self.tables_process.args)
 
     def prepare(self, serialized):
         directory = Path(self.directory.name)
@@ -75,12 +99,19 @@ class NativeBpeBuild:
             self.preparation[2].wait()
         if self.process.poll() is None:
             self.process.wait()
+        if self.tables_process is not None and self.tables_process.poll() is None:
+            self.tables_process.wait()
         self.directory.cleanup()
 
 
-def start_native_bpe_build(*, optimization="-O3"):
+def start_native_bpe_build(*, optimization="-O3", native_tables=False):
     compiler = shutil.which("g++")
-    return NativeBpeBuild(compiler, optimization) if compiler and _SOURCE.is_file() else None
+    tables_compiler = shutil.which("gcc") if native_tables else None
+    if not compiler or not _SOURCE.is_file():
+        return None
+    if native_tables and (not tables_compiler or not _TABLES_SOURCE.is_file()):
+        return None
+    return NativeBpeBuild(compiler, optimization, tables_compiler)
 
 
 def stage_native_bpe_build(tokenizer, build, *, backend=None):
@@ -127,12 +158,55 @@ class _EncodeJob(ct.Structure):
     ]
 
 
+class _NativeTables(ct.Structure):
+    _fields_ = [
+        ("symbols", ct.c_void_p),
+        ("offsets", ct.c_void_p),
+        ("ids", ct.c_void_p),
+        ("rules", ct.c_void_p),
+        ("symbol_count", ct.c_uint32),
+        ("rule_count", ct.c_uint32),
+        ("added_count", ct.c_uint32),
+        ("unk", ct.c_uint32),
+        ("vocab_size", ct.c_uint32),
+        ("byte_ids", ct.c_uint32 * 256),
+        ("safe", ct.c_char * 128),
+    ]
+
+
+@contextmanager
+def _parse_native_tables(build, serialized, unk, specials, workers):
+    build.finish_tables()
+    library = ct.CDLL(build.tables_library)
+    pointer = ct.POINTER(_NativeTables)
+    load = library.bpe_parse_tables
+    load.argtypes = [
+        ct.c_char_p,
+        ct.c_size_t,
+        ct.c_char_p,
+        ct.POINTER(ct.c_char_p),
+        ct.POINTER(ct.c_uint32),
+        ct.c_size_t,
+        ct.c_size_t,
+    ]
+    load.restype = pointer
+    library.bpe_free_tables.argtypes = [pointer]
+    library.bpe_free_tables.restype = None
+    strings = (ct.c_char_p * len(specials))(*(token.encode() for token in specials))
+    ids = (ct.c_uint32 * len(specials))()
+    tables = load(serialized, len(serialized), unk.encode(), strings, ids, len(specials), workers)
+    try:
+        yield (tables.contents, dict(zip(specials, ids, strict=True))) if tables else (None, None)
+    finally:
+        library.bpe_free_tables(tables)
+
+
 class NativeBpe:
     def __init__(self, library: str, data=None):
         self._lib = ct.CDLL(library)
         pointer, u32 = ct.c_void_p, ct.c_uint32
         self._lib.bpe_create.argtypes = [
-            ct.c_char_p,
+            pointer,
             pointer,
             pointer,
             u32,
@@ -199,32 +273,24 @@ class NativeBpe:
         )
 
     @classmethod
-    def from_json(cls, library, serialized, unk, specials, workers):
+    def from_tables(cls, library, tables):
         native = cls(library)
-        load = native._lib.bpe_create_from_json
-        load.argtypes = [
-            ct.c_char_p,
-            ct.c_size_t,
-            ct.c_char_p,
-            ct.POINTER(ct.c_char_p),
-            ct.POINTER(ct.c_uint32),
-            ct.c_size_t,
-            ct.POINTER(ct.c_size_t),
-            ct.c_size_t,
-        ]
-        load.restype = ct.c_void_p
-        strings = (ct.c_char_p * len(specials))(*(token.encode() for token in specials))
-        ids = (ct.c_uint32 * len(specials))()
-        size = ct.c_size_t()
-        native._model = load(
-            serialized, len(serialized), unk.encode(), strings, ids, len(specials), ct.byref(size), workers
+        native._model = native._lib.bpe_create(
+            tables.symbols,
+            tables.offsets,
+            tables.ids,
+            tables.symbol_count,
+            tables.rules,
+            tables.rule_count,
+            ct.addressof(tables.byte_ids),
+            tables.unk,
+            True,
+            b" ",
+            "▁".encode(),
+            tables.added_count,
+            tables.safe,
         )
-        if native._model:
-            digest = hashlib.sha256(serialized)
-            for source in (_ADAPTER, _SOURCE, _JSON_HEADER):
-                digest.update(source.read_bytes())
-            return native, digest.hexdigest(), dict(zip(specials, ids, strict=True)), size.value
-        return None
+        return native
 
     def __del__(self):
         if model := getattr(self, "_model", None):
@@ -317,8 +383,14 @@ class LazyNativeTokenizer:
     def _prepare(build, path, unk, required_tokens, workers):
         try:
             serialized = path.read_bytes()
-            build.finish()
-            return NativeBpe.from_json(build.library, serialized, unk, required_tokens, workers)
+            with _parse_native_tables(build, serialized, unk, required_tokens, workers) as (tables, ids):
+                if tables is not None:
+                    digest = hashlib.sha256(serialized)
+                    for source in (_ADAPTER, _SOURCE, _TABLES_SOURCE):
+                        digest.update(source.read_bytes())
+                    build.finish()
+                    return NativeBpe.from_tables(build.library, tables), digest.hexdigest(), ids, tables.vocab_size
+                return None
         except (OSError, subprocess.CalledProcessError):
             return None
         finally:
@@ -372,7 +444,7 @@ def native_bpe_library(backend, *, enabled=True, tokenizer=None):
                 data = model_data(*model)
             if data is not None:
                 digest = hashlib.sha256(serialized)
-                for source in (_ADAPTER, _SOURCE, _PREPARER, _JSON_HEADER):
+                for source in (_ADAPTER, _SOURCE, _PREPARER):
                     digest.update(source.read_bytes())
                 build.finish()
                 yield NativeBpeLibrary(build.library, data, digest.hexdigest())

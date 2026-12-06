@@ -298,7 +298,7 @@ def test_text_bake_threads_encode_chunked_arrow_in_order(monkeypatch, workers):
     assert result.data.column("input_ids").num_chunks > 1
 
 
-@pytest.mark.skipif(not shutil.which("g++"), reason="requires a C++ compiler")
+@pytest.mark.skipif(not shutil.which("gcc") or not shutil.which("g++"), reason="requires gcc and g++")
 @pytest.mark.parametrize("unsupported", [False, True])
 def test_local_bpe_loads_hf_only_for_fallback(tmp_path, monkeypatch, unsupported):
     specials = {

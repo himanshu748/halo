@@ -144,7 +144,7 @@ def _load_lazy_text_tokenizer(config):
     required += tuple(specials.values())
     if not all(isinstance(value, str) and value and "\0" not in value for value in required):
         return None
-    if build := start_native_bpe_build(optimization="-O1"):
+    if build := start_native_bpe_build(optimization="-O1", native_tables=True):
         return LazyNativeTokenizer(
             directory,
             specials,
