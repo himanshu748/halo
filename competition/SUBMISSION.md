@@ -40,6 +40,8 @@ Builds on the public `work-opt-gemma` batching implementation (`2969f828`) and H
 
 Applies to raw text with `tokenizer_backend: hf`. Multi-rank and indexed inputs retain the coordinated map path. Unsupported BPE configurations still use Hugging Face. Chat, VLM and gigatoken are unchanged. No GPU training throughput or other datasets were measured.
 
+Public writeup: [Halo opt-* tracks: native tokenizers on the judge image](https://halo-tokenizer-track-record.lovable.app).
+
 ## Acknowledgment
 
 <!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->

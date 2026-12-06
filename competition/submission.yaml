@@ -60,7 +60,7 @@ trajectories: []
 builds_on:
 - https://github.com/himanshu748/halo/commit/8de5d15477cc5749dfd4d92f8d465f942350871b
 - https://github.com/himanshu748/halo/commit/ef35b2028134ec28bebbd2c6ab75d07c08ee681c
-writeup: ''
+writeup: 'https://halo-tokenizer-track-record.lovable.app'
 artifacts:
 - competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/report.txt
 - competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/result.json
