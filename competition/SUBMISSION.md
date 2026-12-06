@@ -12,7 +12,7 @@
 
 ## What changed and why
 
-The raw-text map reads Arrow string buffers directly and runs byte-level BPE in C++. It takes the split, vocabulary and merge ranks from the loaded tokenizer. The map builds the encoder with the image's `g++` inside the tokenization clock, in a temporary directory, with no install or persistent cache. Unsupported configurations, build failures, added-token matches and Unicode property differences use Hugging Face Tokenizers instead.
+The raw-text map reads Arrow string buffers directly and runs byte-level BPE in C11. It takes the split, vocabulary and merge ranks from the loaded tokenizer. The map builds the encoder with the image's `gcc -O2` inside the tokenization clock, in a temporary directory, with no install or persistent cache. Unsupported configurations, build failures, added-token matches and Unicode property differences use Hugging Face Tokenizers instead.
 
 For bounded local inputs, the preparation tool reads Parquet through a memory map and the tokenizer shares one encoder across threads. It returns the token table without starting Python workers or writing map shards. Short BPE pieces update only the merge ranks next to each new token.
 
@@ -22,7 +22,7 @@ On the entire pinned sample, the native path and Hugging Face produced identical
 
 ## Result
 
-Median throughput rose from 4,508,861.6 to 20,590,643.3 text-tokens/s (4.5667×). Median launch-to-exit time fell from 46.2 to 28.1 seconds. Three interleaved measured launches per side followed the discarded warm-ups. Inputs, batch digests, cold launches and whole launches passed the reference kit checks.
+Median throughput rose from 4,124,783.8 to 25,151,097.3 text-tokens/s (6.0976×). Median launch-to-exit time fell from 45.5 to 23.6 seconds. Three interleaved measured launches per side followed the discarded warm-ups. Inputs, batch digests, cold launches and whole launches passed the reference kit checks.
 
 [Kit report](artifacts/mistral-small-4-tokenization-cpu16/report.txt) · [Raw result](artifacts/mistral-small-4-tokenization-cpu16/result.json) · [Launch logs](artifacts/mistral-small-4-tokenization-cpu16/launches.tar.gz)
 
@@ -36,7 +36,7 @@ Run the command from the base and measured code checkouts. To reproduce the pair
 
 ## What it builds on
 
-The encoder uses Halo's raw-text pipeline, Apache Arrow, Oniguruma and Hugging Face Tokenizers. The team's opt-nemotron and opt-inkling tracks demonstrated in-tree BPE and temporary builds. Opt-nemotron also demonstrated direct Parquet reads and threaded Arrow encoding. No encoder source was copied. The team's opt-gemma session supplied the Modal harness.
+The encoder uses Halo's raw-text pipeline, Apache Arrow, Oniguruma and Hugging Face Tokenizers. The team's opt-nemotron and opt-inkling tracks demonstrated in-tree BPE and temporary builds. Opt-inkling also demonstrated the faster C11 build. Opt-nemotron also demonstrated direct Parquet reads and threaded Arrow encoding. No encoder source was copied. The team's opt-gemma session supplied the Modal harness.
 
 ## Platforms used
 
