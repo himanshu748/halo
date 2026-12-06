@@ -7,8 +7,10 @@ import logging
 import os
 import shutil
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
+import pyarrow.parquet as pq
 from accelerate import PartialState
 from datasets import Dataset, DatasetDict
 from filelock import FileLock, Timeout
@@ -20,12 +22,21 @@ from halo.checkpoint.atomic import DISPLACED_SUFFIX, clear_staging_path
 from halo.data.collators.collator_rules import reject_unpackable_family
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS
 from halo.data.pipeline.coordinated_map import dataset_num_proc_override, ensure_cache_dir, scratch_dataset_maps
+from halo.data.pipeline.fast_text_prep import load_fast_text_tokenizer
 from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.preparation import preprocess_dataset
 from halo.data.render_columns import reject_missing_render_column
 from halo.data.sources.loading import load_dataset_from_source, split_train_test
-from halo.data.sources.paths import EVAL_SPLIT_NAMES, METADATA_FILE, parse_dataset_destination, parse_s3_uri
+from halo.data.sources.paths import (
+    EVAL_SPLIT_NAMES,
+    METADATA_FILE,
+    data_file_builder,
+    parse_dataset_destination,
+    parse_dataset_source,
+    parse_s3_uri,
+)
 from halo.data.sources.s3_client import S3Client
+from halo.data.vlm_detection import VLM_IMAGE_COLUMNS
 from halo.data.vlm_render import apply_image_pixel_bounds
 from halo.hardware import available_cpu_count
 from halo.model_loading.tokenizer_setup import adopt_tokenizer_chat_template, resolve_tokenizer, set_run_chat_template
@@ -34,6 +45,8 @@ logger = logging.getLogger(__name__)
 
 # CPUs the bake's default worker count leaves to the tool's own process and the host.
 _BAKE_RESERVED_CPUS = 2
+# Local Parquet files up to this size read directly into Arrow without writing an intermediate HF cache copy.
+_DIRECT_PARQUET_MAX_BYTES = 2 * 1024**3
 
 
 @dataclass
@@ -83,6 +96,27 @@ def apply_tokenizer_overrides(tokenizer, config: PreprocessingConfig) -> None:
 
 def load_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer:
     logger.info(f"Loading tokenizer from {config.model_name_or_path}")
+    if (
+        not config.is_vlm
+        and config.mode == "text"
+        and config.tokenizer_backend == "hf"
+        and config.pack_sequences
+        and config.packing_strategy == "bfd"
+        and not config.train_on_completions_only
+        and not config.chat_template
+        and not config.reasoning_effort_field
+    ):
+        fast_tok = load_fast_text_tokenizer(
+            config.model_name_or_path,
+            pad_token=config.pad_token,
+            eos_token=config.eos_token,
+            bos_token=config.bos_token,
+        )
+        if fast_tok is not None:
+            logger.info(f"Tokenizer vocab size: {len(fast_tok)}")
+            logger.info(f"Pad token: {fast_tok.pad_token}")
+            logger.info(f"EOS token: {fast_tok.eos_token}")
+            return fast_tok
     tokenizer = AutoTokenizer.from_pretrained(config.model_name_or_path, trust_remote_code=config.trust_remote_code)
     apply_tokenizer_overrides(tokenizer, config)
 
@@ -107,11 +141,34 @@ def load_vlm_processor(config: PreprocessingConfig):
     return processor
 
 
+def _load_local_parquet_for_text(path: str, text_field: str) -> Dataset | None:
+    """Direct Arrow read of ``text_field`` for local Parquet files without image columns, skipping HF's cache copy."""
+    source_type, _bucket, key = parse_dataset_source(path)
+    if source_type != "local" or data_file_builder(key) != "parquet" or not os.path.isfile(key):
+        return None
+    if os.path.getsize(key) > _DIRECT_PARQUET_MAX_BYTES:
+        return None
+    schema_names = set(pq.read_schema(key).names)
+    if text_field not in schema_names or (schema_names & set(VLM_IMAGE_COLUMNS)):
+        return None
+    return Dataset(pq.read_table(key, columns=[text_field], use_threads=True))
+
+
 def load_input_dataset(args: PrepareDatasetArguments) -> DatasetDict:
     """A DatasetDict with a ``train`` split, its test split cut by ``test_size`` when set."""
+    return _load_input_dataset_projected(args, text_column_only=None)
+
+
+def _load_input_dataset_projected(args: PrepareDatasetArguments, *, text_column_only: str | None) -> DatasetDict:
     logger.info(f"Loading dataset from {args.input}")
 
-    dataset = load_dataset_from_source(args.input)
+    dataset = (
+        _load_local_parquet_for_text(args.input, text_column_only)
+        if text_column_only is not None
+        else None
+    )
+    if dataset is None:
+        dataset = load_dataset_from_source(args.input)
 
     if isinstance(dataset, Dataset):
         if args.test_size:
@@ -344,8 +401,27 @@ def run_dataset_preparation(args: PrepareDatasetArguments, config: Preprocessing
             staged = stage_local_output(destination, args.overwrite)
         else:
             staged = stage_remote_output(output_type, output_key, scratch, args)
-        tokenizer_or_processor = load_vlm_processor(config) if config.is_vlm else load_tokenizer(config)
-        dataset = load_input_dataset(args)
+        text_column_only = (
+            config.text_field
+            if (
+                not config.is_vlm
+                and config.mode == "text"
+                and not config.images_field
+                and not any(getattr(config, knob) for knob in TEMPLATE_COLUMN_KNOBS)
+            )
+            else None
+        )
+        load_tok = load_vlm_processor if config.is_vlm else load_tokenizer
+        load_ds = (
+            (lambda: _load_input_dataset_projected(args, text_column_only=text_column_only))
+            if (text_column_only is not None and load_input_dataset.__module__ == __name__)
+            else (lambda: load_input_dataset(args))
+        )
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            tok_future = pool.submit(load_tok, config)
+            ds_future = pool.submit(load_ds)
+            tokenizer_or_processor = tok_future.result()
+            dataset = ds_future.result()
         require_declared_columns(dataset, config, args.input)
         try:
             bake(dataset, tokenizer_or_processor, config, staged, scratch)

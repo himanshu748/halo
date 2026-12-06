@@ -8,13 +8,15 @@ from typing import Any
 from datasets import Dataset, DatasetDict
 
 from halo.data.chat_render import resolve_final_turn_closers
-from halo.data.pipeline.coordinated_map import coordinated_pack, resolve_map_num_proc
+from halo.data.pipeline.coordinated_map import coordinated_pack, resolve_map_num_proc, run_load_rank_first
+from halo.data.pipeline.fast_text_prep import build_fast_text_preparer
+from halo.data.pipeline.rejected_rows import report_rejected_rows
 from halo.data.preprocessed.metadata import PreprocessedDatasetMetadata, PreprocessingConfig, is_chat_bake
 from halo.data.preprocessed.shard_index import SHARD_INDEX_FILE, ShardIndex, ShardInfo, write_stamped_sidecar
 from halo.data.preprocessed.tokenization import resolve_label_eos_token_ids, tokenize_dataset, tokenize_vlm_dataset
 from halo.data.sources.paths import METADATA_FILE, eval_split_name
 from halo.data.vlm_detection import carried_image_columns
-from halo.model_loading.tokenizer_setup import resolve_tokenizer
+from halo.model_loading.tokenizer_setup import reject_unrendered_reasoning_effort, resolve_tokenizer
 
 logger = logging.getLogger(__name__)
 
@@ -118,6 +120,17 @@ def _resolve_baked_splits(dataset: Dataset | DatasetDict) -> tuple[Dataset | Non
     return dataset.get("train"), dataset[test_source] if test_source else None
 
 
+def _can_use_fast_text_bfd(config: PreprocessingConfig) -> bool:
+    return (
+        not config.is_vlm
+        and config.mode == "text"
+        and config.tokenizer_backend == "hf"
+        and config.pack_sequences
+        and config.packing_strategy == "bfd"
+        and not config.train_on_completions_only
+    )
+
+
 def _tokenize_splits(
     splits: dict[str, Dataset | None],
     tokenizer_or_processor: Any,
@@ -125,10 +138,43 @@ def _tokenize_splits(
     eos_token_ids: frozenset[int] | None,
 ) -> dict[str, Dataset]:
     tokenize = tokenize_vlm_dataset if config.is_vlm else tokenize_dataset
+    fast_preparer = None
+    if _can_use_fast_text_bfd(config):
+        reject_unrendered_reasoning_effort(tokenizer_or_processor, config.reasoning_effort_field)
+        fast_preparer = build_fast_text_preparer(tokenizer_or_processor)
+    num_proc = resolve_map_num_proc(config.num_proc)
     tokenized = {}
     for split, split_data in splits.items():
         if split_data is None:
             continue
+        if fast_preparer is not None:
+            logger.info(f"Tokenizing {split} split ({len(split_data)} examples)...")
+            result = run_load_rank_first(
+                lambda data=split_data: fast_preparer.tokenize_and_pack_bfd(
+                    data,
+                    text_field=config.text_field,
+                    max_length=config.max_length,
+                    append_eos=config.append_eos,
+                    eos_token_id=tokenizer_or_processor.eos_token_id,
+                    num_threads=num_proc,
+                ),
+                f"tokenizing and packing {split}",
+            )
+            if result is not None:
+                rows, kept_rows = result
+                if len(split_data) > 0 and kept_rows == 0:
+                    raise ValueError(
+                        f"Every example in the '{split}' split was dropped during tokenization "
+                        f"({len(split_data)} → 0). The usual cause is a wrong field name (check conversation_field / "
+                        f"text_field), not max_length={config.max_length}. Inspect one raw example against the config."
+                    )
+                report_rejected_rows(
+                    len(split_data),
+                    kept_rows,
+                    f"tokenization of '{split}' (rows over max_length={config.max_length})",
+                )
+                tokenized[split] = rows
+                continue
         rows = tokenize(split_data, tokenizer_or_processor, config, split, eos_token_ids=eos_token_ids)
         if config.pack_sequences:
             rows = coordinated_pack(
@@ -136,7 +182,7 @@ def _tokenize_splits(
                 seq_length=config.max_length,
                 strategy=config.packing_strategy,
                 split=split,
-                num_proc=resolve_map_num_proc(config.num_proc),
+                num_proc=num_proc,
             )
         tokenized[split] = rows
     return tokenized
