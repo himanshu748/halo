@@ -78,6 +78,7 @@ typedef struct {
     uint8_t special_first_byte[256];
     bool has_common_prefix2;
     uint8_t prefix2[2];
+    int64_t vocab_size;
 } FastBpeEngine;
 
 static int16_t BYTE_DECODER[512];
@@ -642,6 +643,7 @@ static bool parse_model(JsonCursor* cur, FastBpeEngine* eng, uint8_t** seen_out,
                     }
                 }
                 if (!ok) break;
+                eng->vocab_size = (int64_t)count;
                 has_vocab = true;
             } else {
                 if (!j_skip_value(cur)) { ok = false; break; }
@@ -1202,6 +1204,11 @@ void bpe_free(void* handle) {
     engine_destroy((FastBpeEngine*)handle);
 }
 
+int64_t bpe_vocab_size(void* handle) {
+    const FastBpeEngine* eng = (const FastBpeEngine*)handle;
+    return eng ? (eng->vocab_size + (int64_t)eng->num_specials) : 0;
+}
+
 void* bpe_encode_arrow_chunks(
     void* handle,
     int num_chunks,
@@ -1224,7 +1231,7 @@ void* bpe_encode_arrow_chunks(
         return res;
     }
 
-    const int64_t BLOCK_ROWS = 512;
+    const int64_t BLOCK_ROWS = 4096;
     size_t num_specs = 0;
     for (int c = 0; c < num_chunks; ++c) {
         num_specs += (size_t)((chunks[c].length + BLOCK_ROWS - 1) / BLOCK_ROWS);

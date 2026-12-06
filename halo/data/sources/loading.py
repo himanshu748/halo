@@ -5,7 +5,6 @@ import os
 import pickle
 from collections.abc import Mapping
 
-import pyarrow as pa
 import pyarrow.parquet as pq
 from datasets import Dataset, DatasetDict, concatenate_datasets, load_dataset, load_from_disk
 
@@ -101,7 +100,7 @@ def load_dataset_from_source(path: str) -> Dataset | DatasetDict:
                 and get_local_world_size() == 1
                 and os.path.getsize(key) <= _IN_MEMORY_PARQUET_MAX_BYTES
             ):
-                table = pq.read_table(pa.memory_map(key, "r"), use_threads=True, pre_buffer=False)
+                table = pq.read_table(key, use_threads=True, pre_buffer=False)
                 return DatasetDict({"train": Dataset(table)})
             if builder is not None:
                 return load_dataset(builder, data_files=key, keep_in_memory=False)

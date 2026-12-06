@@ -18,6 +18,7 @@ import numpy as np
 import pyarrow as pa
 from datasets import Dataset, DatasetInfo, Features, Value
 from datasets.table import InMemoryTable
+from transformers import AutoTokenizer
 
 try:
     from tiktoken import _tiktoken  # type: ignore[import-not-found]
@@ -31,6 +32,9 @@ _native_build_dir: tempfile.TemporaryDirectory[str] | None = None
 _native_compile_lock = threading.Lock()
 _native_compile_thread: threading.Thread | None = None
 _native_lib_result: list[ctypes.CDLL | None] = []
+_native_preload_lock = threading.Lock()
+_native_preload_threads: dict[str, threading.Thread] = {}
+_native_preload_engines: dict[str, int] = {}
 
 
 class _ArrowStringChunk(ctypes.Structure):
@@ -78,7 +82,8 @@ def _compile_and_load_native_bpe_lib() -> ctypes.CDLL | None:
     proc = subprocess.run(
         [
             compiler,
-            "-O3",
+            "-O1",
+            "-finline-functions",
             "-std=c11",
             "-shared",
             "-fPIC",
@@ -101,6 +106,8 @@ def _compile_and_load_native_bpe_lib() -> ctypes.CDLL | None:
     lib.bpe_load_json.restype = ctypes.c_void_p
     lib.bpe_free.argtypes = [ctypes.c_void_p]
     lib.bpe_free.restype = None
+    lib.bpe_vocab_size.argtypes = [ctypes.c_void_p]
+    lib.bpe_vocab_size.restype = ctypes.c_int64
     lib.bpe_encode_arrow_chunks.argtypes = [
         ctypes.c_void_p,
         ctypes.c_int,
@@ -123,18 +130,32 @@ def _compile_and_load_native_bpe_lib() -> ctypes.CDLL | None:
     return lib
 
 
-def warm_native_bpe() -> None:
-    """Start per-process compilation of the in-tree C11 BPE library on a background thread."""
+def warm_native_bpe(tokenizer_json_path: str | None = None) -> None:
+    """Start per-process compilation (and optional tokenizer JSON preload) on a background thread."""
     global _native_compile_thread
     with _native_compile_lock:
-        if _native_compile_thread is not None or _native_lib_result:
-            return
+        if _native_compile_thread is None and not _native_lib_result:
+            def _run() -> None:
+                _native_lib_result.append(_compile_and_load_native_bpe_lib())
 
-        def _run() -> None:
-            _native_lib_result.append(_compile_and_load_native_bpe_lib())
+            _native_compile_thread = threading.Thread(target=_run, daemon=True)
+            _native_compile_thread.start()
 
-        _native_compile_thread = threading.Thread(target=_run, daemon=True)
-        _native_compile_thread.start()
+    if tokenizer_json_path and os.path.isfile(tokenizer_json_path):
+        with _native_preload_lock:
+            if tokenizer_json_path not in _native_preload_threads and tokenizer_json_path not in _native_preload_engines:
+                def _preload(path: str = tokenizer_json_path) -> None:
+                    lib = _load_native_bpe_lib()
+                    if lib is None:
+                        _native_preload_engines[path] = 0
+                        return
+                    path_bytes = path.encode("utf-8")
+                    eng = lib.bpe_load_json(path_bytes, len(path_bytes), 1)
+                    _native_preload_engines[path] = int(eng) if eng else 0
+
+                t = threading.Thread(target=_preload, daemon=True)
+                _native_preload_threads[tokenizer_json_path] = t
+                t.start()
 
 
 def _load_native_bpe_lib() -> ctypes.CDLL | None:
@@ -143,6 +164,148 @@ def _load_native_bpe_lib() -> ctypes.CDLL | None:
     if thread is not None:
         thread.join()
     return _native_lib_result[0] if _native_lib_result else None
+
+
+def _take_preloaded_engine(tokenizer_json_path: str) -> int:
+    with _native_preload_lock:
+        t = _native_preload_threads.get(tokenizer_json_path)
+    if t is not None:
+        t.join()
+    with _native_preload_lock:
+        _native_preload_threads.pop(tokenizer_json_path, None)
+        return _native_preload_engines.pop(tokenizer_json_path, 0)
+
+
+def _token_content(val) -> str | None:
+    if isinstance(val, str):
+        return val
+    if isinstance(val, dict) and isinstance(val.get("content"), str):
+        return val["content"]
+    return None
+
+
+class NativeFastTokenizer:
+    """Lightweight proxy for local HF BPE directories that avoids Rust tokenizer loading on the native path,
+    lazily materializing ``AutoTokenizer.from_pretrained`` for any non-native attribute or fallback."""
+
+    def __init__(
+        self,
+        model_name_or_path: str,
+        tokenizer_json_path: str,
+        *,
+        trust_remote_code: bool,
+        eos_token: str | None,
+        eos_token_id: int | None,
+        pad_token: str | None,
+        pad_token_id: int | None,
+        bos_token: str | None,
+        bos_token_id: int | None,
+        overrides: tuple[str | None, str | None, str | None],
+    ) -> None:
+        self.name_or_path = model_name_or_path
+        self._tokenizer_json_path = tokenizer_json_path
+        self._trust_remote_code = trust_remote_code
+        self._overrides = overrides
+        self.eos_token = eos_token
+        self.eos_token_id = eos_token_id
+        self.pad_token = pad_token
+        self.pad_token_id = pad_token_id
+        self.bos_token = bos_token
+        self.bos_token_id = bos_token_id
+        self.is_fast = True
+        self.init_kwargs = {"tokenizer_file": tokenizer_json_path}
+        self._hf = None
+        self._vocab_size: int | None = None
+
+    def _ensure_hf(self):
+        if self._hf is None:
+            hf = AutoTokenizer.from_pretrained(self.name_or_path, trust_remote_code=self._trust_remote_code)
+            pad_ov, eos_ov, bos_ov = self._overrides
+            if pad_ov:
+                hf.pad_token = pad_ov
+            if eos_ov:
+                hf.eos_token = eos_ov
+            if bos_ov:
+                hf.bos_token = bos_ov
+            if hf.pad_token is None:
+                hf.pad_token = hf.eos_token
+            self._hf = hf
+        return self._hf
+
+    def __len__(self) -> int:
+        if self._vocab_size is not None:
+            return self._vocab_size
+        return len(self._ensure_hf())
+
+    def __call__(self, *args, **kwargs):
+        return self._ensure_hf()(*args, **kwargs)
+
+    def __getattr__(self, name: str):
+        return getattr(self._ensure_hf(), name)
+
+
+def try_load_native_tokenizer(
+    model_name_or_path: str,
+    *,
+    trust_remote_code: bool,
+    pad_token: str | None = None,
+    eos_token: str | None = None,
+    bos_token: str | None = None,
+) -> NativeFastTokenizer | None:
+    """Return a lazy :class:`NativeFastTokenizer` for local HF BPE directories, or ``None`` to use ``AutoTokenizer``."""
+    if not isinstance(model_name_or_path, str) or not os.path.isdir(model_name_or_path):
+        return None
+    if not _NATIVE_C_PATH.is_file() or (shutil.which("gcc") is None and shutil.which("cc") is None):
+        return None
+    tok_json = os.path.join(model_name_or_path, "tokenizer.json")
+    tok_cfg = os.path.join(model_name_or_path, "tokenizer_config.json")
+    if not os.path.isfile(tok_json) or not os.path.isfile(tok_cfg):
+        return None
+    try:
+        with open(tok_cfg, encoding="utf-8") as fh:
+            cfg = json.load(fh)
+    except (OSError, json.JSONDecodeError):
+        return None
+
+    decoder = cfg.get("added_tokens_decoder")
+    if not isinstance(decoder, dict):
+        return None
+    tok_to_id: dict[str, int] = {}
+    for k, v in decoder.items():
+        if isinstance(v, dict) and isinstance(v.get("content"), str):
+            try:
+                tok_to_id[v["content"]] = int(k)
+            except ValueError:
+                continue
+
+    eos_tok = eos_token or _token_content(cfg.get("eos_token"))
+    pad_tok = pad_token or _token_content(cfg.get("pad_token")) or eos_tok
+    bos_tok = bos_token or _token_content(cfg.get("bos_token"))
+
+    eos_id = tok_to_id.get(eos_tok) if eos_tok is not None else None
+    pad_id = tok_to_id.get(pad_tok) if pad_tok is not None else None
+    bos_id = tok_to_id.get(bos_tok) if bos_tok is not None else None
+
+    if eos_tok is not None and eos_id is None:
+        return None
+    if pad_tok is not None and pad_id is None:
+        return None
+    if bos_tok is not None and bos_id is None:
+        return None
+
+    warm_native_bpe(tok_json)
+    return NativeFastTokenizer(
+        model_name_or_path,
+        tok_json,
+        trust_remote_code=trust_remote_code,
+        eos_token=eos_tok,
+        eos_token_id=eos_id,
+        pad_token=pad_tok,
+        pad_token_id=pad_id,
+        bos_token=bos_tok,
+        bos_token_id=bos_id,
+        overrides=(pad_token, eos_token, bos_token),
+    )
 
 
 def encode_arrow_text_dataset(
@@ -156,24 +319,34 @@ def encode_arrow_text_dataset(
     num_threads: int,
 ) -> Dataset | None:
     """Native multi-threaded Arrow-to-Arrow BPE for compatible byte-level tokenizers; ``None`` to fall back."""
-    lib = _load_native_bpe_lib()
-    backend = getattr(tokenizer, "backend_tokenizer", None)
-    if lib is None or backend is None:
-        return None
-
     col = dataset.data.table.column(text_field)
     if not (pa.types.is_string(col.type) or pa.types.is_large_string(col.type)):
         return None
 
-    eng = None
-    name_or_path = getattr(tokenizer, "name_or_path", "")
-    json_file = os.path.join(name_or_path, "tokenizer.json") if isinstance(name_or_path, str) and name_or_path else ""
-    if json_file and os.path.isfile(json_file) and len(tokenizer) == backend.get_vocab_size(with_added_tokens=True):
-        path_bytes = json_file.encode("utf-8")
-        eng = lib.bpe_load_json(path_bytes, len(path_bytes), 1)
-    if not eng:
-        spec_bytes = backend.to_str().encode("utf-8")
-        eng = lib.bpe_load_json(spec_bytes, len(spec_bytes), 0)
+    lib = _load_native_bpe_lib()
+    if lib is None:
+        return None
+
+    eng = 0
+    if isinstance(tokenizer, NativeFastTokenizer):
+        eng = _take_preloaded_engine(tokenizer._tokenizer_json_path)
+        if not eng:
+            path_bytes = tokenizer._tokenizer_json_path.encode("utf-8")
+            eng = lib.bpe_load_json(path_bytes, len(path_bytes), 1)
+        if eng:
+            tokenizer._vocab_size = int(lib.bpe_vocab_size(eng))
+    else:
+        backend = getattr(tokenizer, "backend_tokenizer", None)
+        if backend is None:
+            return None
+        name_or_path = getattr(tokenizer, "name_or_path", "")
+        json_file = os.path.join(name_or_path, "tokenizer.json") if isinstance(name_or_path, str) and name_or_path else ""
+        if json_file and os.path.isfile(json_file) and len(tokenizer) == backend.get_vocab_size(with_added_tokens=True):
+            path_bytes = json_file.encode("utf-8")
+            eng = lib.bpe_load_json(path_bytes, len(path_bytes), 1)
+        if not eng:
+            spec_bytes = backend.to_str().encode("utf-8")
+            eng = lib.bpe_load_json(spec_bytes, len(spec_bytes), 0)
     if not eng:
         return None
 

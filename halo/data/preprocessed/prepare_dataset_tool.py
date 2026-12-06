@@ -20,7 +20,7 @@ from halo.checkpoint.atomic import DISPLACED_SUFFIX, clear_staging_path
 from halo.data.collators.collator_rules import reject_unpackable_family
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS
 from halo.data.pipeline.coordinated_map import dataset_num_proc_override, ensure_cache_dir, scratch_dataset_maps
-from halo.data.pipeline.fast_bpe import warm_native_bpe
+from halo.data.pipeline.fast_bpe import try_load_native_tokenizer, warm_native_bpe
 from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.preparation import preprocess_dataset
 from halo.data.render_columns import reject_missing_render_column
@@ -84,6 +84,19 @@ def apply_tokenizer_overrides(tokenizer, config: PreprocessingConfig) -> None:
 
 def load_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer:
     if config.mode == "text" and config.tokenizer_backend == "hf":
+        if not config.chat_template:
+            native = try_load_native_tokenizer(
+                config.model_name_or_path,
+                trust_remote_code=config.trust_remote_code,
+                pad_token=config.pad_token,
+                eos_token=config.eos_token,
+                bos_token=config.bos_token,
+            )
+            if native is not None:
+                logger.info(f"Loading native fast tokenizer from {config.model_name_or_path}")
+                logger.info(f"Pad token: {native.pad_token}")
+                logger.info(f"EOS token: {native.eos_token}")
+                return native  # type: ignore[return-value]
         warm_native_bpe()
     logger.info(f"Loading tokenizer from {config.model_name_or_path}")
     tokenizer = AutoTokenizer.from_pretrained(config.model_name_or_path, trust_remote_code=config.trust_remote_code)
