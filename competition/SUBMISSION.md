@@ -46,6 +46,8 @@ Modal ran the paired comparisons and standalone reproduction commands in the unm
 
 The native path handles compatible byte-level BPE configurations on raw-text Arrow strings. Indexed, larger and multi-rank inputs retain the coordinated map. The result covers only the pinned CPU tokenization row.
 
+Public writeup: [Halo opt-* tracks: native tokenizers on the judge image](https://halo-tokenizer-track-record.lovable.app).
+
 ## Acknowledgment
 
 <!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
