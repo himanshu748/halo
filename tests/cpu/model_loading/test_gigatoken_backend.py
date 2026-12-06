@@ -137,6 +137,11 @@ def test_raw_text_bulk_opt_in_preserves_hf_rows(monkeypatch, dtype):
     direct = tokenize_dataset(dataset, tokenizer, config)
     assert direct[:] == expected
     assert direct.features == mapped.features
+    assert direct._fingerprint == tokenize_dataset(dataset, tokenizer, config)._fingerprint
+    assert direct._fingerprint != tokenize_dataset(dataset.select([2, 1, 0, 3, 4]), tokenizer, config)._fingerprint
+    persisted = tokenize_dataset(dataset, tokenizer, config, persist_fingerprint=True)
+    assert persisted[:] == direct[:]
+    assert persisted._fingerprint != direct._fingerprint
 
 
 def test_proxy_transparency():

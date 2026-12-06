@@ -23,6 +23,7 @@ from halo.data.completion_spans import (
     resolve_span_bounds,
 )
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS, reject_unsupported_media_parts, resolve_json_value
+from halo.data.pipeline.arrow_fingerprint import find_arrow_fingerprint
 from halo.data.pipeline.coordinated_map import coordinated_filter, coordinated_map, resolve_map_num_proc
 from halo.data.pipeline.rejected_rows import is_valid_example, report_rejected_rows
 from halo.data.pipeline.text_rows import (
@@ -173,7 +174,12 @@ def _drop_rejected_rows(
 
 
 def _map_text_rows(
-    dataset: Dataset, tokenizer: PreTrainedTokenizer, config: PreprocessingConfig, split_name: str
+    dataset: Dataset,
+    tokenizer: PreTrainedTokenizer,
+    config: PreprocessingConfig,
+    split_name: str,
+    *,
+    persist_fingerprint: bool,
 ) -> Dataset:
     """Raw-text rows through the batched processor, which leaves the rejected rows out itself."""
     num_threads = resolve_map_num_proc(config.num_proc)
@@ -201,7 +207,8 @@ def _map_text_rows(
         table = pa.concat_tables([process_batch(batch) for batch in arrow_rows.iter(batch_size=batch_size)])
         info = dataset.info.copy()
         info.features = _TEXT_OUTPUT_FEATURES
-        tokenized = Dataset(InMemoryTable(table), info=info, split=dataset.split)
+        fingerprint = None if persist_fingerprint else find_arrow_fingerprint(table, split=dataset.split, info=info)
+        tokenized = Dataset(InMemoryTable(table), info=info, split=dataset.split, fingerprint=fingerprint)
     else:
         tokenized = coordinated_map(
             dataset.with_format("arrow") if use_arrow else dataset,
@@ -319,6 +326,7 @@ def tokenize_dataset(
     split_name: str = "train",
     *,
     eos_token_ids: frozenset[int] | None = None,
+    persist_fingerprint: bool = False,
 ) -> Dataset:
     """Input_ids and attention_mask, plus labels under ``train_on_completions_only``; resolves unset terminators.
     Refuses ``reasoning_effort_field`` under a template that renders no level, as run setup does, since a run training
@@ -336,7 +344,13 @@ def tokenize_dataset(
         type(tokenizer) is GigatokenTokenizerProxy or getattr(tokenizer, "backend_tokenizer", None) is not None
     ):
         # The batched map leaves the rejected rows out itself, so nothing filters them afterwards.
-        tokenized = _map_text_rows(dataset, tokenizer, config, split_name)
+        tokenized = _map_text_rows(
+            dataset,
+            tokenizer,
+            config,
+            split_name,
+            persist_fingerprint=persist_fingerprint or config.train_on_completions_only,
+        )
     else:
         tokenized = coordinated_map(
             dataset,

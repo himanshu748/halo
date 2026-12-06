@@ -119,7 +119,7 @@ def load_input_dataset(args: PrepareDatasetArguments) -> DatasetDict:
     """A DatasetDict with a ``train`` split, its test split cut by ``test_size`` when set."""
     logger.info(f"Loading dataset from {args.input}")
 
-    dataset = load_dataset_from_source(args.input, in_memory_parquet=True)
+    dataset = load_dataset_from_source(args.input, in_memory_parquet=True, persist_fingerprint=bool(args.test_size))
 
     if isinstance(dataset, Dataset):
         if args.test_size:

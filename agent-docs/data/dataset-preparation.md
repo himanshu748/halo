@@ -92,6 +92,8 @@ This does not change the backend for chat, VLM, or runtime training.
 
 The offline tool can read small local Parquet files directly into Arrow without building an intermediate dataset cache.
 For non-VLM local Parquet inputs, it loads the tokenizer and dataset concurrently.
+Temporary Arrow datasets fingerprint supported schemas directly from their buffers, without serializing the table.
+Unsupported types, split-index caches, and saved tokenized artifacts keep the standard datasets fingerprint.
 
 With `--train_on_completions_only` the completion-only `labels` are baked into the saved dataset under the span policy the artifact's own runtime collator applies (`mask_batch_to_completion_spans`): marker tokens trained, each turn's terminator bounded by the next marker start and the next turn of another role, and a span restarting after a block the template writes into the model's own turn (Gemma 4's tool reply, [Collators](collators.md#eos-pad-and-the-response-template)).
 

@@ -4,10 +4,12 @@
 import json
 import traceback
 
+import pyarrow as pa
 import pytest
 from datasets import Dataset
 from datasets.exceptions import DatasetGenerationError
 
+from halo.data.pipeline.arrow_fingerprint import find_arrow_fingerprint
 from halo.data.sources import loading
 from halo.data.sources.loading import load_dataset_from_source, load_datasets
 from halo.data.sources.paths import parse_dataset_source
@@ -54,6 +56,15 @@ def test_in_memory_parquet_preserves_rows_and_features(tmp_path):
     assert direct.cache_files == []
     assert direct[:] == dataset[:]
     assert direct.features == dataset.features
+    assert load_dataset_from_source(str(path), in_memory_parquet=True)["train"]._fingerprint == direct._fingerprint
+    Dataset.from_list([{**ROWS[0], "prompt": "z"}, *ROWS[1:]]).to_parquet(str(path))
+    changed = load_dataset_from_source(str(path), in_memory_parquet=True)["train"]
+    assert changed._fingerprint != direct._fingerprint
+
+
+def test_arrow_fingerprint_defers_dictionary_arrays_to_datasets():
+    table = pa.table({"value": pa.array(["a", "b"]).dictionary_encode()})
+    assert find_arrow_fingerprint(table, split="train") is None
 
 
 def test_saved_directory_still_loads_through_load_from_disk(tmp_path):

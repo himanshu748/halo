@@ -8,6 +8,7 @@ from collections.abc import Mapping
 import pyarrow.parquet as pq
 from datasets import Dataset, DatasetDict, concatenate_datasets, load_dataset, load_from_disk
 
+from halo.data.pipeline.arrow_fingerprint import find_arrow_fingerprint
 from halo.data.pipeline.coordinated_map import datasets_cache_dir, run_load_rank_first
 from halo.data.pipeline.map_cache_key import stamp_cache_key
 from halo.data.preprocessed.metadata import is_preprocessed_dataset, load_preprocessed_metadata
@@ -60,7 +61,9 @@ _IN_MEMORY_PARQUET_MAX_BYTES = 1 << 30
 _UNDECLARED = object()
 
 
-def load_dataset_from_source(path: str, *, in_memory_parquet: bool = False) -> Dataset | DatasetDict:
+def load_dataset_from_source(
+    path: str, *, in_memory_parquet: bool = False, persist_fingerprint: bool = False
+) -> Dataset | DatasetDict:
     """S3 URI, Hub (``id:config`` suffix) or local path, auto-detected."""
     source_type, _bucket, key = parse_dataset_source(path)
 
@@ -100,7 +103,8 @@ def load_dataset_from_source(path: str, *, in_memory_parquet: bool = False) -> D
                 and os.path.getsize(key) <= _IN_MEMORY_PARQUET_MAX_BYTES
             ):
                 table = pq.read_table(key, use_threads=True, pre_buffer=False)
-                return DatasetDict({"train": Dataset(table, split="train")})
+                fingerprint = None if persist_fingerprint else find_arrow_fingerprint(table, split="train")
+                return DatasetDict({"train": Dataset(table, split="train", fingerprint=fingerprint)})
             if builder is not None:
                 return load_dataset(builder, data_files=key, keep_in_memory=False)
             return load_from_disk(key, keep_in_memory=False)
