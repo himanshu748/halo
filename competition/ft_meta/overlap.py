@@ -11,6 +11,7 @@ from pathlib import Path
 from competition.ft_meta.data import SPLITS, build_splits, encode_rows
 
 THRESHOLD = 0.75
+BUILTIN_DATA = Path(__file__).resolve().parent / "data"
 
 
 def tokens(text):
@@ -44,8 +45,7 @@ def load_frozen(path):
     manifest = json.loads((path / "manifest.json").read_text())
     generated = (
         build_splits(manifest["seed"])
-        if path.resolve() == Path("competition/ft_meta/data").resolve()
-        and not any((path / f"{split}.jsonl").exists() for split in SPLITS)
+        if path.resolve() == BUILTIN_DATA and not any((path / f"{split}.jsonl").exists() for split in SPLITS)
         else None
     )
     splits = {}

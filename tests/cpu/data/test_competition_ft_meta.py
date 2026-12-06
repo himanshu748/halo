@@ -30,6 +30,12 @@ def test_frozen_splits_match_generator_and_have_no_family_overlap(tmp_path):
         load_frozen(tmp_path)
 
 
+def test_load_builtin_splits_from_outside_checkout(tmp_path, monkeypatch):
+    data = Path(__file__).resolve().parents[3] / "competition/ft_meta/data"
+    monkeypatch.chdir(tmp_path)
+    assert load_frozen(data) == build_splits()
+
+
 @pytest.mark.parametrize(
     ("edit", "message"),
     [
