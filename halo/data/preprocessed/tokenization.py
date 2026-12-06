@@ -192,7 +192,12 @@ def _tokenize_native_text(
 
 
 def _map_text_rows(
-    dataset: Dataset, tokenizer: PreTrainedTokenizer, config: PreprocessingConfig, split_name: str, *, allow_native=True
+    dataset: Dataset,
+    tokenizer: PreTrainedTokenizer,
+    config: PreprocessingConfig,
+    split_name: str,
+    *,
+    allow_native=True,
 ) -> Dataset:
     """Raw-text rows through the batched processor, which leaves the rejected rows out itself."""
     kwargs = {

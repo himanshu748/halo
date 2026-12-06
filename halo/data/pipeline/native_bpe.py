@@ -26,7 +26,7 @@ _pending_builds = weakref.WeakKeyDictionary()
 
 
 class NativeBpeBuild:
-    def __init__(self, compiler):
+    def __init__(self, compiler, optimization):
         self.preparation = None
         self.directory = TemporaryDirectory(prefix="halo-bpe-")
         self.library = str(Path(self.directory.name) / "bpe.so")
@@ -35,7 +35,7 @@ class NativeBpeBuild:
                 [
                     compiler,
                     "-std=c++20",
-                    "-O3",
+                    optimization,
                     "-march=native",
                     "-pthread",
                     "-shared",
@@ -78,9 +78,9 @@ class NativeBpeBuild:
         self.directory.cleanup()
 
 
-def start_native_bpe_build():
+def start_native_bpe_build(*, optimization="-O3"):
     compiler = shutil.which("g++")
-    return NativeBpeBuild(compiler) if compiler and _SOURCE.is_file() else None
+    return NativeBpeBuild(compiler, optimization) if compiler and _SOURCE.is_file() else None
 
 
 def stage_native_bpe_build(tokenizer, build, *, backend=None):
