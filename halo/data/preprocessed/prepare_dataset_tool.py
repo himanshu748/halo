@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 import pyarrow.parquet as pq
 from accelerate import PartialState
 from datasets import Dataset, DatasetDict
+from datasets.table import InMemoryTable
 from filelock import FileLock, Timeout
 from huggingface_hub import HfApi, upload_folder
 from huggingface_hub.errors import EntryNotFoundError, RepositoryNotFoundError
@@ -146,13 +147,23 @@ def _load_local_parquet_for_text(path: str, text_field: str) -> Dataset | None:
     source_type, _bucket, key = parse_dataset_source(path)
     if source_type != "local" or data_file_builder(key) != "parquet" or not os.path.isfile(key):
         return None
-    if os.path.getsize(key) > _DIRECT_PARQUET_MAX_BYTES:
+    st = os.stat(key)
+    if st.st_size > _DIRECT_PARQUET_MAX_BYTES:
         return None
     pf = pq.ParquetFile(key, memory_map=True, pre_buffer=False)
     schema_names = set(pf.schema_arrow.names)
     if text_field not in schema_names or (schema_names & set(VLM_IMAGE_COLUMNS)):
         return None
-    return Dataset(pf.read(columns=[text_field], use_threads=True))
+    meta = pf.metadata
+    fingerprint = hashlib.blake2b(
+        (
+            f"{os.path.abspath(key)}:{st.st_size}:{st.st_mtime_ns}:"
+            f"{text_field}:{meta.num_rows}:{meta.num_row_groups}"
+        ).encode(),
+        digest_size=8,
+    ).hexdigest()
+    table = pf.read(columns=[text_field], use_threads=True)
+    return Dataset(InMemoryTable(table), fingerprint=fingerprint)
 
 
 def load_input_dataset(args: PrepareDatasetArguments) -> DatasetDict:

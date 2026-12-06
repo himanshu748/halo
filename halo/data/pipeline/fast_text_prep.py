@@ -3,6 +3,7 @@
 import atexit
 import ctypes
 import functools
+import hashlib
 import json
 import os
 import shutil
@@ -13,6 +14,7 @@ from pathlib import Path
 import numpy as np
 import pyarrow as pa
 from datasets import Dataset, DatasetInfo, Features, Value
+from datasets.table import InMemoryTable
 from tokenizers import Tokenizer
 from transformers import PreTrainedTokenizer
 
@@ -222,10 +224,11 @@ def _resolve_token_string(value: object) -> str | None:
 class FastTextPreparer:
     """Native o200k_base tokenizer + exact BFD packer operating zero-copy on Arrow string columns."""
 
-    def __init__(self, lib: ctypes.CDLL, vocab_handle: int, vocab_size: int):
+    def __init__(self, lib: ctypes.CDLL, vocab_handle: int, vocab_size: int, tokenizer_id: str = ""):
         self._lib = lib
         self._vocab_handle = vocab_handle
         self.vocab_size = vocab_size
+        self._tokenizer_id = tokenizer_id
 
     def __del__(self) -> None:
         handle = getattr(self, "_vocab_handle", None)
@@ -313,7 +316,21 @@ class FastTextPreparer:
             {"input_ids": input_ids_arr, "attention_mask": attn_arr, "seq_lengths": seq_arr},
             schema=_PACKED_TEXT_FEATURES.arrow_schema,
         )
-        return Dataset(table, info=DatasetInfo(features=_PACKED_TEXT_FEATURES)), kept
+        fingerprint = hashlib.blake2b(
+            (
+                f"{dataset._fingerprint}:{self._tokenizer_id}:{text_field}:{max_length}:"
+                f"{append_eos}:{eos_id}:{self.vocab_size}:{_PACK_BATCH_ROWS}:{n_packs}:{n_toks}:{n_seqs}:{kept}"
+            ).encode(),
+            digest_size=8,
+        ).hexdigest()
+        return (
+            Dataset(
+                InMemoryTable(table),
+                info=DatasetInfo(features=_PACKED_TEXT_FEATURES),
+                fingerprint=fingerprint,
+            ),
+            kept,
+        )
 
 
 class FastTextTokenizer:
@@ -418,7 +435,9 @@ def load_fast_text_tokenizer(
     if not handle:
         return None
     total_vocab_size = int(vocab_count.value) + len(added_tokens)
-    preparer = FastTextPreparer(lib, handle, int(vocab_count.value))
+    tok_stat = os.stat(tok_json)
+    tokenizer_id = f"{os.path.abspath(tok_json)}:{tok_stat.st_size}:{tok_stat.st_mtime_ns}:{total_vocab_size}"
+    preparer = FastTextPreparer(lib, handle, int(vocab_count.value), tokenizer_id=tokenizer_id)
     return FastTextTokenizer(
         preparer,
         tokenizer_json_path=tok_json,
@@ -464,7 +483,8 @@ def build_fast_text_preparer(tokenizer: PreTrainedTokenizer | FastTextTokenizer)
             ctypes.byref(vocab_count),
         )
         if handle and int(vocab_count.value) + len(added_tokens) == len(tokenizer):
-            return FastTextPreparer(lib, handle, int(vocab_count.value))
+            tokenizer_id = hashlib.blake2b(raw_bytes, digest_size=8).hexdigest()
+            return FastTextPreparer(lib, handle, int(vocab_count.value), tokenizer_id=tokenizer_id)
         if handle:
             lib.fast_vocab_destroy(ctypes.c_void_p(handle))
         return None
@@ -492,4 +512,5 @@ def build_fast_text_preparer(tokenizer: PreTrainedTokenizer | FastTextTokenizer)
     )
     if not handle:
         return None
-    return FastTextPreparer(lib, handle, len(vocab))
+    tokenizer_id = hashlib.blake2b(raw_bytes, digest_size=8).hexdigest()
+    return FastTextPreparer(lib, handle, len(vocab), tokenizer_id=tokenizer_id)
