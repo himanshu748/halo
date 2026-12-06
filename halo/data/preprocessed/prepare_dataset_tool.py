@@ -21,6 +21,7 @@ from transformers import AutoConfig, AutoProcessor, AutoTokenizer, PreTrainedTok
 from halo.checkpoint.atomic import DISPLACED_SUFFIX, clear_staging_path
 from halo.data.collators.collator_rules import reject_unpackable_family
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS
+from halo.data.pipeline.byte_bpe import LocalByteBPETokenizer, load_local_byte_bpe
 from halo.data.pipeline.coordinated_map import dataset_num_proc_override, ensure_cache_dir, scratch_dataset_maps
 from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.preparation import preprocess_dataset
@@ -38,6 +39,7 @@ from halo.data.sources.s3_client import S3Client
 from halo.data.vlm_render import apply_image_pixel_bounds
 from halo.hardware import available_cpu_count, available_host_ram_bytes
 from halo.model_loading.tokenizer_setup import adopt_tokenizer_chat_template, resolve_tokenizer, set_run_chat_template
+from halo.runtime.ranks import is_multi_rank_run
 
 logger = logging.getLogger(__name__)
 
@@ -96,7 +98,26 @@ def apply_tokenizer_overrides(tokenizer, config: PreprocessingConfig) -> None:
         tokenizer.pad_token = tokenizer.eos_token
 
 
-def load_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer:
+def load_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer | LocalByteBPETokenizer:
+    if (
+        config.mode == "text"
+        and config.tokenizer_backend == "hf"
+        and not config.is_vlm
+        and not config.trust_remote_code
+        and not config.train_on_completions_only
+        and not config.pad_token
+        and not config.eos_token
+        and not config.bos_token
+        and not config.chat_template
+        and not is_multi_rank_run()
+    ):
+        native = load_local_byte_bpe(config.model_name_or_path, lambda: _load_hf_tokenizer(config))
+        if native is not None:
+            return native
+    return _load_hf_tokenizer(config)
+
+
+def _load_hf_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer:
     logger.info(f"Loading tokenizer from {config.model_name_or_path}")
     tokenizer = AutoTokenizer.from_pretrained(config.model_name_or_path, trust_remote_code=config.trust_remote_code)
     apply_tokenizer_overrides(tokenizer, config)

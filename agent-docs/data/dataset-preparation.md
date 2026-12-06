@@ -83,8 +83,12 @@ Compatible byte-level BPEs can read Arrow string buffers directly. The encoder i
 using the loaded tokenizer's vocabulary and merge ranks. The splitter recognizes a specific byte-level BPE pattern
 and looks up Unicode categories from the installed Hugging Face Tokenizers regex engine as needed. Each worker can
 reuse recent short-piece encodings keyed by the exact bytes. If the build or tokenizer is unsupported, the map uses
-Hugging Face. Rows with added-token matches also use Hugging Face.
+Hugging Face. Literal added tokens use leftmost-longest matching before the split; rows that might match
+an added token with normalization, whitespace stripping, or a word boundary go through Hugging Face.
 For a single-rank bake, bounded Arrow inputs without row indices use threads and return an in-memory token table.
+For compatible local tokenizer snapshots in this path, the vocabulary, merge ranks and EOS ID come from the
+tokenizer files. After native encoding, only deferred rows need the Hugging Face tokenizer. Other tokenizer
+operations can still load it on first use, including access to full tokenizer metadata.
 Larger, indexed or multi-rank inputs keep the coordinated map. Small local Parquet inputs to the offline tool can be
 read through a memory map without staging an intermediate Arrow file.
 

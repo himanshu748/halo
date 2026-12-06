@@ -1,12 +1,18 @@
 """Compare native Arrow tokenization against the same live Hugging Face BPE."""
 
+import json
 from itertools import product
 
 import pyarrow as pa
 import pytest
-from tokenizers import Regex, Tokenizer, models, normalizers, pre_tokenizers
+from datasets import Dataset
+from tokenizers import AddedToken, Regex, Tokenizer, models, normalizers, pre_tokenizers
 
 from halo.data.pipeline.byte_bpe import _SPLIT, compiled_byte_bpe, encode_byte_bpe, encode_threaded_byte_bpe
+from halo.data.preprocessed import prepare_dataset_tool
+from halo.data.preprocessed.metadata import PreprocessingConfig
+from halo.data.preprocessed.prepare_dataset_tool import load_tokenizer
+from halo.data.preprocessed.tokenization import tokenize_dataset
 
 
 def _backend():
@@ -98,6 +104,56 @@ def test_native_arrow_blocks_share_mask_and_own_ids_after_encoder_teardown():
     expected = [item.ids for item in backend.encode_batch_fast(rows, add_special_tokens=False)]
     assert table["input_ids"].to_pylist() == expected
     assert table["attention_mask"].to_pylist() == [[1] * len(ids) for ids in expected]
+
+
+def test_local_native_tokenizer_defers_only_complex_added_matches(tmp_path, monkeypatch):
+    backend = _backend()
+    backend.add_tokens(
+        [
+            AddedToken("世界", normalized=False),
+            AddedToken("a<x>", normalized=False),
+            AddedToken(" strip ", lstrip=True, rstrip=True, single_word=True),
+        ]
+    )
+    backend.save(str(tmp_path / "tokenizer.json"))
+    (tmp_path / "config.json").write_text(json.dumps({"model_type": "mistral3"}))
+    (tmp_path / "tokenizer_config.json").write_text(
+        json.dumps({"tokenizer_class": "TokenizersBackend", "backend": "tokenizers"})
+    )
+    config = PreprocessingConfig(model_name_or_path=str(tmp_path), mode="text", pack_sequences=True, num_proc=2)
+    real_loader = prepare_dataset_tool._load_hf_tokenizer
+    calls = []
+    deferred = []
+
+    class RecordedBackend:
+        def encode_batch_fast(self, rows, **kwargs):
+            deferred.extend(rows)
+            return backend.encode_batch_fast(rows, **kwargs)
+
+    def load_hf(config):
+        calls.append(config.model_name_or_path)
+
+        class Fallback:
+            backend_tokenizer = RecordedBackend()
+
+        return Fallback()
+
+    monkeypatch.setattr(prepare_dataset_tool, "_load_hf_tokenizer", load_hf)
+    tokenizer = load_tokenizer(config)
+    plain = ["aa<x><x>", "世界<x>世界", "foo a<x> 👨\r\n", "aaa"]
+    complex_row = "foo    strip    世界"
+    for rows in (plain, [plain[0], complex_row, *plain[1:]]):
+        result = tokenize_dataset(Dataset.from_dict({"text": rows}), tokenizer, config)
+        expected = [encoding.ids for encoding in backend.encode_batch_fast(rows, add_special_tokens=False)]
+        assert result.to_dict() == {"input_ids": expected, "attention_mask": [[1] * len(ids) for ids in expected]}
+        assert deferred == ([complex_row] if complex_row in rows else [])
+        assert calls == ([str(tmp_path)] if deferred else [])
+
+    live = real_loader(config).backend_tokenizer
+    rows = [*plain, complex_row]
+    assert [encoding.ids for encoding in live.encode_batch_fast(rows, add_special_tokens=False)] == [
+        encoding.ids for encoding in backend.encode_batch_fast(rows, add_special_tokens=False)
+    ]
 
 
 if __name__ == "__main__":

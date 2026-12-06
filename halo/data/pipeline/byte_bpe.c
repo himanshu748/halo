@@ -12,7 +12,7 @@
 typedef struct { uint32_t rank, id; } Merge;
 typedef struct { uint64_t pair; uint32_t rank1, id; } MergeSlot;
 typedef struct { const unsigned char *text; uint32_t size, id; } VocabSlot;
-typedef struct { const unsigned char *text; uint32_t size, next; } Special;
+typedef struct { const unsigned char *text; uint32_t size, next; int32_t id; bool complex; } Special;
 typedef struct { uint32_t id, prev, next; } Node;
 typedef struct { uint32_t rank, left, a, b, merged; } Event;
 typedef struct {
@@ -29,6 +29,7 @@ typedef struct {
     uint32_t first_added[256], bytes[256];
     atomic_short unicode[UNICODE_POINTS];
     unsigned char *pieces, *specials;
+    bool has_complex;
 } Encoder;
 
 typedef struct {
@@ -234,15 +235,19 @@ static size_t ascii_piece(const unsigned char *p, const unsigned char *end) {
     return p == letters || (p != end && *p >= 128) ? 0 : (size_t)(p - start);
 }
 
-static bool has_added_token(const Encoder *e, const unsigned char *p, const unsigned char *end) {
+static const unsigned char *find_added(const Encoder *e, const unsigned char *p, const unsigned char *end,
+                                       const Special **match, bool complex_only) {
+    *match = NULL;
     while (p < end) {
         for (uint32_t i = e->first_added[*p]; i; i = e->added[i - 1].next) {
             const Special *token = &e->added[i - 1];
-            if ((size_t)(end - p) >= token->size && memcmp(p, token->text, token->size) == 0) return true;
+            if ((!complex_only || token->complex) && (!*match || token->size > (*match)->size) &&
+                (size_t)(end - p) >= token->size && memcmp(p, token->text, token->size) == 0) *match = token;
         }
+        if (*match) return p;
         ++p;
     }
-    return false;
+    return end;
 }
 
 enum {
@@ -351,7 +356,8 @@ void byte_bpe_destroy(Encoder *e) {
 void *byte_bpe_create(
     const char *pieces, const uint32_t *offsets,
     const uint32_t *ids, uint32_t count, const uint32_t *merges, uint32_t merge_count, const uint32_t *bytes,
-    const char *specials, const uint32_t *special_offsets, uint32_t n_specials, int ignore_merges
+    const char *specials, const uint32_t *special_offsets, const int32_t *special_ids, const uint8_t *complex,
+    uint32_t n_specials, int ignore_merges
 ) {
     Encoder *e = calloc(1, sizeof(*e));
     if (!e) return NULL;
@@ -386,7 +392,8 @@ void *byte_bpe_create(
         for (uint32_t i = 0; i < n_specials; ++i) {
             const unsigned char *p = e->specials + special_offsets[i];
             uint32_t n = special_offsets[i + 1] - special_offsets[i];
-            e->added[i] = (Special){p, n, e->first_added[*p]};
+            e->added[i] = (Special){p, n, e->first_added[*p], special_ids[i], complex[i]};
+            e->has_complex |= complex[i];
             e->first_added[*p] = i + 1;
         }
     }
@@ -427,15 +434,23 @@ int byte_bpe_encode(Encoder *e, Scratch *s, const unsigned char *text, const int
         const int32_t size = input_offsets[j + 1] - input_offsets[j];
         if (size == 0) continue;
         const unsigned char *start = text + input_offsets[j], *end = start + size;
-        if (has_added_token(e, start, end)) {
+        const Special *match;
+        if (e->has_complex && find_added(e, start, end, &match, true) != end) {
             fallback[i] = 1;
             continue;
         }
         const unsigned char *p = start;
+        const unsigned char *boundary = find_added(e, p, end, &match, false);
         while (p < end) {
-            const unsigned char *next = split_piece(e, p, end, hf_mask);
-            if (next <= p || !encode_piece(e, s, p, next - p)) goto done;
-            p = next;
+            if (p == boundary) {
+                if (!append(s, &match->id, 1)) goto done;
+                p += match->size;
+                boundary = find_added(e, p, end, &match, false);
+            } else {
+                const unsigned char *next = split_piece(e, p, boundary, hf_mask);
+                if (next <= p || !encode_piece(e, s, p, next - p)) goto done;
+                p = next;
+            }
             if (limit >= 0 && s->length - offsets[i] >= (size_t)limit) break;
         }
         if (limit >= 0 && s->length - offsets[i] > (size_t)limit) s->length = (size_t)offsets[i] + limit;

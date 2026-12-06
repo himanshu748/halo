@@ -8,7 +8,7 @@ import json
 import logging
 import subprocess
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import local
@@ -17,6 +17,7 @@ import multiprocess
 import numpy as np
 import pyarrow as pa
 from tokenizers import Regex, pre_tokenizers
+from transformers.models.auto.tokenization_auto import TOKENIZER_MAPPING_NAMES
 
 logger = logging.getLogger(__name__)
 
@@ -83,10 +84,10 @@ def _compatible_split(state: dict) -> str | None:
         for key in ("dropout", "unk_token", "continuing_subword_prefix", "end_of_word_suffix", "byte_fallback")
     ):
         return None
-    if any(
-        not item["content"] or any(item.get(key) for key in ("single_word", "lstrip", "rstrip", "normalized"))
-        for item in state.get("added_tokens", [])
-    ):
+    added = state.get("added_tokens", [])
+    if any(not item["content"] or type(item["id"]) is not int or not 0 <= item["id"] < 2**31 for item in added):
+        return None
+    if len({item["content"] for item in added}) != len(added):
         return None
     return split["pattern"]["Regex"]
 
@@ -105,12 +106,18 @@ def _model_buffers(state: dict):
     for i, pair in enumerate(model["merges"]):
         left, right = pair.split(" ") if isinstance(pair, str) else pair
         merges[i] = vocab[left], vocab[right], vocab[left + right]
-    specials, special_offsets = _flatten_strings([item["content"].encode() for item in state.get("added_tokens", [])])
-    return pieces, offsets, ids, merges, byte_ids, specials, special_offsets
+    added = state.get("added_tokens", [])
+    specials, special_offsets = _flatten_strings([item["content"].encode() for item in added])
+    special_ids = np.array([item["id"] for item in added], dtype=np.int32)
+    complex_tokens = np.array(
+        [any(item.get(key) for key in ("single_word", "lstrip", "rstrip", "normalized")) for item in added],
+        dtype=np.uint8,
+    )
+    return pieces, offsets, ids, merges, byte_ids, specials, special_offsets, special_ids, complex_tokens
 
 
 def _load_model(library: ct.CDLL, state: dict, buffers) -> int:
-    pieces, offsets, ids, merges, byte_ids, specials, special_offsets = buffers
+    pieces, offsets, ids, merges, byte_ids, specials, special_offsets, special_ids, complex_tokens = buffers
     return library.byte_bpe_create(
         pieces,
         offsets.ctypes.data,
@@ -121,13 +128,15 @@ def _load_model(library: ct.CDLL, state: dict, buffers) -> int:
         byte_ids.ctypes.data,
         specials,
         special_offsets.ctypes.data,
+        special_ids.ctypes.data,
+        complex_tokens.ctypes.data,
         len(special_offsets) - 1,
         state["model"].get("ignore_merges", False),
     )
 
 
 @contextlib.contextmanager
-def compiled_byte_bpe(backend) -> Iterator[str | None]:
+def compiled_byte_bpe(backend=None, *, model: tuple[bytes, dict] | None = None) -> Iterator[str | None]:
     """An encoder inherited by forked map workers, or None if its semantics or build cannot be supported."""
     with tempfile.TemporaryDirectory(prefix="halo-byte-bpe-") as directory:
         path = str(Path(directory) / "encoder.so")
@@ -136,13 +145,16 @@ def compiled_byte_bpe(backend) -> Iterator[str | None]:
             if multiprocess.get_start_method() != "fork":
                 yield_native = None
             else:
-                serialized = backend.to_str()
-                state = json.loads(serialized)
+                if model is None:
+                    serialized = backend.to_str().encode()
+                    state = json.loads(serialized)
+                else:
+                    serialized, state = model
                 regex = _compatible_split(state)
                 yield_native = None
                 if regex:
                     source = _SOURCE.read_bytes()
-                    signature = hashlib.sha256(source + serialized.encode()).hexdigest()
+                    signature = hashlib.sha256(source + serialized).hexdigest()
                     with ThreadPoolExecutor(max_workers=1) as pool:
                         build = pool.submit(
                             subprocess.run,
@@ -172,6 +184,8 @@ def compiled_byte_bpe(backend) -> Iterator[str | None]:
                         _N,
                         _P,
                         ct.c_char_p,
+                        _P,
+                        _P,
                         _P,
                         _N,
                         ct.c_int,
@@ -219,6 +233,86 @@ def compiled_byte_bpe(backend) -> Iterator[str | None]:
                 library.byte_bpe_destroy(encoder)
 
 
+class LocalByteBPETokenizer:
+    """Use the local fast model for native text batches and load the HF wrapper on demand."""
+
+    def __init__(self, model, eos: int | None, load_hf: Callable):
+        self.model = model
+        self.eos_token_id = eos
+        self._load_hf = load_hf
+        self._hf = None
+
+    def hugging_face(self):
+        if self._hf is None:
+            self._hf = self._load_hf()
+        return self._hf
+
+    def encode_batch_fast(self, *args, **kwargs):
+        return self.hugging_face().backend_tokenizer.encode_batch_fast(*args, **kwargs)
+
+    def __getattr__(self, name):
+        if name.startswith("_"):
+            raise AttributeError(name)
+        return getattr(self.hugging_face(), name)
+
+    def __call__(self, *args, **kwargs):
+        return self.hugging_face()(*args, **kwargs)
+
+    def __len__(self):
+        return len(self.hugging_face())
+
+
+def load_local_byte_bpe(directory: str, load_hf: Callable) -> LocalByteBPETokenizer | None:
+    root = Path(directory)
+    model = root / "tokenizer.json"
+    if not model.is_file() or any(
+        (root / name).exists() for name in ("added_tokens.json", "special_tokens_map.json", "tokenizer.model")
+    ):
+        return None
+    try:
+        model_config = json.loads((root / "config.json").read_bytes())
+        if (
+            model_config.get("auto_map")
+            or model_config.get("tokenizer_class") not in (None, "TokenizersBackend")
+            or TOKENIZER_MAPPING_NAMES.get(model_config.get("model_type")) != "TokenizersBackend"
+        ):
+            return None
+        config = json.loads((root / "tokenizer_config.json").read_bytes())
+        names = {"bos_token", "eos_token", "pad_token", "unk_token"}
+        if (
+            not isinstance(config, dict)
+            or config.get("tokenizer_class") != "TokenizersBackend"
+            or config.get("backend") != "tokenizers"
+            or config.keys()
+            - (names | {"backend", "tokenizer_class", "extra_special_tokens", "model_max_length", "processor_class"})
+            or type(config.get("model_max_length", 0)) is not int
+        ):
+            return None
+        extras = config.get("extra_special_tokens", [])
+        tokens = [config[name] for name in names if config.get(name) is not None]
+        if not isinstance(extras, list) or not all(isinstance(token, str) and token for token in [*tokens, *extras]):
+            return None
+        serialized = model.read_bytes()
+        state = json.loads(serialized)
+        if state.get("version") != "1.0" or _compatible_split(state) is None:
+            return None
+        vocab = state["model"]["vocab"]
+        next_id = len(vocab)
+        for item in state["added_tokens"]:
+            expected = vocab.get(item["content"])
+            if expected is None:
+                expected = next_id
+                next_id += 1
+            if item["id"] != expected:
+                return None
+        added = {item["content"]: item["id"] for item in state["added_tokens"] if item.get("special") is True}
+        if any(token not in added or vocab.get(token) != added[token] for token in [*tokens, *extras]):
+            return None
+        return LocalByteBPETokenizer((serialized, state), added.get(config.get("eos_token")), load_hf)
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return None
+
+
 class _OwnedOutput:
     def __init__(self, library, scratch):
         self._free = library.byte_bpe_free_output
@@ -255,16 +349,16 @@ def encode_byte_bpe(
         chunks = column.chunks if isinstance(column, pa.ChunkedArray) else [column]
         blocks = []
         for chunk in chunks:
-            block = _encode_block(library, encoder, scratch, chunk, limit, eos, backend)
+            block = _encode_block(library, encoder, scratch, chunk, limit, eos)
             if block is None:
                 return None
-            blocks.append(block)
+            blocks.append(_finish_block(block, limit, eos, backend))
         return _assemble_blocks(blocks)
     finally:
         library.byte_bpe_free_scratch(scratch)
 
 
-def _encode_block(library, encoder, scratch, strings, limit, eos, backend):
+def _encode_block(library, encoder, scratch, strings, limit, eos):
     validity, positions, text = strings.buffers()
     offsets = np.empty(len(strings) + 1, dtype=np.int32)
     fallback = np.zeros(len(strings), dtype=np.uint8)
@@ -289,6 +383,11 @@ def _encode_block(library, encoder, scratch, strings, limit, eos, backend):
         buffer = pa.foreign_buffer(owner.address, int(offsets[-1]) * 4, base=owner)
     else:
         buffer = pa.py_buffer(b"")
+    return strings, fallback, offsets, buffer
+
+
+def _finish_block(block, limit, eos, backend):
+    strings, fallback, offsets, buffer = block
     if fallback.any():
         offsets, buffer = _replace_fallback(strings, fallback, offsets, buffer, limit, eos, backend)
     keep = np.append(True, offsets[1:] != offsets[:-1])
@@ -344,7 +443,7 @@ def encode_threaded_byte_bpe(
     def encode(batch):
         if not state.scratch:
             return None
-        return _encode_block(library, encoder, state.scratch, batch, limit, eos, backend)
+        return _encode_block(library, encoder, state.scratch, batch, limit, eos)
 
     blocks = []
     try:
@@ -356,4 +455,4 @@ def encode_threaded_byte_bpe(
     finally:
         for scratch in scratches:
             library.byte_bpe_free_scratch(scratch)
-    return _assemble_blocks(blocks)
+    return _assemble_blocks([_finish_block(block, limit, eos, backend) for block in blocks])

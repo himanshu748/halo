@@ -24,7 +24,12 @@ from halo.data.completion_spans import (
     resolve_span_bounds,
 )
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS, reject_unsupported_media_parts, resolve_json_value
-from halo.data.pipeline.byte_bpe import compiled_byte_bpe, encode_byte_bpe, encode_threaded_byte_bpe
+from halo.data.pipeline.byte_bpe import (
+    LocalByteBPETokenizer,
+    compiled_byte_bpe,
+    encode_byte_bpe,
+    encode_threaded_byte_bpe,
+)
 from halo.data.pipeline.coordinated_map import coordinated_filter, coordinated_map, resolve_map_num_proc
 from halo.data.pipeline.rejected_rows import is_valid_example, report_rejected_rows
 from halo.data.pipeline.text_rows import (
@@ -171,6 +176,35 @@ def _drop_rejected_rows(
     return filtered
 
 
+def _arrow_text_input(dataset: Dataset, config: PreprocessingConfig) -> bool:
+    return (
+        dataset.format["type"] is None
+        and dataset.features.get(config.text_field) == Value("string")
+        and (config.pack_sequences or config.max_length > 0)
+    )
+
+
+def _threaded_text_map(dataset, config, key, eos, backend, workers):
+    if is_multi_rank_run() or dataset._indices is not None:
+        return None
+    column = dataset.data.column(config.text_field)
+    available = available_host_ram_bytes()
+    budget = min(_TEXT_IN_MEMORY_BYTES, available // 4) if available is not None else 0
+    if 5 * column.nbytes + 9 * len(column) > budget:
+        return None
+    limit = -1 if config.pack_sequences else config.max_length - int(eos is not None)
+    table = encode_threaded_byte_bpe(
+        key, column, limit, -1 if eos is None else eos, backend, min(workers, available_cpu_count())
+    )
+    if table is None:
+        return None
+    return Dataset(
+        InMemoryTable(table),
+        info=DatasetInfo(features=_TEXT_OUTPUT_FEATURES),
+        fingerprint=Hasher.hash((dataset._fingerprint, key, config.text_field, limit, eos)),
+    )
+
+
 def _map_text_rows(
     dataset: Dataset, tokenizer: PreTrainedTokenizer, config: PreprocessingConfig, split_name: str
 ) -> Dataset:
@@ -194,11 +228,7 @@ def _map_text_rows(
     field = config.text_field
     eos = tokenizer.eos_token_id if config.append_eos else None
     limit = -1 if config.pack_sequences else config.max_length - int(eos is not None)
-    arrow_strings = (
-        dataset.format["type"] is None
-        and dataset.features.get(field) == Value("string")
-        and (config.pack_sequences or config.max_length > 0)
-    )
+    arrow_strings = _arrow_text_input(dataset, config)
     with compiled_byte_bpe(backend) if arrow_strings else nullcontext() as key:
         if key is None:
             if arrow_strings:
@@ -206,26 +236,7 @@ def _map_text_rows(
             tokenized = coordinated_map(dataset, process, input_columns=[field], **options)
         else:
             logger.info("Using native byte BPE for %s", split_name)
-            tokenized = None
-            if not is_multi_rank_run() and dataset._indices is None:
-                column = dataset.data.column(field)
-                available = available_host_ram_bytes()
-                budget = min(_TEXT_IN_MEMORY_BYTES, available // 4) if available is not None else 0
-                if 5 * column.nbytes + 9 * len(column) <= budget:
-                    table = encode_threaded_byte_bpe(
-                        key,
-                        column,
-                        limit,
-                        -1 if eos is None else eos,
-                        backend,
-                        min(options["num_proc"], available_cpu_count()),
-                    )
-                    if table is not None:
-                        tokenized = Dataset(
-                            InMemoryTable(table),
-                            info=DatasetInfo(features=_TEXT_OUTPUT_FEATURES),
-                            fingerprint=Hasher.hash((dataset._fingerprint, key, field, limit, eos)),
-                        )
+            tokenized = _threaded_text_map(dataset, config, key, eos, backend, options["num_proc"])
 
             def process_arrow(batch):
                 column = batch[field]
@@ -237,6 +248,11 @@ def _map_text_rows(
 
             if tokenized is None:
                 tokenized = coordinated_map(dataset.with_format("arrow"), process_arrow, **options).with_format(None)
+    _report_text_rejections(dataset, tokenized, config, split_name)
+    return tokenized
+
+
+def _report_text_rejections(dataset, tokenized, config, split_name):
     _report_dropped_rows(
         len(dataset),
         len(tokenized),
@@ -249,7 +265,6 @@ def _map_text_rows(
         context=f"tokenization of '{split_name}' (rows over max_length={config.max_length})",
         max_length=config.max_length,
     )
-    return tokenized
 
 
 def _reject_fully_masked_labels(tokenized: Dataset, split_name: str) -> None:
@@ -335,7 +350,7 @@ def _bake_labels(
 
 def tokenize_dataset(
     dataset: Dataset,
-    tokenizer: PreTrainedTokenizer,
+    tokenizer: PreTrainedTokenizer | LocalByteBPETokenizer,
     config: PreprocessingConfig,
     split_name: str = "train",
     *,
@@ -345,6 +360,26 @@ def tokenize_dataset(
     Refuses ``reasoning_effort_field`` under a template that renders no level, as run setup does, since a run training
     the baked rows renders none of them."""
     reject_unrendered_reasoning_effort(tokenizer, config.reasoning_effort_field)
+    if isinstance(tokenizer, LocalByteBPETokenizer):
+        if (
+            config.mode == "text"
+            and config.tokenizer_backend == "hf"
+            and not config.train_on_completions_only
+            and _arrow_text_input(dataset, config)
+            and not is_multi_rank_run()
+            and dataset._indices is None
+        ):
+            with compiled_byte_bpe(model=tokenizer.model) as key:
+                if key is not None:
+                    eos = tokenizer.eos_token_id if config.append_eos else None
+                    tokenized = _threaded_text_map(
+                        dataset, config, key, eos, tokenizer, resolve_map_num_proc(config.num_proc)
+                    )
+                    if tokenized is not None:
+                        logger.info("Using local native byte BPE for %s", split_name)
+                        _report_text_rejections(dataset, tokenized, config, split_name)
+                        return tokenized
+        tokenizer = tokenizer.hugging_face()
     tokenizer = resolve_tokenizer_backend(tokenizer, config.tokenizer_backend)
     if config.mode != "text" and eos_token_ids is None:
         eos_token_ids = resolve_label_eos_token_ids(config, tokenizer)
