@@ -5,6 +5,7 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
+import pyarrow as pa
 import torch
 from datasets import Dataset, Features, Value
 from jinja2 import TemplateError
@@ -22,6 +23,7 @@ from halo.data.completion_spans import (
 )
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS, reject_unsupported_media_parts, resolve_json_value
 from halo.data.pipeline.coordinated_map import coordinated_filter, coordinated_map, resolve_map_num_proc
+from halo.data.pipeline.native_bpe import build_native_bpe
 from halo.data.pipeline.rejected_rows import is_valid_example, report_rejected_rows
 from halo.data.pipeline.text_rows import (
     build_chat_row_processor,
@@ -168,24 +170,43 @@ def _map_text_rows(
 ) -> Dataset:
     """Raw-text rows through the batched processor, which leaves the rejected rows out itself."""
     num_threads = resolve_map_num_proc(config.num_proc)
-    tokenized = coordinated_map(
-        dataset,
-        build_text_batch_processor(
-            tokenizer=tokenizer,
+    native_bpe = build_native_bpe(tokenizer, num_threads)
+    if (
+        native_bpe is not None
+        and dataset._indices is None
+        and config.text_field in dataset.column_names
+        and (
+            pa.types.is_string(dataset.data.column(config.text_field).type)
+            or pa.types.is_large_string(dataset.data.column(config.text_field).type)
+        )
+    ):
+        table = native_bpe.encode_arrow_column(
+            dataset.data.column(config.text_field),
+            eos_id=tokenizer.eos_token_id,
             max_length=config.max_length,
-            text_field=config.text_field,
             append_eos=config.append_eos,
             truncate=not config.pack_sequences,
-            num_threads=num_threads,
-        ),
-        desc=f"tokenizing {split_name}",
-        num_proc=None,
-        # Every source column goes, as at runtime: a source `labels` column would otherwise be baked as targets.
-        remove_columns=list(dataset.column_names),
-        batched=True,
-        batch_size=_TEXT_MAP_BATCH_ROWS,
-        features=_TEXT_OUTPUT_FEATURES,
-    )
+        )
+        tokenized = Dataset(table)
+    else:
+        tokenized = coordinated_map(
+            dataset,
+            build_text_batch_processor(
+                tokenizer=tokenizer,
+                max_length=config.max_length,
+                text_field=config.text_field,
+                append_eos=config.append_eos,
+                truncate=not config.pack_sequences,
+                num_threads=num_threads,
+            ),
+            desc=f"tokenizing {split_name}",
+            num_proc=None,
+            # Every source column goes, as at runtime: a source `labels` column would otherwise be baked as targets.
+            remove_columns=list(dataset.column_names),
+            batched=True,
+            batch_size=_TEXT_MAP_BATCH_ROWS,
+            features=_TEXT_OUTPUT_FEATURES,
+        )
     _report_dropped_rows(
         len(dataset),
         len(tokenized),
