@@ -3,6 +3,8 @@
 import json
 import unittest
 
+import pytest
+
 from competition.ft_mistral.data import (
     DATA_SEED,
     EVAL_ROWS,
@@ -40,3 +42,7 @@ class InventoryExamplesTest(unittest.TestCase):
         self.assertTrue(exact_match(' [ "abc", "bbb" ] ', label))
         for wrong in ('["bbb","abc"]', '["abc","bbb","bbb"]', '{"skus":["abc","bbb"]}', label + "\nDone."):
             self.assertFalse(exact_match(wrong, label))
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))
