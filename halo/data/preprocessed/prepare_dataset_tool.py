@@ -148,10 +148,11 @@ def _load_local_parquet_for_text(path: str, text_field: str) -> Dataset | None:
         return None
     if os.path.getsize(key) > _DIRECT_PARQUET_MAX_BYTES:
         return None
-    schema_names = set(pq.read_schema(key).names)
+    pf = pq.ParquetFile(key, memory_map=True, pre_buffer=False)
+    schema_names = set(pf.schema_arrow.names)
     if text_field not in schema_names or (schema_names & set(VLM_IMAGE_COLUMNS)):
         return None
-    return Dataset(pq.read_table(key, columns=[text_field], use_threads=True))
+    return Dataset(pf.read(columns=[text_field], use_threads=True))
 
 
 def load_input_dataset(args: PrepareDatasetArguments) -> DatasetDict:

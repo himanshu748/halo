@@ -1,6 +1,7 @@
 // Fast multi-threaded ByteLevel BPE tokenizer + BFD packer for Halo raw-text preparation.
 // Pure C11, zero external dependencies, fast in-clock gcc compilation.
 
+#define _POSIX_C_SOURCE 200809L
 #include "_ucd_tables.h"
 
 #include <pthread.h>
@@ -711,13 +712,57 @@ typedef struct {
     size_t total_seqs;
 } PackedBatchPlan;
 
+typedef struct {
+    uint32_t* counts;
+    uint32_t* order;
+    uint64_t* bits;
+    int32_t* q_head;
+    int32_t* q_tail;
+    int32_t* bin_next_in_q;
+    int32_t* bin_item_head;
+    int32_t* bin_item_tail;
+    int32_t* item_next;
+    size_t max_rows;
+    int32_t seq_length;
+    size_t nwords;
+} PackScratch;
+
+static void pack_scratch_init(PackScratch* sc, size_t max_rows, int32_t seq_length) {
+    sc->max_rows = max_rows;
+    sc->seq_length = seq_length;
+    sc->nwords = (size_t)(seq_length >> 6) + 2;
+    sc->counts = (uint32_t*)malloc((size_t)(seq_length + 1) * sizeof(uint32_t));
+    sc->order = (uint32_t*)malloc(max_rows * sizeof(uint32_t));
+    sc->bits = (uint64_t*)malloc(sc->nwords * sizeof(uint64_t));
+    sc->q_head = (int32_t*)malloc((size_t)(seq_length + 1) * sizeof(int32_t));
+    sc->q_tail = (int32_t*)malloc((size_t)(seq_length + 1) * sizeof(int32_t));
+    sc->bin_next_in_q = (int32_t*)malloc(max_rows * sizeof(int32_t));
+    sc->bin_item_head = (int32_t*)malloc(max_rows * sizeof(int32_t));
+    sc->bin_item_tail = (int32_t*)malloc(max_rows * sizeof(int32_t));
+    sc->item_next = (int32_t*)malloc(max_rows * sizeof(int32_t));
+}
+
+static void pack_scratch_free(PackScratch* sc) {
+    free(sc->counts);
+    free(sc->order);
+    free(sc->bits);
+    free(sc->q_head);
+    free(sc->q_tail);
+    free(sc->bin_next_in_q);
+    free(sc->bin_item_head);
+    free(sc->bin_item_tail);
+    free(sc->item_next);
+}
+
 static void pack_bfd_batch_plan(
     const int32_t* row_lens,
     size_t num_rows,
     int32_t seq_length,
+    PackScratch* sc,
     PackedBatchPlan* res
 ) {
-    uint32_t* counts = (uint32_t*)calloc((size_t)(seq_length + 1), sizeof(uint32_t));
+    uint32_t* counts = sc->counts;
+    memset(counts, 0, (size_t)(seq_length + 1) * sizeof(uint32_t));
     for (size_t i = 0; i < num_rows; ++i) {
         counts[row_lens[i]]++;
     }
@@ -727,34 +772,31 @@ static void pack_bfd_batch_plan(
         counts[len] = total_ord;
         total_ord += c;
     }
-    uint32_t* order = (uint32_t*)malloc(num_rows * sizeof(uint32_t));
+    uint32_t* order = sc->order;
     for (size_t i = 0; i < num_rows; ++i) {
         order[counts[row_lens[i]]++] = (uint32_t)i;
     }
-    free(counts);
 
-    size_t nwords = (size_t)(seq_length >> 6) + 2;
-    uint64_t* bits = (uint64_t*)calloc(nwords, sizeof(uint64_t));
+    size_t nwords = sc->nwords;
+    uint64_t* bits = sc->bits;
+    memset(bits, 0, nwords * sizeof(uint64_t));
     bits[seq_length >> 6] |= (1ULL << (seq_length & 63));
 
-    // Intrusive FIFO linked list of bins per remaining-space bucket (O(1) push/pop, zero per-bucket mallocs!).
-    int32_t* q_head = (int32_t*)malloc((size_t)(seq_length + 1) * sizeof(int32_t));
-    int32_t* q_tail = (int32_t*)malloc((size_t)(seq_length + 1) * sizeof(int32_t));
+    int32_t* q_head = sc->q_head;
+    int32_t* q_tail = sc->q_tail;
     memset(q_head, 0xFF, (size_t)(seq_length + 1) * sizeof(int32_t));
     memset(q_tail, 0xFF, (size_t)(seq_length + 1) * sizeof(int32_t));
 
-    // At most num_rows bins; store items per bin as intrusive linked list (head/tail per bin, next per item).
-    int32_t* bin_next_in_q = (int32_t*)malloc(num_rows * sizeof(int32_t));
-    int32_t* bin_item_head = (int32_t*)malloc(num_rows * sizeof(int32_t));
-    int32_t* bin_item_tail = (int32_t*)malloc(num_rows * sizeof(int32_t));
-    int32_t* item_next = (int32_t*)malloc(num_rows * sizeof(int32_t));
+    int32_t* bin_next_in_q = sc->bin_next_in_q;
+    int32_t* bin_item_head = sc->bin_item_head;
+    int32_t* bin_item_tail = sc->bin_item_tail;
+    int32_t* item_next = sc->item_next;
     int32_t num_bins = 0;
 
     for (size_t oi = 0; oi < num_rows; ++oi) {
         uint32_t idx = order[oi];
         int32_t length = row_lens[idx];
 
-        // Best-fit search in bitset
         size_t w = (size_t)(length >> 6);
         uint64_t word = bits[w] & (~0ULL << (length & 63));
         int32_t space = seq_length;
@@ -825,15 +867,6 @@ static void pack_bfd_batch_plan(
         res->seq_offsets[b + 1] = (int32_t)seq_pos;
     }
     res->total_tokens = tok_pos;
-
-    free(order);
-    free(bits);
-    free(q_head);
-    free(q_tail);
-    free(bin_next_in_q);
-    free(bin_item_head);
-    free(bin_item_tail);
-    free(item_next);
 }
 
 void* fast_vocab_create(
@@ -1095,7 +1128,8 @@ void fast_vocab_destroy(void* handle) {
 }
 
 typedef struct {
-    Int32Buf tokens;
+    int32_t owner_tid;
+    int64_t slab_base;
     int32_t* row_offsets;
     uint8_t* kept;
     int64_t count;
@@ -1114,13 +1148,21 @@ typedef struct {
     int32_t seq_length;
     int64_t num_chunks;
     TokenChunk* chunks;
+    Int32Buf* thread_slabs;
     int64_t next_chunk;
+    int next_tid;
 } TokCtx;
 
 #define CHUNK_ROWS 128
 
 static void tok_worker(void* raw) {
     TokCtx* c = (TokCtx*)raw;
+    int tid = __atomic_fetch_add(&c->next_tid, 1, __ATOMIC_RELAXED);
+    Int32Buf* slab = &c->thread_slabs[tid];
+    slab->cap = 1u << 22; // 4M ints = 16 MB initial per-thread slab (1 mmap per thread!)
+    slab->data = (int32_t*)malloc(slab->cap * sizeof(int32_t));
+    slab->len = 0;
+
     PieceCacheEntry* cache = (PieceCacheEntry*)calloc(PIECE_CACHE_SIZE, sizeof(PieceCacheEntry));
     for (;;) {
         int64_t cid = __atomic_fetch_add(&c->next_chunk, 1, __ATOMIC_RELAXED);
@@ -1129,12 +1171,11 @@ static void tok_worker(void* raw) {
         int64_t r_end = (r_start + CHUNK_ROWS < c->num_rows) ? (r_start + CHUNK_ROWS) : c->num_rows;
         int64_t count = r_end - r_start;
         TokenChunk* ch = &c->chunks[cid];
+        ch->owner_tid = tid;
+        ch->slab_base = (int64_t)slab->len;
         ch->count = count;
         ch->row_offsets = (int32_t*)malloc((size_t)(count + 1) * sizeof(int32_t));
         ch->kept = (uint8_t*)calloc((size_t)count, 1);
-        ch->tokens.cap = (size_t)count * 1024;
-        ch->tokens.data = (int32_t*)malloc(ch->tokens.cap * sizeof(int32_t));
-        ch->tokens.len = 0;
         ch->row_offsets[0] = 0;
         for (int64_t i = 0; i < count; ++i) {
             int64_t row = r_start + i;
@@ -1147,21 +1188,21 @@ static void tok_worker(void* raw) {
                 int64_t s = c->is_large_string ? c->off64[row] : (int64_t)c->off32[row];
                 int64_t e = c->is_large_string ? c->off64[row + 1] : (int64_t)c->off32[row + 1];
                 if (e > s) {
-                    size_t before = ch->tokens.len;
-                    encode_document(c->vocab, c->str_data + s, (size_t)(e - s), &ch->tokens, cache);
+                    size_t before = slab->len;
+                    encode_document(c->vocab, c->str_data + s, (size_t)(e - s), slab, cache);
                     if (c->eos_token_id >= 0) {
-                        i32buf_push(&ch->tokens, c->eos_token_id);
+                        i32buf_push(slab, c->eos_token_id);
                     }
-                    size_t tok_len = ch->tokens.len - before;
+                    size_t tok_len = slab->len - before;
                     if (tok_len > 0) {
                         if ((int32_t)tok_len > c->seq_length) {
-                            ch->tokens.len = before + (size_t)c->seq_length;
+                            slab->len = before + (size_t)c->seq_length;
                         }
                         ch->kept[i] = 1;
                     }
                 }
             }
-            ch->row_offsets[i + 1] = (int32_t)ch->tokens.len;
+            ch->row_offsets[i + 1] = (int32_t)((int64_t)slab->len - ch->slab_base);
         }
     }
     free(cache);
@@ -1179,13 +1220,16 @@ typedef struct {
 
 static void pack_worker(void* raw) {
     PackCtx* c = (PackCtx*)raw;
+    PackScratch sc;
+    pack_scratch_init(&sc, (size_t)c->pack_batch_rows, c->seq_length);
     for (;;) {
         int64_t bid = __atomic_fetch_add(&c->next_batch, 1, __ATOMIC_RELAXED);
         if (bid >= c->num_batches) break;
         int64_t s = bid * c->pack_batch_rows;
         int64_t e = (s + c->pack_batch_rows < c->total_kept) ? (s + c->pack_batch_rows) : c->total_kept;
-        pack_bfd_batch_plan(c->kept_lens + s, (size_t)(e - s), c->seq_length, &c->plans[bid]);
+        pack_bfd_batch_plan(c->kept_lens + s, (size_t)(e - s), c->seq_length, &sc, &c->plans[bid]);
     }
+    pack_scratch_free(&sc);
 }
 
 typedef struct {
@@ -1244,6 +1288,13 @@ static void copy_worker(void* raw) {
     }
 }
 
+static void* aligned_alloc64(size_t nbytes) {
+    void* p = NULL;
+    size_t sz = nbytes ? nbytes : 64;
+    if (posix_memalign(&p, 64, sz) != 0) return NULL;
+    return p;
+}
+
 void* fast_tokenize_and_pack_bfd(
     void* vocab_handle,
     const uint8_t* str_data,
@@ -1261,6 +1312,7 @@ void* fast_tokenize_and_pack_bfd(
     int nthreads = num_threads > 1 ? (int)num_threads : 1;
     int64_t num_chunks = (num_rows + CHUNK_ROWS - 1) / CHUNK_ROWS;
     TokenChunk* chunks = (TokenChunk*)calloc((size_t)(num_chunks ? num_chunks : 1), sizeof(TokenChunk));
+    Int32Buf* thread_slabs = (Int32Buf*)calloc((size_t)nthreads, sizeof(Int32Buf));
 
     TokCtx tctx = {
         vocab,
@@ -1275,6 +1327,8 @@ void* fast_tokenize_and_pack_bfd(
         seq_length,
         num_chunks,
         chunks,
+        thread_slabs,
+        0,
         0,
     };
     run_parallel(nthreads, tok_worker, &tctx);
@@ -1284,7 +1338,7 @@ void* fast_tokenize_and_pack_bfd(
     int64_t total_kept = 0;
     for (int64_t cid = 0; cid < num_chunks; ++cid) {
         const TokenChunk* ch = &chunks[cid];
-        const int32_t* base = ch->tokens.data;
+        const int32_t* base = thread_slabs[ch->owner_tid].data + ch->slab_base;
         for (int64_t i = 0; i < ch->count; ++i) {
             if (ch->kept[i]) {
                 int32_t s = ch->row_offsets[i];
@@ -1315,11 +1369,11 @@ void* fast_tokenize_and_pack_bfd(
     out->num_packs = pack_base[num_batches];
     out->total_tokens = tok_base[num_batches];
     out->total_seqs = seq_base[num_batches];
-    out->input_ids = (int32_t*)malloc((size_t)(out->total_tokens ? out->total_tokens : 1) * sizeof(int32_t));
-    out->attention_mask = (int8_t*)malloc((size_t)(out->total_tokens ? out->total_tokens : 1));
-    out->id_offsets = (int32_t*)malloc((size_t)(out->num_packs + 1) * sizeof(int32_t));
-    out->seq_lengths = (int32_t*)malloc((size_t)(out->total_seqs ? out->total_seqs : 1) * sizeof(int32_t));
-    out->seq_offsets = (int32_t*)malloc((size_t)(out->num_packs + 1) * sizeof(int32_t));
+    out->input_ids = (int32_t*)aligned_alloc64((size_t)out->total_tokens * sizeof(int32_t));
+    out->attention_mask = (int8_t*)aligned_alloc64((size_t)out->total_tokens);
+    out->id_offsets = (int32_t*)aligned_alloc64((size_t)(out->num_packs + 1) * sizeof(int32_t));
+    out->seq_lengths = (int32_t*)aligned_alloc64((size_t)out->total_seqs * sizeof(int32_t));
+    out->seq_offsets = (int32_t*)aligned_alloc64((size_t)(out->num_packs + 1) * sizeof(int32_t));
     out->id_offsets[0] = 0;
     out->seq_offsets[0] = 0;
 
@@ -1339,11 +1393,14 @@ void* fast_tokenize_and_pack_bfd(
     free(kept_ptrs);
     free(kept_lens);
     for (int64_t cid = 0; cid < num_chunks; ++cid) {
-        free(chunks[cid].tokens.data);
         free(chunks[cid].row_offsets);
         free(chunks[cid].kept);
     }
     free(chunks);
+    for (int t = 0; t < nthreads; ++t) {
+        free(thread_slabs[t].data);
+    }
+    free(thread_slabs);
 
     return out;
 }
