@@ -4,14 +4,26 @@ base_model_relation: adapter
 library_name: peft
 license: apache-2.0
 language: [en]
+datasets: [HIMANSHUKUMARJHA/halo-gpt-oss-ticket-routing]
 ---
 
 # GPT-OSS 20B support-ticket routing adapter
 
-Draft model card for the White Circle Halo Competition, track `ft-gpt-oss`. No trained weights or measured model results are available yet.
+Trained for the White Circle Halo Competition, track `ft-gpt-oss`.
 
-The proposed PEFT adapter targets the attention projections of pinned `openai/gpt-oss-20b` revision `6cee5e81ee83917806bbde320786a8fb61efebee`. The Halo SFT recipe uses rank 16, alpha 32, one epoch, and seed 27031. The frozen base is not included.
+The PEFT adapter targets the attention projections of `openai/gpt-oss-20b` revision `6cee5e81ee83917806bbde320786a8fb61efebee`. The Halo SFT recipe uses rank 16, alpha 32, one epoch, and seed 27031. The frozen base is not included.
 
-The intended output is a JSON object with exactly two strings, `queue` and `priority`. Exact agreement on both labels is the primary metric; a separate short general suite checks for regressions. Base and adapter use matched eval seeds 11, 29, and 47.
+The intended output is a JSON object with exactly two strings, `queue` and `priority`. Exact agreement on both labels is the primary metric; a separate 12-item general suite checks for regressions. Base and adapter use matched eval seeds 11, 29, and 47. Accuracy is the mean ± sample standard deviation across seeds.
+
+| Dataset | Base | Adapter |
+|---|---:|---:|
+| Held-out routing (80 tickets) | 75.42% ± 5.64 pp | 85.83% ± 1.91 pp |
+| General regression (12 prompts) | 80.56% ± 4.81 pp | 88.89% ± 4.81 pp |
+
+The [dataset](https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-gpt-oss-ticket-routing) includes source and teacher provenance. The [submission branch](https://github.com/himanshu748/halo/tree/work-ft-gpt-oss/competition/ft_gpt_oss) contains the exact Halo recipe, evaluation code, and per-item predictions.
+
+```bash
+bash competition/ft_gpt_oss/eval.sh --adapter HIMANSHUKUMARJHA/halo-gpt-oss-ticket-routing --paired
+```
 
 This synthetic English task does not establish accuracy in a real ticketing workflow. Validate responses against the allowed schema and review any routing decisions before production use.

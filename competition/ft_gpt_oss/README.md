@@ -1,4 +1,4 @@
-# Halo GPT-OSS support-ticket routing (draft)
+# Halo GPT-OSS support-ticket routing
 
 Train with Halo on the pinned Hopper 1.3.0 image. Run these commands from the submission checkout root:
 
@@ -9,7 +9,7 @@ bash competition/ft_gpt_oss/eval.sh --adapter /tmp/halo-ft-checkpoints/checkpoin
 
 Use the actual adapter checkpoint directory if changing the schedule. Both commands are token-free; inputs are reproducibly generated on disk. The second command reports both arms, all three eval seeds, each prediction, and separate routing and regression accuracy. Omit `--adapter` and `--paired` for the base alone; omit only `--paired` for the adapter alone.
 
-## Capped Modal plan (not run)
+## Capped Modal run
 
 Confirm the available allowance on workspace `jhahimanshu653` before invoking anything. Run once per stage in order, with the same unique run ID and no retries:
 
@@ -22,4 +22,4 @@ modal run competition/ft_gpt_oss/modal_runner.py --run-id routing-02 --stage eva
 
 One H100, 8 CPU cores, and 96 GiB at list rates cost approximately $5.44/hour. The cold smoke is capped at 20 minutes ($1.81), full training at 75 minutes ($6.80), and paired eval at 55 minutes ($4.98), for 150 minutes and approximately $13.59 of maximum compute before storage, network or service rounding. The smoke runs two Halo optimization steps, saves the adapter, and tests a short paired reload and eval; stop if it fails. The eval runs three base and three adapter assessments in one allocation. The Modal volume shares the HF cache across stages and retains the adapter and `evaluation.json`. Download results and the adapter promptly, then remove unneeded draft cache and artifacts to limit ongoing storage cost.
 
-No A100 plan: the competition image and submissions target Hopper or supported Blackwell. Do not switch hardware or raise timeouts after a failed smoke without revisiting the remaining budget. The CPU tests cover synthetic generation, scoring, and a tiny local model train/save/reload/eval, not Halo GPU compatibility or GPT-OSS quality.
+The H100 run completed with $0.75698940 in metered app charges, including the failed smoke attempt. See the [submission summary](../SUBMISSION.md) for the scores and [evaluation.json](evaluation.json) for the raw predictions. No A100 plan: the competition image targets Hopper or supported Blackwell. Do not switch hardware or raise timeouts after a failed smoke without revisiting the remaining budget.

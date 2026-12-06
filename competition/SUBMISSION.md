@@ -5,31 +5,39 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## Track
 
-- Track: `ft-gpt-oss` (draft)
+- Track: `ft-gpt-oss`
 - Model: `openai/gpt-oss-20b`
-- Best-use tracks: OpenRouter
+- Best-use tracks: OpenRouter, Modal
 - Team lead: @himanshu748
 - Branch of the public fork that holds the final code: `work-ft-gpt-oss`
 
 ## What changed and why
 
-This Halo SFT recipe trains an attention-only LoRA adapter to route a synthetic English support ticket to a queue and assign urgency. The response must be a JSON object with exactly two fields. Training and evaluation use different issue families, phrasing templates, and contextual details to test whether the model can generalize beyond the training examples.
+We trained an attention-only LoRA adapter with Halo SFT to route a synthetic English support ticket to a queue and assign urgency. The response must be a JSON object with exactly two fields. Training and evaluation use different issue families, phrase templates, and contextual details.
 
 ## Platforms used
 
 OpenRouter routed two calls to `openai/gpt-5.4-nano` on Azure ($0.00047775 total); six validated teacher frames diversify 305 training inputs. Rule-based labels and the two holdouts were unchanged.
+Modal provided the H100 for the smoke, SFT, and paired evaluation ($0.75698940 metered app usage, including the failed smoke attempt).
 
 ## Result
 
-No GPT-OSS results yet. The primary metric is the fraction of held-out tickets with both labels correct in strict JSON. A separate set of short arithmetic, factual, and language questions checks for obvious regressions and is not used in training.
+Mean accuracy ± sample SD across seeds 11, 29, and 47, on one H100:
+
+| Check | Base | Adapter |
+|---|---:|---:|
+| Exact routing (80 held-out tickets) | 75.42% ± 5.64 pp | 85.83% ± 1.91 pp |
+| General regression (12 held-out prompts) | 80.56% ± 4.81 pp | 88.89% ± 4.81 pp |
+
+See [per-item predictions](ft_gpt_oss/evaluation.json) and the manifest for all seed scores and settings. The training seed was 27031.
 
 ## How to reproduce
 
 ```bash
-bash competition/ft_gpt_oss/eval.sh
+bash competition/ft_gpt_oss/eval.sh --adapter HIMANSHUKUMARJHA/halo-gpt-oss-ticket-routing --paired
 ```
 
-This evaluates the base model on the pinned Halo image. Add `--adapter ADAPTER_ID --paired` to evaluate both arms with matched seeds once an adapter is available.
+The paired eval took about 4 minutes on the pinned Hopper Halo image. The [adapter](https://huggingface.co/HIMANSHUKUMARJHA/halo-gpt-oss-ticket-routing) and [dataset](https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-gpt-oss-ticket-routing) are public.
 
 ## What it builds on
 

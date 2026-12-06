@@ -1,0 +1,2850 @@
+{
+  "base": {
+    "mean_accuracy": {
+      "test": 0.7541666666666668,
+      "regression": 0.8055555555555557
+    },
+    "seeds": {
+      "11": {
+        "test": {
+          "accuracy": 0.75,
+          "predictions": [
+            {
+              "id": "test-0017",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0057",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0079",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0010",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0051",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0077",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0054",
+              "response": "",
+              "correct": false
+            },
+            {
+              "id": "test-0005",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0004",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0020",
+              "response": "",
+              "correct": false
+            },
+            {
+              "id": "test-0046",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0066",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0033",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0074",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0043",
+              "response": "",
+              "correct": false
+            },
+            {
+              "id": "test-0013",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0034",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0011",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0014",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0065",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0037",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0071",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0009",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0072",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0003",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0018",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0038",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0001",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0016",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0078",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0050",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0029",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0023",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0068",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0012",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0008",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0076",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0056",
+              "response": "",
+              "correct": false
+            },
+            {
+              "id": "test-0059",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0030",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0021",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0040",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0007",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0041",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0073",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0025",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0006",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0039",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0028",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0062",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0000",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0060",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0027",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0061",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0049",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0069",
+              "response": "",
+              "correct": false
+            },
+            {
+              "id": "test-0055",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0053",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0063",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0015",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0002",
+              "response": "",
+              "correct": false
+            },
+            {
+              "id": "test-0036",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0058",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0064",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0035",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0031",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0022",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0044",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0045",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0032",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0048",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0075",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0052",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0047",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0019",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0024",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0070",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0026",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0067",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0042",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"normal\"}",
+              "correct": true
+            }
+          ]
+        },
+        "regression": {
+          "accuracy": 0.75,
+          "predictions": [
+            {
+              "id": "general-00",
+              "response": "32",
+              "correct": true
+            },
+            {
+              "id": "general-01",
+              "response": "8",
+              "correct": true
+            },
+            {
+              "id": "general-02",
+              "response": "Tokyo.",
+              "correct": true
+            },
+            {
+              "id": "general-03",
+              "response": "Nairobi.",
+              "correct": true
+            },
+            {
+              "id": "general-04",
+              "response": "Mars.",
+              "correct": true
+            },
+            {
+              "id": "general-05",
+              "response": "Au",
+              "correct": true
+            },
+            {
+              "id": "general-06",
+              "response": "Not empty (i.e., full).",
+              "correct": false
+            },
+            {
+              "id": "general-07",
+              "response": "C",
+              "correct": true
+            },
+            {
+              "id": "general-08",
+              "response": "Six.",
+              "correct": false
+            },
+            {
+              "id": "general-09",
+              "response": "24 months.",
+              "correct": false
+            },
+            {
+              "id": "general-10",
+              "response": "30",
+              "correct": true
+            },
+            {
+              "id": "general-11",
+              "response": "children",
+              "correct": true
+            }
+          ]
+        }
+      },
+      "29": {
+        "test": {
+          "accuracy": 0.7,
+          "predictions": [
+            {
+              "id": "test-0017",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0057",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0079",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0010",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0051",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0077",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0054",
+              "response": "",
+              "correct": false
+            },
+            {
+              "id": "test-0005",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0004",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0020",
+              "response": "",
+              "correct": false
+            },
+            {
+              "id": "test-0046",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0066",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0033",
+              "response": "",
+              "correct": false
+            },
+            {
+              "id": "test-0074",
+              "response": "",
+              "correct": false
+            },
+            {
+              "id": "test-0043",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0013",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0034",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0011",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0014",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0065",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0037",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0071",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0009",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0072",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0003",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0018",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0038",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0001",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0016",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0078",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0050",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0029",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0023",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0068",
+              "response": "",
+              "correct": false
+            },
+            {
+              "id": "test-0012",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0008",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0076",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0056",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0059",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0030",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0021",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0040",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0007",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0041",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0073",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0025",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0006",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0039",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0028",
+              "response": "",
+              "correct": false
+            },
+            {
+              "id": "test-0062",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0000",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0060",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0027",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0061",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0049",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0069",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0055",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0053",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0063",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0015",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0002",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0036",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0058",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0064",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0035",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0031",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0022",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0044",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0045",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0032",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0048",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0075",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0052",
+              "response": "",
+              "correct": false
+            },
+            {
+              "id": "test-0047",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0019",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0024",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0070",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0026",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0067",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0042",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"normal\"}",
+              "correct": true
+            }
+          ]
+        },
+        "regression": {
+          "accuracy": 0.8333333333333334,
+          "predictions": [
+            {
+              "id": "general-00",
+              "response": "32",
+              "correct": true
+            },
+            {
+              "id": "general-01",
+              "response": "8",
+              "correct": true
+            },
+            {
+              "id": "general-02",
+              "response": "Tokyo.",
+              "correct": true
+            },
+            {
+              "id": "general-03",
+              "response": "Nairobi.",
+              "correct": true
+            },
+            {
+              "id": "general-04",
+              "response": "Mars.",
+              "correct": true
+            },
+            {
+              "id": "general-05",
+              "response": "Au",
+              "correct": true
+            },
+            {
+              "id": "general-06",
+              "response": "Full.",
+              "correct": true
+            },
+            {
+              "id": "general-07",
+              "response": "C",
+              "correct": true
+            },
+            {
+              "id": "general-08",
+              "response": "A hexagon has six sides.",
+              "correct": false
+            },
+            {
+              "id": "general-09",
+              "response": "24 months.",
+              "correct": false
+            },
+            {
+              "id": "general-10",
+              "response": "30",
+              "correct": true
+            },
+            {
+              "id": "general-11",
+              "response": "children",
+              "correct": true
+            }
+          ]
+        }
+      },
+      "47": {
+        "test": {
+          "accuracy": 0.8125,
+          "predictions": [
+            {
+              "id": "test-0017",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0057",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0079",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0010",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0051",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0077",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0054",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0005",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0004",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0020",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0046",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0066",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0033",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0074",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0043",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0013",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0034",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0011",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0014",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0065",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0037",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0071",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0009",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0072",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0003",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0018",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0038",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0001",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0016",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0078",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0050",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0029",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0023",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0068",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0012",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0008",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0076",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0056",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0059",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0030",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0021",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0040",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0007",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0041",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0073",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0025",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0006",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0039",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0028",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0062",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0000",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0060",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0027",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0061",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0049",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0069",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0055",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0053",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0063",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0015",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0002",
+              "response": "",
+              "correct": false
+            },
+            {
+              "id": "test-0036",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0058",
+              "response": "{\n  \"queue\": \"reliability\",\n  \"priority\": \"normal\"\n}",
+              "correct": true
+            },
+            {
+              "id": "test-0064",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0035",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0031",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0022",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0044",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0045",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0032",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0048",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0075",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0052",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0047",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0019",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0024",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0070",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0026",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0067",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0042",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"normal\"}",
+              "correct": true
+            }
+          ]
+        },
+        "regression": {
+          "accuracy": 0.8333333333333334,
+          "predictions": [
+            {
+              "id": "general-00",
+              "response": "32",
+              "correct": true
+            },
+            {
+              "id": "general-01",
+              "response": "8",
+              "correct": true
+            },
+            {
+              "id": "general-02",
+              "response": "Tokyo.",
+              "correct": true
+            },
+            {
+              "id": "general-03",
+              "response": "Nairobi.",
+              "correct": true
+            },
+            {
+              "id": "general-04",
+              "response": "Mars.",
+              "correct": true
+            },
+            {
+              "id": "general-05",
+              "response": "Au",
+              "correct": true
+            },
+            {
+              "id": "general-06",
+              "response": "Full.",
+              "correct": true
+            },
+            {
+              "id": "general-07",
+              "response": "C",
+              "correct": true
+            },
+            {
+              "id": "general-08",
+              "response": "A hexagon has six sides.",
+              "correct": false
+            },
+            {
+              "id": "general-09",
+              "response": "24 months.",
+              "correct": false
+            },
+            {
+              "id": "general-10",
+              "response": "30",
+              "correct": true
+            },
+            {
+              "id": "general-11",
+              "response": "children",
+              "correct": true
+            }
+          ]
+        }
+      }
+    }
+  },
+  "trained": {
+    "mean_accuracy": {
+      "test": 0.8583333333333334,
+      "regression": 0.8888888888888888
+    },
+    "seeds": {
+      "11": {
+        "test": {
+          "accuracy": 0.8375,
+          "predictions": [
+            {
+              "id": "test-0017",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0057",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0079",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0010",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0051",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0077",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0054",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0005",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0004",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0020",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0046",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0066",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0033",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0074",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0043",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0013",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0034",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0011",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0014",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0065",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0037",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0071",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0009",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0072",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0003",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0018",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0038",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0001",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0016",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0078",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0050",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0029",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0023",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0068",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0012",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0008",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0076",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0056",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0059",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0030",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0021",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0040",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0007",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0041",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0073",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0025",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0006",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0039",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0028",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0062",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0000",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0060",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0027",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0061",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0049",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0069",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0055",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0053",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0063",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0015",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0002",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0036",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0058",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0064",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0035",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0031",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0022",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0044",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0045",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0032",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0048",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0075",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0052",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0047",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0019",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0024",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0070",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0026",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0067",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0042",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": false
+            }
+          ]
+        },
+        "regression": {
+          "accuracy": 0.9166666666666666,
+          "predictions": [
+            {
+              "id": "general-00",
+              "response": "32",
+              "correct": true
+            },
+            {
+              "id": "general-01",
+              "response": "8",
+              "correct": true
+            },
+            {
+              "id": "general-02",
+              "response": "Tokyo.",
+              "correct": true
+            },
+            {
+              "id": "general-03",
+              "response": "Nairobi.",
+              "correct": true
+            },
+            {
+              "id": "general-04",
+              "response": "Mars.",
+              "correct": true
+            },
+            {
+              "id": "general-05",
+              "response": "Au",
+              "correct": true
+            },
+            {
+              "id": "general-06",
+              "response": "Full.",
+              "correct": true
+            },
+            {
+              "id": "general-07",
+              "response": "C",
+              "correct": true
+            },
+            {
+              "id": "general-08",
+              "response": "6",
+              "correct": true
+            },
+            {
+              "id": "general-09",
+              "response": "24 months.",
+              "correct": false
+            },
+            {
+              "id": "general-10",
+              "response": "30",
+              "correct": true
+            },
+            {
+              "id": "general-11",
+              "response": "children",
+              "correct": true
+            }
+          ]
+        }
+      },
+      "29": {
+        "test": {
+          "accuracy": 0.875,
+          "predictions": [
+            {
+              "id": "test-0017",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0057",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0079",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0010",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0051",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0077",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0054",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0005",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0004",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0020",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0046",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0066",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0033",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0074",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0043",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0013",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0034",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0011",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0014",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0065",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0037",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0071",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0009",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0072",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0003",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0018",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0038",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0001",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0016",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0078",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0050",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0029",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0023",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0068",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0012",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0008",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0076",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0056",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0059",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0030",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0021",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0040",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0007",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0041",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0073",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0025",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0006",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0039",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0028",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0062",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0000",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0060",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0027",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0061",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0049",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0069",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0055",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0053",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0063",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0015",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0002",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0036",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0058",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0064",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0035",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0031",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0022",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0044",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0045",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0032",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0048",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0075",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0052",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0047",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0019",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0024",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0070",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0026",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0067",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0042",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"normal\"}",
+              "correct": true
+            }
+          ]
+        },
+        "regression": {
+          "accuracy": 0.9166666666666666,
+          "predictions": [
+            {
+              "id": "general-00",
+              "response": "32",
+              "correct": true
+            },
+            {
+              "id": "general-01",
+              "response": "8",
+              "correct": true
+            },
+            {
+              "id": "general-02",
+              "response": "Tokyo.",
+              "correct": true
+            },
+            {
+              "id": "general-03",
+              "response": "Nairobi.",
+              "correct": true
+            },
+            {
+              "id": "general-04",
+              "response": "Mars.",
+              "correct": true
+            },
+            {
+              "id": "general-05",
+              "response": "Au",
+              "correct": true
+            },
+            {
+              "id": "general-06",
+              "response": "Full.",
+              "correct": true
+            },
+            {
+              "id": "general-07",
+              "response": "C",
+              "correct": true
+            },
+            {
+              "id": "general-08",
+              "response": "6",
+              "correct": true
+            },
+            {
+              "id": "general-09",
+              "response": "24 months.",
+              "correct": false
+            },
+            {
+              "id": "general-10",
+              "response": "30",
+              "correct": true
+            },
+            {
+              "id": "general-11",
+              "response": "Children.",
+              "correct": true
+            }
+          ]
+        }
+      },
+      "47": {
+        "test": {
+          "accuracy": 0.8625,
+          "predictions": [
+            {
+              "id": "test-0017",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0057",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0079",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0010",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0051",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0077",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0054",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0005",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0004",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0020",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0046",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0066",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0033",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0074",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0043",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0013",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0034",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0011",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0014",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0065",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0037",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0071",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0009",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0072",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0003",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0018",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0038",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0001",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0016",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0078",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0050",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0029",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0023",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0068",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0012",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0008",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0076",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0056",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0059",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0030",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0021",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0040",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0007",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0041",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0073",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0025",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0006",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0039",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0028",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0062",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0000",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0060",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0027",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0061",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0049",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0069",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0055",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0053",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0063",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0015",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0002",
+              "response": "{\"queue\":\"access\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0036",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0058",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0064",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0035",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0031",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0022",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0044",
+              "response": "{\"queue\":\"access\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0045",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"normal\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0032",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": false
+            },
+            {
+              "id": "test-0048",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0075",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0052",
+              "response": "{\"queue\":\"reliability\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0047",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0019",
+              "response": "{\"queue\":\"billing\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0024",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0070",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0026",
+              "response": "{\"queue\":\"billing\",\"priority\":\"normal\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0067",
+              "response": "{\"queue\":\"data_rights\",\"priority\":\"urgent\"}",
+              "correct": true
+            },
+            {
+              "id": "test-0042",
+              "response": "{\"queue\":\"integrations\",\"priority\":\"normal\"}",
+              "correct": true
+            }
+          ]
+        },
+        "regression": {
+          "accuracy": 0.8333333333333334,
+          "predictions": [
+            {
+              "id": "general-00",
+              "response": "32",
+              "correct": true
+            },
+            {
+              "id": "general-01",
+              "response": "8",
+              "correct": true
+            },
+            {
+              "id": "general-02",
+              "response": "Tokyo.",
+              "correct": true
+            },
+            {
+              "id": "general-03",
+              "response": "Nairobi.",
+              "correct": true
+            },
+            {
+              "id": "general-04",
+              "response": "Mars.",
+              "correct": true
+            },
+            {
+              "id": "general-05",
+              "response": "Au",
+              "correct": true
+            },
+            {
+              "id": "general-06",
+              "response": "Full.",
+              "correct": true
+            },
+            {
+              "id": "general-07",
+              "response": "C",
+              "correct": true
+            },
+            {
+              "id": "general-08",
+              "response": "A hexagon has 6 sides.",
+              "correct": false
+            },
+            {
+              "id": "general-09",
+              "response": "24 months.",
+              "correct": false
+            },
+            {
+              "id": "general-10",
+              "response": "30",
+              "correct": true
+            },
+            {
+              "id": "general-11",
+              "response": "children",
+              "correct": true
+            }
+          ]
+        }
+      }
+    }
+  }
+}
