@@ -5,20 +5,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-typedef struct OnigRegex OnigRegex;
-typedef struct {
-    int allocated, num_regs;
-    int *beg, *end;
-    void *history;
-} OnigRegion;
-extern char OnigEncodingUTF8, OnigSyntaxRuby;
-int onig_new(OnigRegex **, const unsigned char *, const unsigned char *, unsigned int, void *, void *, void *);
-void onig_free(OnigRegex *);
-OnigRegion *onig_region_new(void);
-void onig_region_free(OnigRegion *, int);
-int onig_search(OnigRegex *, const unsigned char *, const unsigned char *, const unsigned char *,
-                const unsigned char *, OnigRegion *, unsigned int);
-
 #define NONE UINT32_MAX
 #define PIECE_CACHE 16384
 #define UNICODE_POINTS 0x110000
@@ -36,14 +22,12 @@ typedef struct {
 } Piece;
 
 typedef struct {
-    OnigRegex *split, **properties;
-    uint32_t n_properties;
     VocabSlot *vocab;
     MergeSlot *merges;
     Special *added;
     size_t vocab_mask, merge_mask;
     uint32_t first_added[256], bytes[256];
-    atomic_schar unicode[UNICODE_POINTS];
+    atomic_short unicode[UNICODE_POINTS];
     unsigned char *pieces, *specials;
 } Encoder;
 
@@ -250,47 +234,112 @@ static size_t ascii_piece(const unsigned char *p, const unsigned char *end) {
     return p == letters || (p != end && *p >= 128) ? 0 : (size_t)(p - start);
 }
 
-static bool compatible(Encoder *e, const unsigned char *p, const unsigned char *end,
-                       int (*hf_mask)(uint32_t), OnigRegion *region) {
+static bool has_added_token(const Encoder *e, const unsigned char *p, const unsigned char *end) {
     while (p < end) {
         for (uint32_t i = e->first_added[*p]; i; i = e->added[i - 1].next) {
             const Special *token = &e->added[i - 1];
-            if ((size_t)(end - p) >= token->size && memcmp(p, token->text, token->size) == 0) return false;
+            if ((size_t)(end - p) >= token->size && memcmp(p, token->text, token->size) == 0) return true;
         }
-        uint32_t cp = *p;
-        if (cp < 128) { ++p; continue; }
-        const unsigned char *start = p++;
-        unsigned length = cp < 0xe0 ? 2 : cp < 0xf0 ? 3 : 4;
-        if (cp < 0xc2 || cp > 0xf4 || (size_t)(end - start) < length) return false;
-        cp &= (1u << (7 - length)) - 1;
-        for (unsigned i = 1; i < length; ++i) {
-            if ((*p & 0xc0) != 0x80) return false;
-            cp = (cp << 6) | (*p++ & 0x3f);
-        }
-        if (cp >= UNICODE_POINTS) return false;
-        signed char status = atomic_load_explicit(&e->unicode[cp], memory_order_relaxed);
-        if (!status) {
-            int expected = hf_mask(cp), actual = 0;
-            for (uint32_t i = 0; i < e->n_properties; ++i)
-                if (onig_search(e->properties[i], start, p, start, p, region, 0) >= 0) actual |= 1 << i;
-            status = expected == actual ? 1 : -1;
-            atomic_store_explicit(&e->unicode[cp], status, memory_order_relaxed);
-        }
-        if (status < 0) return false;
+        ++p;
     }
-    return true;
+    return false;
 }
 
-static bool compile_regex(OnigRegex **regex, const char *pattern) {
-    const unsigned char *p = (const unsigned char *)pattern;
-    return onig_new(regex, p, p + strlen(pattern), 0, &OnigEncodingUTF8, &OnigSyntaxRuby, NULL) == 0;
+enum {
+    LETTER = 1, NUMBER = 2, UPPER = 4, TITLE = 8, MODIFIER = 16, OTHER = 32,
+    MARK = 64, LOWER = 128, SPACE = 256,
+    A_CLASS = UPPER | TITLE | MODIFIER | OTHER | MARK,
+    B_CLASS = LOWER | MODIFIER | OTHER | MARK
+};
+
+typedef struct { const unsigned char *next; unsigned mask; } Rune;
+typedef int (*PropertyMask)(uint32_t);
+
+static Rune rune(Encoder *e, const unsigned char *p, const unsigned char *end, PropertyMask hf_mask) {
+    if (p == end) return (Rune){p, 0};
+    uint32_t cp = *p++;
+    if (cp < 128) {
+        unsigned mask = cp >= 'a' && cp <= 'z' ? LETTER | LOWER
+            : cp >= 'A' && cp <= 'Z' ? LETTER | UPPER
+            : cp >= '0' && cp <= '9' ? NUMBER
+            : cp == ' ' || (cp >= '\t' && cp <= '\r') ? SPACE : 0;
+        return (Rune){p, mask};
+    }
+    unsigned rest = cp < 0xe0 ? 1 : cp < 0xf0 ? 2 : 3;
+    if (cp < 0xc2 || cp > 0xf4 || (size_t)(end - p) < rest) return (Rune){p, 0};
+    cp &= (1u << (6 - rest)) - 1;
+    while (rest--) cp = (cp << 6) | (*p++ & 0x3f);
+    if (cp >= UNICODE_POINTS || (cp >= 0xd800 && cp <= 0xdfff)) return (Rune){p, 0};
+    short entry = atomic_load_explicit(&e->unicode[cp], memory_order_relaxed);
+    if (!entry) {
+        entry = (short)(hf_mask(cp) + 1);
+        atomic_store_explicit(&e->unicode[cp], entry, memory_order_relaxed);
+    }
+    return (Rune){p, (unsigned)(entry - 1)};
+}
+
+static const unsigned char *word(Encoder *e, const unsigned char *p, const unsigned char *end,
+                                 PropertyMask hf_mask, bool first) {
+    const unsigned char *start = p, *backtrack = NULL;
+    Rune ch = rune(e, p, end, hf_mask);
+    while (ch.mask & A_CLASS) {
+        if (ch.mask & B_CLASS) backtrack = p;
+        p = ch.next;
+        ch = rune(e, p, end, hf_mask);
+    }
+    if (first && !(ch.mask & B_CLASS)) {
+        if (!backtrack) return NULL;
+        p = backtrack;
+        ch = rune(e, p, end, hf_mask);
+    }
+    if (!first && p == start) return NULL;
+    while (ch.mask & B_CLASS) {
+        p = ch.next;
+        ch = rune(e, p, end, hf_mask);
+    }
+    return p;
+}
+
+static bool newline(unsigned char c) { return c == '\r' || c == '\n'; }
+
+static const unsigned char *split_piece(Encoder *e, const unsigned char *p, const unsigned char *end,
+                                        PropertyMask hf_mask) {
+    const size_t ascii = ascii_piece(p, end);
+    if (ascii) return p + ascii;
+    const Rune ch = rune(e, p, end, hf_mask);
+    const bool prefix = !(ch.mask & (LETTER | NUMBER)) && !newline(*p);
+    for (int first = 1; first >= 0; --first) {
+        const unsigned char *match;
+        if (prefix && (match = word(e, ch.next, end, hf_mask, first))) return match;
+        if ((match = word(e, p, end, hf_mask, first))) return match;
+    }
+    if (ch.mask & NUMBER) return ch.next;
+    const unsigned char *q = *p == ' ' ? p + 1 : p;
+    const unsigned char *punct = q;
+    while (q < end) {
+        const Rune part = rune(e, q, end, hf_mask);
+        if (part.mask & (SPACE | LETTER | NUMBER)) break;
+        q = part.next;
+    }
+    if (q > punct) {
+        while (q < end && (newline(*q) || *q == '/')) ++q;
+        return q;
+    }
+    const unsigned char *last = p, *last_newline = NULL;
+    q = p;
+    while (q < end) {
+        const Rune part = rune(e, q, end, hf_mask);
+        if (!(part.mask & SPACE)) break;
+        if (newline(*q)) last_newline = part.next;
+        last = q;
+        q = part.next;
+    }
+    if (last_newline) return last_newline;
+    return q == end || last == p ? q : last;
 }
 
 void byte_bpe_destroy(Encoder *e) {
     if (!e) return;
-    if (e->split) onig_free(e->split);
-    for (uint32_t i = 0; i < e->n_properties; ++i) onig_free(e->properties[i]);
-    free(e->properties);
     free(e->vocab);
     free(e->merges);
     free(e->added);
@@ -300,21 +349,13 @@ void byte_bpe_destroy(Encoder *e) {
 }
 
 void *byte_bpe_create(
-    const char *regex, const char *probes, uint32_t probe_count, const char *pieces, const uint32_t *offsets,
+    const char *pieces, const uint32_t *offsets,
     const uint32_t *ids, uint32_t count, const uint32_t *merges, uint32_t merge_count, const uint32_t *bytes,
     const char *specials, const uint32_t *special_offsets, uint32_t n_specials, int ignore_merges
 ) {
     Encoder *e = calloc(1, sizeof(*e));
     if (!e) return NULL;
     for (size_t i = 0; i < UNICODE_POINTS; ++i) atomic_init(&e->unicode[i], 0);
-    if (!compile_regex(&e->split, regex)) goto fail;
-    e->properties = calloc(probe_count, sizeof(*e->properties));
-    if (!e->properties && probe_count) goto fail;
-    for (uint32_t i = 0; i < probe_count; ++i) {
-        if (!compile_regex(&e->properties[i], probes)) goto fail;
-        ++e->n_properties;
-        probes += strlen(probes) + 1;
-    }
     memcpy(e->bytes, bytes, sizeof(e->bytes));
     if (ignore_merges) {
         size_t size = table_size(count);
@@ -376,8 +417,6 @@ void byte_bpe_free_scratch(Scratch *s) {
 int byte_bpe_encode(Encoder *e, Scratch *s, const unsigned char *text, const int32_t *input_offsets,
                     const uint8_t *validity, uint32_t input_offset, uint32_t rows, int32_t limit, int32_t eos,
                     int (*hf_mask)(uint32_t), int32_t *offsets, uint8_t *fallback) {
-    OnigRegion *region = onig_region_new();
-    if (!region) return -1;
     int result = -1;
     s->length = 0;
     offsets[0] = 0;
@@ -388,27 +427,15 @@ int byte_bpe_encode(Encoder *e, Scratch *s, const unsigned char *text, const int
         const int32_t size = input_offsets[j + 1] - input_offsets[j];
         if (size == 0) continue;
         const unsigned char *start = text + input_offsets[j], *end = start + size;
-        if (!compatible(e, start, end, hf_mask, region)) {
+        if (has_added_token(e, start, end)) {
             fallback[i] = 1;
             continue;
         }
         const unsigned char *p = start;
         while (p < end) {
-            const size_t length = ascii_piece(p, end);
-            if (length) {
-                if (!encode_piece(e, s, p, length)) goto done;
-                p += length;
-            } else {
-                const int match = onig_search(e->split, start, end, p, end, region, 0);
-                if (match == -1) {
-                    if (!encode_piece(e, s, p, end - p)) goto done;
-                    break;
-                }
-                if (match < 0 || match < p - start || region->end[0] <= match) goto done;
-                if (start + match > p && !encode_piece(e, s, p, start + match - p)) goto done;
-                if (!encode_piece(e, s, start + match, region->end[0] - match)) goto done;
-                p = start + region->end[0];
-            }
+            const unsigned char *next = split_piece(e, p, end, hf_mask);
+            if (next <= p || !encode_piece(e, s, p, next - p)) goto done;
+            p = next;
             if (limit >= 0 && s->length - offsets[i] >= (size_t)limit) break;
         }
         if (limit >= 0 && s->length - offsets[i] > (size_t)limit) s->length = (size_t)offsets[i] + limit;
@@ -418,6 +445,5 @@ int byte_bpe_encode(Encoder *e, Scratch *s, const unsigned char *text, const int
     }
     result = 0;
 done:
-    onig_region_free(region, 1);
     return result;
 }

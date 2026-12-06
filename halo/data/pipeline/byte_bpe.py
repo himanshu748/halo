@@ -30,7 +30,6 @@ _PROPERTIES = (r"\p{L}", r"\p{N}", r"\p{Lu}", r"\p{Lt}", r"\p{Lm}", r"\p{Lo}", r
 _MASK_CALLBACK = ct.CFUNCTYPE(ct.c_int, ct.c_uint32)
 _P = ct.c_void_p
 _N = ct.c_uint32
-_S = ct.c_char_p
 _NATIVE_BATCH_ROWS = 1024
 
 _encoders: dict[str, tuple[ct.CDLL, int]] = {}
@@ -110,12 +109,9 @@ def _model_buffers(state: dict):
     return pieces, offsets, ids, merges, byte_ids, specials, special_offsets
 
 
-def _load_model(library: ct.CDLL, state: dict, regex: str, buffers) -> int:
+def _load_model(library: ct.CDLL, state: dict, buffers) -> int:
     pieces, offsets, ids, merges, byte_ids, specials, special_offsets = buffers
     return library.byte_bpe_create(
-        regex.encode(),
-        b"\0".join(pattern.encode() for pattern in _PROPERTIES) + b"\0",
-        len(_PROPERTIES),
         pieces,
         offsets.ctypes.data,
         ids.ctypes.data,
@@ -157,7 +153,6 @@ def compiled_byte_bpe(backend) -> Iterator[str | None]:
                                 "-shared",
                                 "-fPIC",
                                 str(_SOURCE),
-                                "-l:libonig.so.5",
                                 "-o",
                                 path,
                             ],
@@ -168,7 +163,19 @@ def compiled_byte_bpe(backend) -> Iterator[str | None]:
                         buffers = _model_buffers(state)
                         build.result()
                     library = ct.CDLL(path)
-                    library.byte_bpe_create.argtypes = [_S, _S, _N, _S, _P, _P, _N, _P, _N, _P, _S, _P, _N, ct.c_int]
+                    library.byte_bpe_create.argtypes = [
+                        ct.c_char_p,
+                        _P,
+                        _P,
+                        _N,
+                        _P,
+                        _N,
+                        _P,
+                        ct.c_char_p,
+                        _P,
+                        _N,
+                        ct.c_int,
+                    ]
                     library.byte_bpe_create.restype = _P
                     library.byte_bpe_destroy.argtypes = [_P]
                     library.byte_bpe_destroy.restype = None
@@ -195,7 +202,7 @@ def compiled_byte_bpe(backend) -> Iterator[str | None]:
                         _P,
                     ]
                     library.byte_bpe_encode.restype = ct.c_int
-                    encoder = _load_model(library, state, regex, buffers)
+                    encoder = _load_model(library, state, buffers)
                     if encoder and signature not in _encoders:
                         _encoders[signature] = library, encoder
                         key = yield_native = signature

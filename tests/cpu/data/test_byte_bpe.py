@@ -1,5 +1,7 @@
 """Compare native Arrow tokenization against the same live Hugging Face BPE."""
 
+from itertools import product
+
 import pyarrow as pa
 import pytest
 from tokenizers import Regex, Tokenizer, models, normalizers, pre_tokenizers
@@ -65,6 +67,24 @@ def test_native_byte_bpe_refuses_normalizer():
     backend.normalizer = normalizers.NFC()
     with compiled_byte_bpe(backend) as key:
         assert key is None
+
+
+def test_native_split_matches_regex_at_unicode_and_whitespace_boundaries():
+    chars = ["A", "a", " ", "\r", "\n", "\t", "\u0085", "\u001c", "٢", "ǅ", "ʰ", "文", "\u0301", "!", "/", "👨"]
+    rows = ["".join(chars) for chars in product(chars, repeat=3)]
+    byte_level = pre_tokenizers.ByteLevel(add_prefix_space=False, use_regex=False)
+    substrings = {row[i:j] for row in rows for i in range(len(row)) for j in range(i + 1, len(row) + 1)}
+    pieces = set(byte_level.alphabet()) | {byte_level.pre_tokenize_str(piece)[0][0] for piece in substrings}
+    backend = Tokenizer(models.BPE({piece: i for i, piece in enumerate(sorted(pieces))}, [], ignore_merges=True))
+    backend.pre_tokenizer = pre_tokenizers.Sequence(
+        [pre_tokenizers.Split(Regex(_SPLIT), behavior="isolated"), byte_level]
+    )
+    expected = [encoding.ids for encoding in backend.encode_batch_fast(rows, add_special_tokens=False)]
+    with compiled_byte_bpe(backend) as key:
+        assert key is not None
+        table = encode_byte_bpe(key, pa.array(rows), -1, -1, None)
+        assert table is not None
+        assert table["input_ids"].to_pylist() == expected
 
 
 def test_native_arrow_blocks_share_mask_and_own_ids_after_encoder_teardown():
