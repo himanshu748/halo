@@ -67,5 +67,18 @@ def test_native_byte_bpe_refuses_normalizer():
         assert key is None
 
 
+def test_native_arrow_blocks_share_mask_and_own_ids_after_encoder_teardown():
+    backend = _backend()
+    rows = ["aaaa", "aa aaa", "a" * 1500, "Aa", "abc<x>"]
+    with compiled_byte_bpe(backend) as key:
+        assert key is not None
+        table = encode_threaded_byte_bpe(key, pa.chunked_array([rows]), -1, -1, backend, workers=1, batch_size=1)
+        assert table is not None
+        assert len({chunk.values.buffers()[1].address for chunk in table["attention_mask"].chunks}) == 1
+    expected = [item.ids for item in backend.encode_batch_fast(rows, add_special_tokens=False)]
+    assert table["input_ids"].to_pylist() == expected
+    assert table["attention_mask"].to_pylist() == [[1] * len(ids) for ids in expected]
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-v"]))

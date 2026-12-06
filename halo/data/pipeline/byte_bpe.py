@@ -11,6 +11,7 @@ import tempfile
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import local
 
 import multiprocess
 import numpy as np
@@ -30,6 +31,7 @@ _MASK_CALLBACK = ct.CFUNCTYPE(ct.c_int, ct.c_uint32)
 _P = ct.c_void_p
 _N = ct.c_uint32
 _S = ct.c_char_p
+_NATIVE_BATCH_ROWS = 1024
 
 _encoders: dict[str, tuple[ct.CDLL, int]] = {}
 
@@ -90,20 +92,26 @@ def _compatible_split(state: dict) -> str | None:
     return split["pattern"]["Regex"]
 
 
-def _load_model(library: ct.CDLL, state: dict, regex: str) -> int:
+def _model_buffers(state: dict):
     model = state["model"]
     vocab = model["vocab"]
     alphabet = _byte_alphabet()
     byte_ids = np.empty(256, dtype=np.uint32)
     for character, byte in alphabet.items():
         byte_ids[byte] = vocab[chr(character)]
-    pieces, offsets = _flatten_strings([bytes(alphabet[ord(c)] for c in word) for word in vocab])
+    translation = dict.fromkeys(range(256), 256) | alphabet
+    pieces, offsets = _flatten_strings([word.translate(translation).encode("latin-1") for word in vocab])
     ids = np.fromiter(vocab.values(), dtype=np.uint32, count=len(vocab))
     merges = np.empty((len(model["merges"]), 3), dtype=np.uint32)
     for i, pair in enumerate(model["merges"]):
         left, right = pair.split(" ") if isinstance(pair, str) else pair
         merges[i] = vocab[left], vocab[right], vocab[left + right]
     specials, special_offsets = _flatten_strings([item["content"].encode() for item in state.get("added_tokens", [])])
+    return pieces, offsets, ids, merges, byte_ids, specials, special_offsets
+
+
+def _load_model(library: ct.CDLL, state: dict, regex: str, buffers) -> int:
+    pieces, offsets, ids, merges, byte_ids, specials, special_offsets = buffers
     return library.byte_bpe_create(
         regex.encode(),
         b"\0".join(pattern.encode() for pattern in _PROPERTIES) + b"\0",
@@ -118,7 +126,7 @@ def _load_model(library: ct.CDLL, state: dict, regex: str) -> int:
         specials,
         special_offsets.ctypes.data,
         len(special_offsets) - 1,
-        model.get("ignore_merges", False),
+        state["model"].get("ignore_merges", False),
     )
 
 
@@ -139,12 +147,26 @@ def compiled_byte_bpe(backend) -> Iterator[str | None]:
                 if regex:
                     source = _SOURCE.read_bytes()
                     signature = hashlib.sha256(source + serialized.encode()).hexdigest()
-                    subprocess.run(
-                        ["gcc", "-std=c11", "-O2", "-shared", "-fPIC", str(_SOURCE), "-l:libonig.so.5", "-o", path],
-                        check=True,
-                        capture_output=True,
-                        timeout=30,
-                    )
+                    with ThreadPoolExecutor(max_workers=1) as pool:
+                        build = pool.submit(
+                            subprocess.run,
+                            [
+                                "gcc",
+                                "-std=c11",
+                                "-O2",
+                                "-shared",
+                                "-fPIC",
+                                str(_SOURCE),
+                                "-l:libonig.so.5",
+                                "-o",
+                                path,
+                            ],
+                            check=True,
+                            capture_output=True,
+                            timeout=30,
+                        )
+                        buffers = _model_buffers(state)
+                        build.result()
                     library = ct.CDLL(path)
                     library.byte_bpe_create.argtypes = [_S, _S, _N, _S, _P, _P, _N, _P, _N, _P, _S, _P, _N, ct.c_int]
                     library.byte_bpe_create.restype = _P
@@ -154,6 +176,10 @@ def compiled_byte_bpe(backend) -> Iterator[str | None]:
                     library.byte_bpe_scratch.restype = _P
                     library.byte_bpe_free_scratch.argtypes = [_P]
                     library.byte_bpe_free_scratch.restype = None
+                    library.byte_bpe_take_output.argtypes = [_P]
+                    library.byte_bpe_take_output.restype = _P
+                    library.byte_bpe_free_output.argtypes = [_P]
+                    library.byte_bpe_free_output.restype = None
                     library.byte_bpe_encode.argtypes = [
                         _P,
                         _P,
@@ -167,10 +193,9 @@ def compiled_byte_bpe(backend) -> Iterator[str | None]:
                         _MASK_CALLBACK,
                         _P,
                         _P,
-                        ct.POINTER(_P),
                     ]
                     library.byte_bpe_encode.restype = ct.c_int
-                    encoder = _load_model(library, state, regex)
+                    encoder = _load_model(library, state, regex, buffers)
                     if encoder and signature not in _encoders:
                         _encoders[signature] = library, encoder
                         key = yield_native = signature
@@ -187,6 +212,28 @@ def compiled_byte_bpe(backend) -> Iterator[str | None]:
                 library.byte_bpe_destroy(encoder)
 
 
+class _OwnedOutput:
+    def __init__(self, library, scratch):
+        self._free = library.byte_bpe_free_output
+        self.address = library.byte_bpe_take_output(scratch)
+
+    def __del__(self):
+        self._free(self.address)
+
+
+def _assemble_blocks(blocks):
+    if not blocks:
+        return None
+    count = max(values.size // 4 for _, values in blocks)
+    ones = pa.Array.from_buffers(pa.int8(), count, [None, pa.py_buffer(b"\x01" * count)])
+    ids, masks = [], []
+    for offsets, values in blocks:
+        count = values.size // 4
+        ids.append(pa.ListArray.from_arrays(offsets, pa.Array.from_buffers(pa.int32(), count, [None, values])))
+        masks.append(pa.ListArray.from_arrays(offsets, ones.slice(0, count)))
+    return pa.table({"input_ids": pa.chunked_array(ids), "attention_mask": pa.chunked_array(masks)})
+
+
 def encode_byte_bpe(
     key: str, column: pa.ChunkedArray | pa.StringArray, limit: int, eos: int, backend
 ) -> pa.Table | None:
@@ -199,90 +246,107 @@ def encode_byte_bpe(
         return None
     try:
         chunks = column.chunks if isinstance(column, pa.ChunkedArray) else [column]
-        return _encode_chunks(library, encoder, scratch, chunks, limit, eos, backend)
+        blocks = []
+        for chunk in chunks:
+            block = _encode_block(library, encoder, scratch, chunk, limit, eos, backend)
+            if block is None:
+                return None
+            blocks.append(block)
+        return _assemble_blocks(blocks)
     finally:
         library.byte_bpe_free_scratch(scratch)
 
 
-def _encode_chunks(library, encoder, scratch, strings_chunks, limit, eos, backend):
-    chunks = []
-    for strings in strings_chunks:
-        validity, positions, text = strings.buffers()
-        offsets = np.empty(len(strings) + 1, dtype=np.int32)
-        fallback = np.zeros(len(strings), dtype=np.uint8)
-        out = _P()
-        code = library.byte_bpe_encode(
-            encoder,
-            scratch,
-            text.address,
-            positions.address,
-            validity.address if validity is not None else None,
-            strings.offset,
-            len(strings),
-            limit,
-            eos,
-            _hf_property_mask,
-            offsets.ctypes.data,
-            fallback.ctypes.data,
-            ct.byref(out),
-        )
-        if code:
-            return None
-        values = (
-            np.ctypeslib.as_array(ct.cast(out, ct.POINTER(ct.c_int32)), shape=(int(offsets[-1]),)).copy()
-            if offsets[-1]
-            else np.empty(0, dtype=np.int32)
-        )
-        if fallback.any():
-            rows = np.flatnonzero(fallback)
-            encoded = backend.encode_batch_fast([strings[int(i)].as_py() for i in rows], add_special_tokens=False)
-            replacements = {}
-            lengths = np.diff(offsets)
-            for row, encoding in zip(rows, encoded, strict=True):
-                ids = encoding.ids
-                if limit >= 0:
-                    ids = ids[:limit]
-                if eos >= 0:
-                    ids.append(eos)
-                replacements[row] = ids
-                lengths[row] = len(ids)
-            new_offsets = np.empty_like(offsets)
-            new_offsets[0] = 0
-            np.cumsum(lengths, out=new_offsets[1:])
-            output = np.empty(new_offsets[-1], dtype=np.int32)
-            before = 0
-            for row, ids in replacements.items():
-                output[new_offsets[before] : new_offsets[row]] = values[offsets[before] : offsets[row]]
-                output[new_offsets[row] : new_offsets[row + 1]] = ids
-                before = row + 1
-            output[new_offsets[before] :] = values[offsets[before] :]
-            offsets, values = new_offsets, output
-        keep = np.append(True, offsets[1:] != offsets[:-1])
-        arrow_offsets = pa.array(offsets[keep] if not keep.all() else offsets)
-        chunks.append(
-            pa.table(
-                {
-                    "input_ids": pa.ListArray.from_arrays(arrow_offsets, pa.array(values)),
-                    "attention_mask": pa.ListArray.from_arrays(
-                        arrow_offsets, pa.array(np.ones(len(values), dtype=np.int8))
-                    ),
-                }
-            )
-        )
-    return pa.concat_tables(chunks) if chunks else None
+def _encode_block(library, encoder, scratch, strings, limit, eos, backend):
+    validity, positions, text = strings.buffers()
+    offsets = np.empty(len(strings) + 1, dtype=np.int32)
+    fallback = np.zeros(len(strings), dtype=np.uint8)
+    code = library.byte_bpe_encode(
+        encoder,
+        scratch,
+        text.address,
+        positions.address,
+        validity.address if validity is not None else None,
+        strings.offset,
+        len(strings),
+        limit,
+        eos,
+        _hf_property_mask,
+        offsets.ctypes.data,
+        fallback.ctypes.data,
+    )
+    if code:
+        return None
+    if offsets[-1]:
+        owner = _OwnedOutput(library, scratch)
+        buffer = pa.foreign_buffer(owner.address, int(offsets[-1]) * 4, base=owner)
+    else:
+        buffer = pa.py_buffer(b"")
+    if fallback.any():
+        offsets, buffer = _replace_fallback(strings, fallback, offsets, buffer, limit, eos, backend)
+    keep = np.append(True, offsets[1:] != offsets[:-1])
+    return pa.array(offsets[keep] if not keep.all() else offsets), buffer
 
 
-def encode_threaded_byte_bpe(key, column, limit, eos, backend, workers, batch_size) -> pa.Table | None:
+def _replace_fallback(strings, fallback, offsets, buffer, limit, eos, backend):
+    rows = np.flatnonzero(fallback)
+    encoded = backend.encode_batch_fast([strings[int(i)].as_py() for i in rows], add_special_tokens=False)
+    replacements = {}
+    lengths = np.diff(offsets)
+    for row, encoding in zip(rows, encoded, strict=True):
+        ids = encoding.ids
+        if limit >= 0:
+            ids = ids[:limit]
+        if eos >= 0:
+            ids.append(eos)
+        replacements[row] = ids
+        lengths[row] = len(ids)
+    new_offsets = np.empty_like(offsets)
+    new_offsets[0] = 0
+    total = np.cumsum(lengths, dtype=np.int64)
+    if total[-1] > np.iinfo(np.int32).max:
+        raise OverflowError("Tokenized block exceeds Arrow list offsets")
+    new_offsets[1:] = total
+    output = np.empty(new_offsets[-1], dtype=np.int32)
+    values = np.frombuffer(buffer, dtype=np.int32)
+    before = 0
+    for row, ids in replacements.items():
+        output[new_offsets[before] : new_offsets[row]] = values[offsets[before] : offsets[row]]
+        output[new_offsets[row] : new_offsets[row + 1]] = ids
+        before = row + 1
+    output[new_offsets[before] :] = values[offsets[before] :]
+    return new_offsets, pa.py_buffer(output)
+
+
+def encode_threaded_byte_bpe(
+    key, column, limit, eos, backend, workers, batch_size=_NATIVE_BATCH_ROWS
+) -> pa.Table | None:
     """Encode bounded Arrow batches in parallel, retaining input order."""
+    if key not in _encoders or column.type != pa.string():
+        return None
+    library, encoder = _encoders[key]
     batches = (chunk.slice(start, batch_size) for chunk in column.chunks for start in range(0, len(chunk), batch_size))
+    state = local()
+    scratches = []
+
+    def init_worker():
+        state.scratch = library.byte_bpe_scratch()
+        if state.scratch:
+            scratches.append(state.scratch)
 
     def encode(batch):
-        return encode_byte_bpe(key, batch, limit, eos, backend)
+        if not state.scratch:
+            return None
+        return _encode_block(library, encoder, state.scratch, batch, limit, eos, backend)
 
-    tables = []
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        for table in pool.map(encode, batches):
-            if table is None:
-                return None
-            tables.append(table)
-    return pa.concat_tables(tables) if tables else None
+    blocks = []
+    try:
+        with ThreadPoolExecutor(max_workers=workers, initializer=init_worker) as pool:
+            for block in pool.map(encode, batches):
+                if block is None:
+                    return None
+                blocks.append(block)
+    finally:
+        for scratch in scratches:
+            library.byte_bpe_free_scratch(scratch)
+    return _assemble_blocks(blocks)

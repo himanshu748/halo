@@ -20,7 +20,7 @@ int onig_search(OnigRegex *, const unsigned char *, const unsigned char *, const
                 const unsigned char *, OnigRegion *, unsigned int);
 
 #define NONE UINT32_MAX
-#define PIECE_CACHE 8192
+#define PIECE_CACHE 16384
 #define UNICODE_POINTS 0x110000
 
 typedef struct { uint32_t rank, id; } Merge;
@@ -30,8 +30,8 @@ typedef struct { const unsigned char *text; uint32_t size, next; } Special;
 typedef struct { uint32_t id, prev, next; } Node;
 typedef struct { uint32_t rank, left, a, b, merged; } Event;
 typedef struct {
-    unsigned char bytes[16];
-    int32_t ids[4];
+    unsigned char bytes[22];
+    int32_t ids[8];
     uint8_t length, count;
 } Piece;
 
@@ -357,6 +357,15 @@ fail:
 
 void *byte_bpe_scratch(void) { return calloc(1, sizeof(Scratch)); }
 
+void byte_bpe_free_output(void *output) { free(output); }
+
+void *byte_bpe_take_output(Scratch *s) {
+    int32_t *output = s->output;
+    s->output = NULL;
+    s->output_capacity = 0;
+    return output;
+}
+
 void byte_bpe_free_scratch(Scratch *s) {
     free(s->output);
     free(s->nodes);
@@ -366,7 +375,7 @@ void byte_bpe_free_scratch(Scratch *s) {
 
 int byte_bpe_encode(Encoder *e, Scratch *s, const unsigned char *text, const int32_t *input_offsets,
                     const uint8_t *validity, uint32_t input_offset, uint32_t rows, int32_t limit, int32_t eos,
-                    int (*hf_mask)(uint32_t), int32_t *offsets, uint8_t *fallback, const int32_t **out) {
+                    int (*hf_mask)(uint32_t), int32_t *offsets, uint8_t *fallback) {
     OnigRegion *region = onig_region_new();
     if (!region) return -1;
     int result = -1;
@@ -407,7 +416,6 @@ int byte_bpe_encode(Encoder *e, Scratch *s, const unsigned char *text, const int
         if (s->length > INT32_MAX) goto done;
         offsets[i + 1] = (int32_t)s->length;
     }
-    *out = s->output;
     result = 0;
 done:
     onig_region_free(region, 1);

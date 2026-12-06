@@ -9,6 +9,7 @@ from typing import Any
 import torch
 from datasets import Dataset, DatasetInfo, Features, Value
 from datasets.fingerprint import Hasher
+from datasets.table import InMemoryTable
 from jinja2 import TemplateError
 from PIL import UnidentifiedImageError
 from PIL.Image import DecompressionBombError
@@ -218,11 +219,10 @@ def _map_text_rows(
                         -1 if eos is None else eos,
                         backend,
                         min(options["num_proc"], available_cpu_count()),
-                        _TEXT_MAP_BATCH_ROWS,
                     )
                     if table is not None:
                         tokenized = Dataset(
-                            table,
+                            InMemoryTable(table),
                             info=DatasetInfo(features=_TEXT_OUTPUT_FEATURES),
                             fingerprint=Hasher.hash((dataset._fingerprint, key, field, limit, eos)),
                         )
