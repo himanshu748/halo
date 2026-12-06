@@ -62,6 +62,8 @@ Full 8-launch base-vs-head comparison wall time on Modal H100 (16 pinned CPUs, 3
 - Chat, VLM, and gigatoken paths are unchanged.
 - Only `gpt-oss-20b-tokenization-cpu16` was benchmarked.
 
+Public writeup: [Halo opt-* tracks: native tokenizers on the judge image](https://halo-tokenizer-track-record.lovable.app).
+
 ## Acknowledgment
 
 - Rules read and accepted by: `@himanshu748`, 2026-12-04
