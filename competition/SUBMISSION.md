@@ -16,11 +16,13 @@ The raw-text map reads Arrow string buffers directly and runs byte-level BPE in 
 
 For bounded local inputs, the preparation tool reads Parquet through a memory map and the tokenizer shares one encoder across threads. It returns the token table without starting Python workers or writing map shards. Short BPE pieces update only the merge ranks next to each new token.
 
+The encoder scans ASCII letter and digit pieces directly and uses Oniguruma where the split is uncertain. Each batch can reuse recent short-piece encodings keyed by their bytes. Prepared dataset export still writes the requested artifact and its metadata.
+
 On the entire pinned sample, the native path and Hugging Face produced identical token IDs and attention masks.
 
 ## Result
 
-Median throughput rose from 4,680,663.9 to 17,746,599.5 text-tokens/s (3.7915×). Median launch-to-exit time fell from 41.7 to 23.1 seconds. Three interleaved measured launches per side followed the discarded warm-ups. Inputs, batch digests, cold launches and whole launches passed the reference kit checks.
+Median throughput rose from 4,508,861.6 to 20,590,643.3 text-tokens/s (4.5667×). Median launch-to-exit time fell from 46.2 to 28.1 seconds. Three interleaved measured launches per side followed the discarded warm-ups. Inputs, batch digests, cold launches and whole launches passed the reference kit checks.
 
 [Kit report](artifacts/mistral-small-4-tokenization-cpu16/report.txt) · [Raw result](artifacts/mistral-small-4-tokenization-cpu16/result.json) · [Launch logs](artifacts/mistral-small-4-tokenization-cpu16/launches.tar.gz)
 
