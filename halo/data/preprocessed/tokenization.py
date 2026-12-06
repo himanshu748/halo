@@ -7,7 +7,8 @@ from typing import Any
 
 import pyarrow as pa
 import torch
-from datasets import Dataset, Features, Value
+from datasets import Dataset, DatasetInfo, Features, Value
+from datasets.table import InMemoryTable
 from jinja2 import TemplateError
 from PIL import UnidentifiedImageError
 from PIL.Image import DecompressionBombError
@@ -187,7 +188,7 @@ def _map_text_rows(
             append_eos=config.append_eos,
             truncate=not config.pack_sequences,
         )
-        tokenized = Dataset(table)
+        tokenized = Dataset(InMemoryTable(table), info=DatasetInfo(features=_TEXT_OUTPUT_FEATURES))
     else:
         tokenized = coordinated_map(
             dataset,

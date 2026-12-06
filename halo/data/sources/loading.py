@@ -93,7 +93,7 @@ def load_dataset_from_source(path: str) -> Dataset | DatasetDict:
         try:
             if builder == "parquet" and os.path.isfile(key):
                 return DatasetDict(
-                    {"train": Dataset(pq.read_table(key, use_threads=True, memory_map=False, pre_buffer=True))}
+                    {"train": Dataset(pq.read_table(key, use_threads=True, memory_map=False, pre_buffer=False))}
                 )
             if builder is not None:
                 return load_dataset(builder, data_files=key, keep_in_memory=False)

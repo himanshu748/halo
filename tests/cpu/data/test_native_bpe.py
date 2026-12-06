@@ -9,7 +9,7 @@ from tokenizers.models import BPE
 from tokenizers.pre_tokenizers import ByteLevel, Sequence, Split
 from transformers import PreTrainedTokenizerFast
 
-from halo.data.pipeline.native_bpe import build_native_bpe
+from halo.data.pipeline.native_bpe import NativeFastTokenizer, build_native_bpe, try_load_native_tokenizer
 
 _TEKKEN_REGEX = (
     r"[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]*[\p{Ll}\p{Lm}\p{Lo}\p{M}]+"
@@ -110,6 +110,34 @@ def test_native_bpe_rejects_normalized_added_token():
     backend = Tokenizer.from_str(json.dumps(spec))
     modified = PreTrainedTokenizerFast(tokenizer_object=backend)
     assert build_native_bpe(modified, num_threads=1) is None
+
+
+def test_try_load_native_tokenizer_avoids_eager_hf_load(tmp_path):
+    tokenizer = _build_tekken_tokenizer()
+    tokenizer.save_pretrained(str(tmp_path))
+
+    proxy = try_load_native_tokenizer(str(tmp_path), trust_remote_code=False)
+    if proxy is None:
+        pytest.skip("gcc not available in test environment")
+
+    assert isinstance(proxy, NativeFastTokenizer)
+    assert proxy._hf is None
+    assert proxy.eos_token == "<|im_end|>"
+    assert proxy.eos_token_id == tokenizer.eos_token_id
+    assert proxy.pad_token == "<|im_end|>"
+    assert proxy.pad_token_id == tokenizer.eos_token_id
+
+    native = build_native_bpe(proxy, num_threads=2)
+    assert native is not None
+    # Native path must not materialize the full HF tokenizer.
+    assert proxy._hf is None
+
+    col = pa.chunked_array([pa.array(["hello the world!"], type=pa.string())])
+    table = native.encode_arrow_column(
+        col, eos_id=proxy.eos_token_id, max_length=64, append_eos=True, truncate=False
+    )
+    expected = tokenizer("hello the world!", add_special_tokens=False)["input_ids"] + [tokenizer.eos_token_id]
+    assert table.column("input_ids").to_pylist() == [expected]
 
 
 if __name__ == "__main__":
