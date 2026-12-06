@@ -6,6 +6,10 @@
 import pyarrow as pa
 import pytest
 from datasets import Dataset
+from tokenizers import Tokenizer
+from tokenizers.models import WordLevel
+from tokenizers.pre_tokenizers import WhitespaceSplit
+from transformers import PreTrainedTokenizerFast
 
 from halo.configs.grpo_online import OnlineGRPOScriptArguments
 from halo.data.pipeline.coordinated_map import coordinated_map_and_filter
@@ -250,6 +254,19 @@ def test_text_bake_without_batch_encoder_preserves_row_tokens():
 
     assert list(result["input_ids"]) == [[2, 3, 7], [2, 7]]
     assert list(result["attention_mask"]) == [[1, 1, 1], [1, 1]]
+
+
+@pytest.mark.parametrize("workers", [1, 2])
+def test_text_bake_fast_workers_match_single_process(workers):
+    backend = Tokenizer(WordLevel({"<unk>": 0, "<eos>": 1, "one": 2, "two": 3}, unk_token="<unk>"))
+    backend.pre_tokenizer = WhitespaceSplit()
+    tokenizer = PreTrainedTokenizerFast(tokenizer_object=backend, eos_token="<eos>")
+    dataset = Dataset.from_dict({"text": ["one two one", None, "", "two one", "one", "unknown"]})
+    config = PreprocessingConfig(model_name_or_path="fake/model", mode="text", max_length=3, num_proc=workers)
+    result = tokenize_dataset(dataset, tokenizer, config)
+
+    assert result[:]["input_ids"] == [[2, 3, 1], [3, 2, 1], [2, 1], [0, 1]]
+    assert result[:]["attention_mask"] == [[1, 1, 1], [1, 1, 1], [1, 1], [1, 1]]
 
 
 def test_map_and_filter_survives_all_rejected_string_writer_batch():
