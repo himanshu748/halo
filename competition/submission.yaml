@@ -5,12 +5,13 @@ partner_tracks:
 title: Runtime-compiled native C11 o200k_base tokenizer and BFD packer for raw-text preparation
 description: Adds a general-purpose, runtime-compiled C11 o200k_base ByteLevel BPE tokenizer and exact Best-Fit-Decreasing
   (BFD) sequence packer (halo/data/pipeline/_fast_text_prep.c, _ucd_tables.h, fast_text_prep.py) operating zero-copy on
-  Arrow string buffers, paired with direct memory-mapped PyArrow ParquetFile projection and concurrent tokenizer/dataset
-  loading in halo/data/preprocessed/prepare_dataset_tool.py. Compiles fresh per process inside the measured clock using
-  the judge image's preinstalled gcc into a temporary directory with no committed binaries, no runtime installs, no
-  network access, and no cross-launch cache. Falls back automatically to the existing batched Arrow / tiktoken / Hugging
-  Face path for non-o200k tokenizers or non-BFD configs. Token IDs, EOS handling, truncation, and BFD packing are
-  bit-for-bit identical.
+  Arrow string buffers, paired with direct memory-mapped PyArrow ParquetFile projection, concurrent tokenizer/dataset
+  loading, and deterministic in-memory blake2b Dataset fingerprints (avoiding full-table single-threaded Arrow hashing)
+  in halo/data/preprocessed/prepare_dataset_tool.py and halo/data/pipeline/fast_text_prep.py. Compiles fresh per process
+  inside the measured clock using the judge image's preinstalled gcc into a temporary directory with no committed
+  binaries, no runtime installs, no network access, and no cross-launch cache. Falls back automatically to the existing
+  batched Arrow / tiktoken / Hugging Face path for non-o200k tokenizers or non-BFD configs. Token IDs, EOS handling,
+  truncation, and BFD packing are bit-for-bit identical.
 base_commit: "f872dce7b4711790923f7981f4140d48be60b4d3"
 run:
   command: HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure inkling2-small-data-processing-cpu16
@@ -23,21 +24,21 @@ result:
   metric: rows per second over the whole pinned text sample, on 16 pinned CPUs
   unit: rows/s
   repeats: 3
-  baseline: 2914.3
-  value: 34106.4
+  baseline: 3296.4
+  value: 44267.4
   conditions: 'reference row inkling2-small-data-processing-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map
     workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved
-    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 11.7033 (+1070.33%): the geometric mean of the speedups
+    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 13.4290 (+1242.90%): the geometric mean of the speedups
     of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
     repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 58.7/26.9, 28.3. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 31.4/31.8. The head''s warm-up launch in the clock over its measured median: whole sample 0.97. CPU
-    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.70/0.30 by process tree, -/- by cgroup.'
+    head''s warm-up launch: whole sample 54.6/25.8, 23.6. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 28.1/28.8. The head''s warm-up launch in the clock over its measured median: whole sample 1.02. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.69/0.41 by process tree, -/- by cgroup.'
   seed: null
   points:
   - label: whole sample
-    baseline: 2914.3
-    value: 34106.4
+    baseline: 3296.4
+    value: 44267.4
 optimization:
   category: data-processing
   dataset: HuggingFaceFW/fineweb-edu
@@ -77,13 +78,14 @@ agents:
   model: not disclosed
 - name: Devin
   model: Cognition Devin
-notes: 'Measured on head 43f28b67a8cfe747680d125df6478cd93a6d3eff against base f872dce7b4711790923f7981f4140d48be60b4d3
+notes: 'Measured on head a45c5d99d67a3159a84a0612aaca292e5cadf375 against base f872dce7b4711790923f7981f4140d48be60b4d3
   in the unmodified public.ecr.aws/whitecircle/halo:hopper-1.3.0 judge image on Modal (H100 80GB HBM3, 16 usable CPUs,
   32 GiB RAM). The native C11 source (~195 KB total across _fast_text_prep.c and _ucd_tables.h; no binary committed
   for the new path) compiles fresh per process inside the measured clock with host gcc into a temporary directory
-  cleaned up at exit, with no cross-launch cache, no runtime installs, and no network access. Cold-launch ratio is 0.97
-  (limit 4.0) and all four kit checks (inputs, batch_digests, cold_launches, whole_launch) pass. final_review remains
-  false pending owner review.'
+  cleaned up at exit, with no cross-launch cache, no runtime installs, and no network access. Deterministic in-memory
+  blake2b fingerprints (never persisted) replace single-threaded full-table Arrow hashing on Parquet load and native BFD
+  output. Cold-launch ratio is 1.02 (limit 4.0) and all four kit checks (inputs, batch_digests, cold_launches,
+  whole_launch) pass. final_review remains false pending owner review.'
 limitations: 'Native C11 fast path activates only for raw-text BFD bakes using unmodified o200k_base ByteLevel BPE
   tokenizers (ignore_merges=true, normalizer=null, exact o200k pre-tokenizer regex, no-op post-processor). Other
   tokenizers, chat/VLM/gigatoken paths, non-BFD packing, and completion-only masking fall back automatically to the
