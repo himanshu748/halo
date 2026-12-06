@@ -68,26 +68,40 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: "Strict JSON exact match including clause evidence"
+  metric: "Greedy strict JSON exact match including clause evidence"
   unit: "fraction"
   baseline: 0.0
   value: 0.9166666666666666
   repeats: 3
   seed: 64831
-  conditions: "One H100; 84 held-out regulatory items and 24 GSM8K items; paired seeds 64831, 64832 and 64833; batch 16, temperature 0.2, top-p 0.95 and 120 generated tokens maximum. SFT subprocess wall time: 136.528 seconds."
+  conditions: "One H100; 84 held-out regulatory items and 24 GSM8K items; paired seeds 64831, 64832 and 64833; batch 16 and 120 generated tokens maximum. Headline uses greedy decoding; sampled runs use temperature 0.7 and top-p 0.95. Lenient scoring extracts the first JSON object but applies the same schema. Per-seed scores and population standard deviations are in artifacts/scores.json under competition/ft_gemma. SFT subprocess wall time: 136.528 seconds."
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
   points:
-    - {label: "Exact match, seed 64831", baseline: 0.0, value: 0.9166666666666666}
-    - {label: "Exact match, seed 64832", baseline: 0.0, value: 0.9166666666666666}
-    - {label: "Exact match, seed 64833", baseline: 0.0, value: 0.9166666666666666}
-    - {label: "Schema-valid JSON, all seeds", baseline: 0.0, value: 1.0}
-    - {label: "Field accuracy, all seeds", baseline: 0.0, value: 0.9682539682539683}
-    - {label: "Evidence accuracy, all seeds", baseline: 0.0, value: 0.9761904761904762}
-    - {label: "Abstention recall, all seeds", baseline: 0.0, value: 0.9626865671641791}
-    - {label: "GSM8K regression accuracy, all seeds", baseline: 0.125, value: 0.125}
+    - {label: "Greedy: Strict exact match", baseline: 0.0, value: 0.9166666666666666}
+    - {label: "Greedy: Lenient exact match", baseline: 0.17857142857142858, value: 0.9166666666666666}
+    - {label: "Greedy: Strict valid JSON", baseline: 0.0, value: 1.0}
+    - {label: "Greedy: Lenient valid JSON", baseline: 0.32142857142857145, value: 1.0}
+    - {label: "Greedy: Strict field accuracy", baseline: 0.0, value: 0.9682539682539683}
+    - {label: "Greedy: Lenient field accuracy", baseline: 0.26587301587301587, value: 0.9682539682539683}
+    - {label: "Greedy: Strict evidence accuracy", baseline: 0.0, value: 0.9761904761904762}
+    - {label: "Greedy: Lenient evidence accuracy", baseline: 0.26587301587301587, value: 0.9761904761904762}
+    - {label: "Greedy: Strict abstention recall", baseline: 0.0, value: 0.9626865671641791}
+    - {label: "Greedy: Lenient abstention recall", baseline: 0.208955223880597, value: 0.9626865671641791}
+    - {label: "Greedy: GSM8K accuracy", baseline: 0.125, value: 0.125}
+    - {label: "Sampled mean: Strict exact match", baseline: 0.0, value: 0.9047619047619048}
+    - {label: "Sampled mean: Lenient exact match", baseline: 0.19444444444444445, value: 0.9047619047619048}
+    - {label: "Sampled mean: Strict valid JSON", baseline: 0.0, value: 0.996031746031746}
+    - {label: "Sampled mean: Lenient valid JSON", baseline: 0.30158730158730157, value: 0.996031746031746}
+    - {label: "Sampled mean: Strict field accuracy", baseline: 0.0, value: 0.9603174603174603}
+    - {label: "Sampled mean: Lenient field accuracy", baseline: 0.26190476190476186, value: 0.9603174603174603}
+    - {label: "Sampled mean: Strict evidence accuracy", baseline: 0.0, value: 0.9695767195767195}
+    - {label: "Sampled mean: Lenient evidence accuracy", baseline: 0.26190476190476186, value: 0.9695767195767195}
+    - {label: "Sampled mean: Strict abstention recall", baseline: 0.0, value: 0.9552238805970149}
+    - {label: "Sampled mean: Lenient abstention recall", baseline: 0.208955223880597, value: 0.9552238805970149}
+    - {label: "Sampled mean: GSM8K accuracy", baseline: 0.1388888888888889, value: 0.125}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)

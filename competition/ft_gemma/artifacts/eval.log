@@ -3,7 +3,7 @@
 │ new` to create a replacement.                                                │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ✓ Initialized. View run at
-https://modal.com/apps/jhahimanshu653/main/ap-2kA1h5Y7IghclQsyiYhVc6
+https://modal.com/apps/jhahimanshu653/main/ap-uhgsTZBiOMc9M0pVhllAA4
 ✓ Created objects.
 ├── ✓ Uploaded /home/ubuntu/repos/halo-private/competition/ft_gemma/modal_run.py
 ├── ✓ Uploaded /home/ubuntu/repos/halo-private/competition/ft_gemma
@@ -21,25 +21,26 @@ validation: 32 rows, 6 sources, sha256=1dbf5971497b951396093efec727b44f0526535fa
 test: 84 rows, 39 sources, sha256=fd62324e2cb5539131e877f992e161bfa15001e436d0a77714cee30d6b97e473
 Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
 
-Generating train split:   0%|          | 0/7473 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 7473/7473 [00:00<00:00, 445949.89 examples/s]
-
-Generating test split:   0%|          | 0/1319 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 1319/1319 [00:00<00:00, 370349.91 examples/s]
-
 Loading weights:   0%|          | 0/1951 [00:00<?, ?it/s]
-Loading weights:   5%|▌         | 103/1951 [00:00<00:02, 654.61it/s]
-Loading weights:  18%|█▊        | 357/1951 [00:00<00:01, 1473.35it/s]
-Loading weights:  36%|███▌      | 695/1951 [00:00<00:00, 2212.84it/s]
-Loading weights:  48%|████▊     | 936/1951 [00:03<00:05, 179.75it/s]
-Loading weights:  56%|█████▌    | 1085/1951 [00:04<00:04, 206.79it/s]
-Loading weights:  61%|██████    | 1194/1951 [00:04<00:03, 235.12it/s]
-Loading weights:  66%|██████▌   | 1289/1951 [00:04<00:02, 278.04it/s]
-Loading weights:  88%|████████▊ | 1723/1951 [00:04<00:00, 597.35it/s]Loading weights: 100%|██████████| 1951/1951 [00:04<00:00, 424.65it/s]
-{"seed": 64831, "model": "base", "exact_match": 0.0, "valid_json": 0.0, "field_accuracy": 0.0, "evidence_accuracy": 0.0, "abstention_recall": 0.0, "gsm8k_accuracy": 0.125}
-{"seed": 64831, "model": "trained", "exact_match": 0.9166666666666666, "valid_json": 1.0, "field_accuracy": 0.9682539682539683, "evidence_accuracy": 0.9761904761904762, "abstention_recall": 0.9626865671641791, "gsm8k_accuracy": 0.125}
-{"seed": 64832, "model": "base", "exact_match": 0.0, "valid_json": 0.0, "field_accuracy": 0.0, "evidence_accuracy": 0.0, "abstention_recall": 0.0, "gsm8k_accuracy": 0.125}
-{"seed": 64832, "model": "trained", "exact_match": 0.9166666666666666, "valid_json": 1.0, "field_accuracy": 0.9682539682539683, "evidence_accuracy": 0.9761904761904762, "abstention_recall": 0.9626865671641791, "gsm8k_accuracy": 0.125}
-{"seed": 64833, "model": "base", "exact_match": 0.0, "valid_json": 0.0, "field_accuracy": 0.0, "evidence_accuracy": 0.0, "abstention_recall": 0.0, "gsm8k_accuracy": 0.125}
-{"seed": 64833, "model": "trained", "exact_match": 0.9166666666666666, "valid_json": 1.0, "field_accuracy": 0.9682539682539683, "evidence_accuracy": 0.9761904761904762, "abstention_recall": 0.9626865671641791, "gsm8k_accuracy": 0.125}
+Loading weights:  17%|█▋        | 334/1951 [00:00<00:00, 3201.03it/s]
+Loading weights:  34%|███▎      | 655/1951 [00:00<00:00, 1825.25it/s]
+Loading weights:  45%|████▍     | 869/1951 [00:00<00:01, 798.51it/s]
+Loading weights:  51%|█████▏    | 1004/1951 [00:01<00:01, 705.74it/s]
+Loading weights:  64%|██████▎   | 1243/1951 [00:01<00:00, 958.19it/s]
+Loading weights: 100%|██████████| 1951/1951 [00:01<00:00, 1528.36it/s]
+{"decoding": "greedy", "seed": 64831, "model": "base", "strict": {"exact_match": 0.0, "valid_json": 0.0, "field_accuracy": 0.0, "evidence_accuracy": 0.0, "abstention_recall": 0.0}, "lenient": {"exact_match": 0.17857142857142858, "valid_json": 0.32142857142857145, "field_accuracy": 0.26587301587301587, "evidence_accuracy": 0.26587301587301587, "abstention_recall": 0.208955223880597}, "gsm8k_accuracy": 0.125, "regulatory_output_sha256": "a900e51c704a1668d547eb2e7ebbb12dd234228fda81e970e18eac691f2bf37e"}
+{"decoding": "greedy", "seed": 64831, "model": "trained", "strict": {"exact_match": 0.9166666666666666, "valid_json": 1.0, "field_accuracy": 0.9682539682539683, "evidence_accuracy": 0.9761904761904762, "abstention_recall": 0.9626865671641791}, "lenient": {"exact_match": 0.9166666666666666, "valid_json": 1.0, "field_accuracy": 0.9682539682539683, "evidence_accuracy": 0.9761904761904762, "abstention_recall": 0.9626865671641791}, "gsm8k_accuracy": 0.125, "regulatory_output_sha256": "1eae4d67ff38c37fc922d70d81b233c756a3f961c7f7fecd906e783e497c77fb"}
+{"decoding": "greedy", "seed": 64832, "model": "base", "strict": {"exact_match": 0.0, "valid_json": 0.0, "field_accuracy": 0.0, "evidence_accuracy": 0.0, "abstention_recall": 0.0}, "lenient": {"exact_match": 0.17857142857142858, "valid_json": 0.32142857142857145, "field_accuracy": 0.26587301587301587, "evidence_accuracy": 0.26587301587301587, "abstention_recall": 0.208955223880597}, "gsm8k_accuracy": 0.125, "regulatory_output_sha256": "a900e51c704a1668d547eb2e7ebbb12dd234228fda81e970e18eac691f2bf37e"}
+{"decoding": "greedy", "seed": 64832, "model": "trained", "strict": {"exact_match": 0.9166666666666666, "valid_json": 1.0, "field_accuracy": 0.9682539682539683, "evidence_accuracy": 0.9761904761904762, "abstention_recall": 0.9626865671641791}, "lenient": {"exact_match": 0.9166666666666666, "valid_json": 1.0, "field_accuracy": 0.9682539682539683, "evidence_accuracy": 0.9761904761904762, "abstention_recall": 0.9626865671641791}, "gsm8k_accuracy": 0.125, "regulatory_output_sha256": "1eae4d67ff38c37fc922d70d81b233c756a3f961c7f7fecd906e783e497c77fb"}
+{"decoding": "greedy", "seed": 64833, "model": "base", "strict": {"exact_match": 0.0, "valid_json": 0.0, "field_accuracy": 0.0, "evidence_accuracy": 0.0, "abstention_recall": 0.0}, "lenient": {"exact_match": 0.17857142857142858, "valid_json": 0.32142857142857145, "field_accuracy": 0.26587301587301587, "evidence_accuracy": 0.26587301587301587, "abstention_recall": 0.208955223880597}, "gsm8k_accuracy": 0.125, "regulatory_output_sha256": "a900e51c704a1668d547eb2e7ebbb12dd234228fda81e970e18eac691f2bf37e"}
+{"decoding": "greedy", "seed": 64833, "model": "trained", "strict": {"exact_match": 0.9166666666666666, "valid_json": 1.0, "field_accuracy": 0.9682539682539683, "evidence_accuracy": 0.9761904761904762, "abstention_recall": 0.9626865671641791}, "lenient": {"exact_match": 0.9166666666666666, "valid_json": 1.0, "field_accuracy": 0.9682539682539683, "evidence_accuracy": 0.9761904761904762, "abstention_recall": 0.9626865671641791}, "gsm8k_accuracy": 0.125, "regulatory_output_sha256": "1eae4d67ff38c37fc922d70d81b233c756a3f961c7f7fecd906e783e497c77fb"}
+{"decoding": "sampled", "seed": 64831, "model": "base", "strict": {"exact_match": 0.0, "valid_json": 0.0, "field_accuracy": 0.0, "evidence_accuracy": 0.0, "abstention_recall": 0.0}, "lenient": {"exact_match": 0.20238095238095238, "valid_json": 0.30952380952380953, "field_accuracy": 0.2698412698412698, "evidence_accuracy": 0.2698412698412698, "abstention_recall": 0.22388059701492538}, "gsm8k_accuracy": 0.125, "regulatory_output_sha256": "e8242ca257ac42e715eb218088abaef86ba58358dca8806bdaacb069e9142957"}
+{"decoding": "sampled", "seed": 64831, "model": "trained", "strict": {"exact_match": 0.9047619047619048, "valid_json": 1.0, "field_accuracy": 0.9642857142857143, "evidence_accuracy": 0.9722222222222222, "abstention_recall": 0.9552238805970149}, "lenient": {"exact_match": 0.9047619047619048, "valid_json": 1.0, "field_accuracy": 0.9642857142857143, "evidence_accuracy": 0.9722222222222222, "abstention_recall": 0.9552238805970149}, "gsm8k_accuracy": 0.125, "regulatory_output_sha256": "5ff57cb7eea38dcca22ef306342ed41f35ebe70c83994e58d923fcda5d8a83f4"}
+{"decoding": "sampled", "seed": 64832, "model": "base", "strict": {"exact_match": 0.0, "valid_json": 0.0, "field_accuracy": 0.0, "evidence_accuracy": 0.0, "abstention_recall": 0.0}, "lenient": {"exact_match": 0.17857142857142858, "valid_json": 0.2857142857142857, "field_accuracy": 0.24603174603174602, "evidence_accuracy": 0.24603174603174602, "abstention_recall": 0.1865671641791045}, "gsm8k_accuracy": 0.16666666666666666, "regulatory_output_sha256": "1dbff3434041d21622c9e8ecd5c8ea13e8ab8b8079244c4e8d1a0dbadb7df028"}
+{"decoding": "sampled", "seed": 64832, "model": "trained", "strict": {"exact_match": 0.9166666666666666, "valid_json": 1.0, "field_accuracy": 0.9682539682539683, "evidence_accuracy": 0.9761904761904762, "abstention_recall": 0.9626865671641791}, "lenient": {"exact_match": 0.9166666666666666, "valid_json": 1.0, "field_accuracy": 0.9682539682539683, "evidence_accuracy": 0.9761904761904762, "abstention_recall": 0.9626865671641791}, "gsm8k_accuracy": 0.125, "regulatory_output_sha256": "1eae4d67ff38c37fc922d70d81b233c756a3f961c7f7fecd906e783e497c77fb"}
+{"decoding": "sampled", "seed": 64833, "model": "base", "strict": {"exact_match": 0.0, "valid_json": 0.0, "field_accuracy": 0.0, "evidence_accuracy": 0.0, "abstention_recall": 0.0}, "lenient": {"exact_match": 0.20238095238095238, "valid_json": 0.30952380952380953, "field_accuracy": 0.2698412698412698, "evidence_accuracy": 0.2698412698412698, "abstention_recall": 0.21641791044776118}, "gsm8k_accuracy": 0.125, "regulatory_output_sha256": "ea2d11281b31f9a56dfc9ac3e03dacbac9817e05f710b44366dd084af988e508"}
+{"decoding": "sampled", "seed": 64833, "model": "trained", "strict": {"exact_match": 0.8928571428571429, "valid_json": 0.9880952380952381, "field_accuracy": 0.9484126984126984, "evidence_accuracy": 0.9603174603174603, "abstention_recall": 0.9477611940298507}, "lenient": {"exact_match": 0.8928571428571429, "valid_json": 0.9880952380952381, "field_accuracy": 0.9484126984126984, "evidence_accuracy": 0.9603174603174603, "abstention_recall": 0.9477611940298507}, "gsm8k_accuracy": 0.125, "regulatory_output_sha256": "18b05a93609d65f4eeded1e2367dd9e156c65ce05308d7ceb6fcc23e3783d2f4"}
 Stopping app - local entrypoint completed.
+Runner terminated.
 ✓ App completed. View run at
-https://modal.com/apps/jhahimanshu653/main/ap-2kA1h5Y7IghclQsyiYhVc6
+https://modal.com/apps/jhahimanshu653/main/ap-uhgsTZBiOMc9M0pVhllAA4

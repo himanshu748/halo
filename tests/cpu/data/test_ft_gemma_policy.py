@@ -6,7 +6,7 @@ import pytest
 
 from competition.ft_gemma.build_web_data import queries, validate_splits
 from competition.ft_gemma.collect_firecrawl import extract_sections
-from competition.ft_gemma.scoring import parse_answer, score_answers
+from competition.ft_gemma.scoring import parse_answer, parse_first_object, score_answers
 
 
 def test_policy_document_sources_are_disjoint():
@@ -43,3 +43,16 @@ def test_policy_scoring_requires_correct_values_and_evidence():
         "exact_match": 0.5, "valid_json": 1.0, "field_accuracy": 1.0,
         "evidence_accuracy": 5 / 6, "abstention_recall": 1.0,
     }
+
+
+def test_lenient_scoring_recovers_wrapped_json_but_checks_first_object():
+    answer = {
+        "value_1": 24, "value_2": None, "value_3": 1,
+        "evidence": {"value_1": "C01", "value_2": None, "value_3": "C02"},
+    }
+    output = json.dumps(answer)
+    wrapped = f"Here are the results: ```json\n{output}\n```"
+    assert parse_answer(wrapped) is None
+    assert score_answers([wrapped], [answer], parser=parse_first_object)["exact_match"] == 1.0
+    assert parse_first_object(f"{{}}\n{output}") is None
+    assert parse_first_object(output.replace('"value_1": 24', '"value_1": 24, "value_1": 24')) is None

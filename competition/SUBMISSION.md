@@ -17,7 +17,19 @@ The Halo SFT recipe adapts Gemma's text attention to extract numbers from federa
 
 ## Result
 
-Across all three paired H100 runs (seeds 64831–64833), exact match—including supporting clause IDs—rose from 0/84 to 77/84 on held-out items. The base returned no schema-valid JSON; the adapter returned valid JSON on every item. On the 24-item GSM8K regression check, both scored 12.5% at each seed. See [all paired scores](ft_gemma/artifacts/scores.json).
+Greedy strict exact match (including clause IDs) is the headline: 0/84 for the base versus 77/84 for the adapter. Lenient parsing recovered 27/84 schema-valid base answers, including 15/84 exact matches. It extracts the first JSON object despite surrounding prose or Markdown fences and applies the same schema checks.
+
+Values are mean ± population standard deviation across seeds 64831, 64832, and 64833. Greedy repeats were identical; sampling at temperature 0.7 and top-p 0.95 produced three distinct regulatory output sets for each model.
+
+| Metric | Greedy base | Greedy adapter | Sampled base | Sampled adapter |
+| --- | ---: | ---: | ---: | ---: |
+| Strict exact match | 0.00 ± 0.00% | 91.67 ± 0.00% | 0.00 ± 0.00% | 90.48 ± 0.97% |
+| Lenient exact match | 17.86 ± 0.00% | 91.67 ± 0.00% | 19.44 ± 1.12% | 90.48 ± 0.97% |
+| Strict valid JSON | 0.00 ± 0.00% | 100.00 ± 0.00% | 0.00 ± 0.00% | 99.60 ± 0.56% |
+| Lenient valid JSON | 32.14 ± 0.00% | 100.00 ± 0.00% | 30.16 ± 1.12% | 99.60 ± 0.56% |
+| GSM8K accuracy | 12.50 ± 0.00% | 12.50 ± 0.00% | 13.89 ± 1.96% | 12.50 ± 0.00% |
+
+See [all paired scores](ft_gemma/artifacts/scores.json), including field accuracy, evidence accuracy, and abstention recall. The GSM8K column reports a 24-item regression check, not a full benchmark.
 
 ## How to reproduce
 

@@ -1,4 +1,4 @@
-"""Score exact, grounded policy extraction without forgiving invalid JSON."""
+"""Score grounded policy extraction with strict and lenient JSON parsing."""
 
 import json
 import re
@@ -32,12 +32,23 @@ def parse_answer(text):
     return answer
 
 
-def score_answers(outputs, expected):
+def parse_first_object(text):
+    decoder = json.JSONDecoder()
+    for start in re.finditer(r"\{", text):
+        try:
+            _, end = decoder.raw_decode(text, start.start())
+        except ValueError:
+            continue
+        return parse_answer(text[start.start():end])
+    return None
+
+
+def score_answers(outputs, expected, *, parser=parse_answer):
     if not outputs or len(outputs) != len(expected):
         raise ValueError("Expected one output per item")
     exact = valid = fields = evidence = abstained = missing = 0
     for text, gold in zip(outputs, expected, strict=True):
-        answer = parse_answer(text)
+        answer = parser(text)
         missing += sum(gold[field] is None for field in FIELDS)
         if answer is None:
             continue
