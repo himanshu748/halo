@@ -80,8 +80,10 @@ truncates each document to `--max_length` (reserving the last slot for the appen
 For raw text, the HF fast-tokenizer path reads only the configured text column and builds both token columns in
 Arrow batches. Tokenizers without an unpadded, untruncated fast backend use the per-document path.
 Compatible byte-level BPEs can read Arrow string buffers directly. The encoder is compiled when the map starts,
-using the loaded tokenizer's split, vocabulary and merge ranks. If the build or tokenizer is unsupported, the
-map uses Hugging Face. Rows with added-token matches or Unicode property differences also use Hugging Face.
+using the loaded tokenizer's split, vocabulary and merge ranks. It scans unambiguous ASCII letter and digit pieces
+directly and uses the tokenizer's regular expression for other pieces. Each batch can reuse recent short-piece
+encodings keyed by the exact bytes. If the build or tokenizer is unsupported, the map uses Hugging Face. Rows with
+added-token matches or Unicode property differences also use Hugging Face.
 For a single-rank bake, bounded Arrow inputs without row indices use threads and return an in-memory token table.
 Larger, indexed or multi-rank inputs keep the coordinated map. Small local Parquet inputs to the offline tool can be
 read through a memory map without staging an intermediate Arrow file.

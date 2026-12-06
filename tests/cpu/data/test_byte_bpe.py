@@ -9,8 +9,8 @@ from halo.data.pipeline.byte_bpe import _SPLIT, compiled_byte_bpe, encode_byte_b
 
 def _backend():
     alphabet = sorted(pre_tokenizers.ByteLevel.alphabet())
-    vocab = {symbol: i for i, symbol in enumerate(alphabet + ["aa", "aaa", "aaaa", "a!", "Ġa", "Ġaaa"])}
-    merges = [("a", "a"), ("aa", "a"), ("aa", "aa"), ("a", "!"), ("Ġ", "a"), ("Ġ", "aaa")]
+    vocab = {symbol: i for i, symbol in enumerate(alphabet + ["aa", "aaa", "aaaa", "a!", "Ġa", "Ġaaa", "AA", "Aa"])}
+    merges = [("a", "a"), ("aa", "a"), ("aa", "aa"), ("a", "!"), ("Ġ", "a"), ("Ġ", "aaa"), ("A", "A"), ("A", "a")]
     backend = Tokenizer(models.BPE(vocab, merges, ignore_merges=True))
     backend.pre_tokenizer = pre_tokenizers.Sequence(
         [
@@ -36,6 +36,8 @@ def test_native_byte_bpe_preserves_ids_masks_and_row_order():
         "abc<x><x>cba<x>",
         "a" * 333,
         "\0bſᲉ𝔘",
+        " Aa AAAa aaa aaa aaAa Aa2Aa3",
+        " AAé Aa\u0301 aaa aaa",
     ]
     chunks = pa.chunked_array([pa.array(["prefix", *rows[:5]]).slice(1), pa.array(rows[5:])])
     with compiled_byte_bpe(backend) as key:

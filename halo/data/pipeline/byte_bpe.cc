@@ -2,6 +2,7 @@
 #include <array>
 #include <atomic>
 #include <cstdint>
+#include <cstring>
 #include <limits>
 #include <memory>
 #include <queue>
@@ -55,10 +56,32 @@ struct Event {
     }
 };
 
+struct Piece {
+    char bytes[16];
+    int32_t ids[4];
+    uint8_t length = 0, count = 0;
+};
+
 struct Scratch {
     std::vector<int32_t> output;
     std::vector<Node> nodes;
+    std::array<Piece, 8192> pieces;
 };
+
+bool ascii_upper(unsigned char c) { return c >= 'A' && c <= 'Z'; }
+bool ascii_lower(unsigned char c) { return c >= 'a' && c <= 'z'; }
+
+// The two letter alternatives agree on a run of ASCII capitals followed by lowercase.
+// Leave Unicode continuations and the other alternatives to Oniguruma.
+size_t ascii_piece(const unsigned char *p, const unsigned char *end) {
+    auto start = p;
+    if (*p >= '0' && *p <= '9') return 1;
+    if (*p == ' ') ++p;
+    auto letters = p;
+    while (p != end && ascii_upper(*p)) ++p;
+    while (p != end && ascii_lower(*p)) ++p;
+    return p == letters || (p != end && *p >= 128) ? 0 : p - start;
+}
 
 struct Encoder {
     explicit Encoder(Bytes regex) : split(regex) {
@@ -81,11 +104,33 @@ struct Encoder {
 
     void encode_piece(Bytes part, Scratch &scratch) const {
         auto &output = scratch.output;
-        auto &nodes = scratch.nodes;
         if (part.size() == 1) {
             output.push_back(bytes[static_cast<unsigned char>(part.front())]);
             return;
         }
+        if (part.size() > sizeof(Piece::bytes)) {
+            encode_uncached(part, scratch);
+            return;
+        }
+        auto &entry = scratch.pieces[std::hash<Bytes>{}(part) & (scratch.pieces.size() - 1)];
+        if (entry.length == part.size() && std::memcmp(entry.bytes, part.data(), part.size()) == 0) {
+            output.insert(output.end(), entry.ids, entry.ids + entry.count);
+            return;
+        }
+        const auto first = output.size();
+        encode_uncached(part, scratch);
+        const auto count = output.size() - first;
+        if (count <= std::size(entry.ids)) {
+            std::memcpy(entry.bytes, part.data(), part.size());
+            std::copy_n(output.data() + first, count, entry.ids);
+            entry.length = part.size();
+            entry.count = count;
+        }
+    }
+
+    void encode_uncached(Bytes part, Scratch &scratch) const {
+        auto &output = scratch.output;
+        auto &nodes = scratch.nodes;
         if (ignore_merges) {
             auto full = vocab.find(part);
             if (full != vocab.end()) {
@@ -252,12 +297,17 @@ extern "C" int byte_bpe_encode(Encoder *e, Scratch *scratch, const char *text, c
             auto end = start + size;
             int32_t at = 0;
             while (at < size) {
-                const auto match = onig_search(e->split.value, start, end, start + at, end, region.get(), 0);
-                if (match == -1) { e->encode_piece(row.substr(at), *scratch); break; }
-                if (match < 0 || region->end[0] <= match || match < at) return -1;
-                if (match > at) e->encode_piece(row.substr(at, match - at), *scratch);
-                e->encode_piece(row.substr(match, region->end[0] - match), *scratch);
-                at = region->end[0];
+                if (auto length = ascii_piece(start + at, end)) {
+                    e->encode_piece(row.substr(at, length), *scratch);
+                    at += length;
+                } else {
+                    const auto match = onig_search(e->split.value, start, end, start + at, end, region.get(), 0);
+                    if (match == -1) { e->encode_piece(row.substr(at), *scratch); break; }
+                    if (match < 0 || region->end[0] <= match || match < at) return -1;
+                    if (match > at) e->encode_piece(row.substr(at, match - at), *scratch);
+                    e->encode_piece(row.substr(match, region->end[0] - match), *scratch);
+                    at = region->end[0];
+                }
                 if (limit >= 0 && output.size() - offsets[i] >= uint32_t(limit)) break;
             }
             if (limit >= 0 && output.size() - offsets[i] > uint32_t(limit)) output.resize(offsets[i]+limit);
