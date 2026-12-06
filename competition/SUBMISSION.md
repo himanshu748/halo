@@ -24,7 +24,7 @@ Provisional: **3,115,429.6 → 13,347,153.5 text-tokens/s (4.2842×)** against t
 HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure gemma4-26b-a4b-tokenization-cpu16 --root "/tmp/halo-reference-$(git rev-parse HEAD)"
 ```
 
-The host had an H100; the tokenization row did not use it.
+The host had an H100; the tokenization row did not use it. From empty caches, the standalone command took 149 seconds on the competition base and 118 seconds on public revision `7e4f7103`, with matching batch digests. The subsequent metadata update does not change executable code.
 
 ## Platforms used
 

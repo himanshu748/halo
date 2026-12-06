@@ -12,7 +12,7 @@ run:
   config: scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml
   gpus: 1
   hardware: H100
-  minutes: null
+  minutes: 1.9666666666666666
 result:
   metric: text-tokens per second over the whole pinned text sample, on 16 pinned CPUs
   unit: text-tokens/s
@@ -61,13 +61,15 @@ artifacts:
 - competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/result.json
 - competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/round3-evidence.tar.gz
 - competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/round4-evidence.tar.gz
+- competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/round4-reproduction.tar.gz
 agents:
 - name: Qoder
   model: not disclosed
 - name: Devin by Cognition AI
   model: not disclosed
 notes: Provisional result measured at 023cf2de38e27c880b5290cea590cc8af922d8c6 on Modal. The row used the host CPUs,
-  not its H100. Agent names are recorded; underlying model IDs are not disclosed.
+  not its H100. The standalone command took 149 seconds on the base and 118 seconds on public revision
+  7e4f710331307291526994f9c379c73f21956069 from empty caches. Agent names are recorded; underlying model IDs are not disclosed.
 limitations: 'Applies only to raw-text datasets with tokenizer_backend: hf. Chat, VLM and gigatoken paths are unchanged. The
   fork-inheritance speedup requires fork workers. Only the listed CPU reference row was measured; GPU training throughput
   and other datasets were not tested.'
