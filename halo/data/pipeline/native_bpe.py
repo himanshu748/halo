@@ -207,9 +207,12 @@ def native_bpe_library(backend, *, enabled=True, tokenizer=None):
             serialized = _serialized_model(backend)
         if serialized:
             prepared, data = build.prepared_model(serialized) if build is not None else (False, None)
-            if not prepared and (model := parse_model(serialized)) is not None:
-                if build is not None or (build := start_native_bpe_build()) is not None:
-                    data = model_data(*model)
+            if (
+                not prepared
+                and (model := parse_model(serialized)) is not None
+                and (build is not None or (build := start_native_bpe_build()) is not None)
+            ):
+                data = model_data(*model)
             if data is not None:
                 digest = hashlib.sha256(serialized)
                 for source in (_ADAPTER, _SOURCE, _PREPARER):
