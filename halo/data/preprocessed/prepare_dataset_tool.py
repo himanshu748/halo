@@ -3,11 +3,16 @@ arguments, input, staging and the publish to a local path, S3 or the Hub."""
 
 import contextlib
 import hashlib
+import json
 import logging
 import os
 import shutil
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from functools import partial
+from pathlib import Path
+from time import perf_counter
 
 from accelerate import PartialState
 from datasets import Dataset, DatasetDict
@@ -19,9 +24,11 @@ from transformers import AutoConfig, AutoProcessor, AutoTokenizer, PreTrainedTok
 from halo.checkpoint.atomic import DISPLACED_SUFFIX, clear_staging_path
 from halo.data.collators.collator_rules import reject_unpackable_family
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS
+from halo.data.pipeline.bpe_engine import ByteLevelBpe, load_byte_level_bpe
 from halo.data.pipeline.coordinated_map import dataset_num_proc_override, ensure_cache_dir, scratch_dataset_maps
 from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.preparation import preprocess_dataset
+from halo.data.preprocessed.text_tokenizer import LocalTextTokenizer
 from halo.data.render_columns import reject_missing_render_column
 from halo.data.sources.loading import load_dataset_from_source, split_train_test
 from halo.data.sources.paths import EVAL_SPLIT_NAMES, METADATA_FILE, parse_dataset_destination, parse_s3_uri
@@ -81,15 +88,109 @@ def apply_tokenizer_overrides(tokenizer, config: PreprocessingConfig) -> None:
         tokenizer.pad_token = tokenizer.eos_token
 
 
-def load_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer:
-    logger.info(f"Loading tokenizer from {config.model_name_or_path}")
+def _load_hf_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer:
     tokenizer = AutoTokenizer.from_pretrained(config.model_name_or_path, trust_remote_code=config.trust_remote_code)
     apply_tokenizer_overrides(tokenizer, config)
-
     logger.info(f"Tokenizer vocab size: {len(tokenizer)}")
     logger.info(f"Pad token: {tokenizer.pad_token}")
     logger.info(f"EOS token: {tokenizer.eos_token}")
+    return tokenizer
 
+
+def _load_native_tokenizer(
+    path: Path, metadata: dict, config: PreprocessingConfig
+) -> tuple[ByteLevelBpe, dict] | None:
+    started = perf_counter()
+    engine = load_byte_level_bpe(path / "tokenizer.json")
+    if engine is None:
+        return None
+    for name in ("bos_token", "eos_token", "pad_token", "unk_token", "sep_token", "cls_token", "mask_token"):
+        value = metadata.get(name)
+        if value is not None and (not isinstance(value, str) or engine.token_id(value, added_only=True) is None):
+            return None
+    for name, override in (
+        ("pad_token", config.pad_token),
+        ("eos_token", config.eos_token),
+        ("bos_token", config.bos_token),
+    ):
+        if override:
+            metadata[name] = override
+    if metadata.get("pad_token") is None:
+        metadata["pad_token"] = metadata.get("eos_token")
+    values = {}
+    if "model_max_length" in metadata:
+        values["model_max_length"] = metadata["model_max_length"]
+    for name in ("bos_token", "eos_token", "pad_token", "unk_token"):
+        value = metadata.get(name)
+        token_id = engine.token_id(value)
+        if value is not None and token_id is None:
+            return None
+        values[f"{name}_id"] = token_id
+        values[name] = value
+    for name in ("extra_special_tokens", "additional_special_tokens"):
+        tokens = metadata.get(name, [])
+        if not isinstance(tokens, list) or any(
+            not isinstance(token, str) or engine.token_id(token, added_only=True) is None for token in tokens
+        ):
+            return None
+    logger.info("Local native tokenizer initialized in %.6f s", perf_counter() - started)
+    logger.info("Tokenizer vocab size: %s", engine.length)
+    logger.info("Pad token: %s", values["pad_token"])
+    logger.info("EOS token: %s", values["eos_token"])
+    return engine, values
+
+
+def _load_local_text_tokenizer(config: PreprocessingConfig) -> LocalTextTokenizer | None:
+    if config.mode != "text" or config.is_vlm or config.tokenizer_backend != "hf" or config.trust_remote_code:
+        return None
+    if config.train_on_completions_only or config.chat_template:
+        return None
+    path = Path(config.model_name_or_path)
+    try:
+        metadata = json.loads((path / "tokenizer_config.json").read_text(encoding="utf-8"))
+        if not isinstance(metadata, dict) or metadata.get("tokenizer_class") not in {
+            "PreTrainedTokenizerFast",
+            "TokenizersBackend",
+        }:
+            return None
+        # Alternative tokenizer files or external special-token definitions can change matching.
+        if any(
+            metadata.get(name)
+            for name in (
+                "auto_map",
+                "fast_tokenizer_files",
+                "added_tokens_decoder",
+                "tokenizer_file",
+                "split_special_tokens",
+                "tokenizer_truncation",
+                "tokenizer_padding",
+                "add_prefix_space",
+                "post_processor",
+                "fix_mistral_regex",
+            )
+        ):
+            return None
+        if any((path / name).exists() for name in ("added_tokens.json", "special_tokens_map.json", "chat_templates")):
+            return None
+        if metadata.get("backend", "tokenizers") != "tokenizers":
+            return None
+        template = path / "chat_template.jinja"
+        template_text = template.read_text(encoding="utf-8") if template.is_file() else metadata.get("chat_template")
+    except (OSError, UnicodeError, ValueError):
+        return None
+    executor = ThreadPoolExecutor(max_workers=1)
+    pending = executor.submit(_load_native_tokenizer, path, metadata, config)
+    executor.shutdown(wait=False)
+    return LocalTextTokenizer(pending, partial(_load_hf_tokenizer, config), config.model_name_or_path, template_text)
+
+
+def load_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer | LocalTextTokenizer:
+    began = perf_counter()
+    logger.info(f"Loading tokenizer from {config.model_name_or_path}")
+    tokenizer = _load_local_text_tokenizer(config)
+    if tokenizer is None:
+        return _load_hf_tokenizer(config)
+    logger.info("Local native tokenizer scheduled in %.6f s", perf_counter() - began)
     return tokenizer
 
 
@@ -109,9 +210,10 @@ def load_vlm_processor(config: PreprocessingConfig):
 
 def load_input_dataset(args: PrepareDatasetArguments) -> DatasetDict:
     """A DatasetDict with a ``train`` split, its test split cut by ``test_size`` when set."""
+    began = perf_counter()
     logger.info(f"Loading dataset from {args.input}")
 
-    dataset = load_dataset_from_source(args.input)
+    dataset = load_dataset_from_source(args.input, prefer_in_memory=True)
 
     if isinstance(dataset, Dataset):
         if args.test_size:
@@ -142,6 +244,7 @@ def load_input_dataset(args: PrepareDatasetArguments) -> DatasetDict:
         if ds.column_names:
             logger.info(f"    columns: {ds.column_names}")
 
+    logger.info("Input dataset ready in %.6f s", perf_counter() - began)
     return dataset
 
 

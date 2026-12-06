@@ -4,8 +4,13 @@ import hashlib
 import os
 import pickle
 from collections.abc import Mapping
+from pathlib import Path
+from stat import S_ISREG
 
+import pyarrow as pa
+import pyarrow.parquet as pq
 from datasets import Dataset, DatasetDict, concatenate_datasets, load_dataset, load_from_disk
+from datasets.table import InMemoryTable
 
 from halo.data.pipeline.coordinated_map import datasets_cache_dir, run_load_rank_first
 from halo.data.pipeline.map_cache_key import stamp_cache_key
@@ -34,6 +39,7 @@ from halo.data.sources.paths import (
 from halo.data.sources.replica_identity import reject_divergent_replicas
 from halo.data.sources.s3_dataset_store import load_dataset_from_s3_uri, share_control_files
 from halo.data.sources.sharded_dataset import ShardedDatasetLoader
+from halo.hardware import available_host_ram_bytes
 from halo.log import info_logger
 from halo.runtime.collectives import combine_across_ranks
 from halo.runtime.consensus import (
@@ -58,7 +64,80 @@ _DEFAULT_DATA_SEED = 42
 _UNDECLARED = object()
 
 
-def load_dataset_from_source(path: str) -> Dataset | DatasetDict:
+def _available_parquet_memory() -> int:
+    available = available_host_ram_bytes() or 0
+    try:
+        for line in Path("/proc/self/cgroup").read_text().splitlines():
+            hierarchy, controllers, name = line.split(":", 2)
+            root = Path("/sys/fs/cgroup")
+            if hierarchy == "0":
+                limit, usage = "memory.max", "memory.current"
+            elif "memory" in controllers.split(","):
+                root /= "memory"
+                limit, usage = "memory.limit_in_bytes", "memory.usage_in_bytes"
+            else:
+                continue
+            group = root / name.lstrip("/")
+            for path in (group, *group.parents):
+                if (path / limit).is_file():
+                    maximum = (path / limit).read_text().strip()
+                    if maximum != "max":
+                        available = min(available, int(maximum) - int((path / usage).read_text()))
+                if path == root:
+                    break
+    except (OSError, ValueError):
+        return 0
+    return available // 4
+
+
+def _parquet_file_identity(stat: os.stat_result) -> tuple[int, int, int, int, int]:
+    return stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns, stat.st_dev, stat.st_ino
+
+
+def _resolve_parquet_fingerprint(file: Path, identity: tuple[int, int, int, int, int]) -> str:
+    digest = hashlib.blake2b(digest_size=16)
+    digest.update(os.fsencode(file))
+    digest.update(f"\0{identity}\0".encode())
+    with file.open("rb") as stream:
+        stream.seek(-8, os.SEEK_END)
+        trailer = stream.read(8)
+        footer_size = int.from_bytes(trailer[:4], "little")
+        if trailer[4:] != b"PAR1" or not 0 < footer_size <= identity[0] - 12:
+            raise ValueError("Invalid Parquet footer")
+        stream.seek(-8 - footer_size, os.SEEK_END)
+        while footer_size:
+            chunk = stream.read(min(footer_size, 65536))
+            if not chunk:
+                raise ValueError("Truncated Parquet footer")
+            digest.update(chunk)
+            footer_size -= len(chunk)
+        digest.update(trailer)
+    return digest.hexdigest()
+
+
+def _load_parquet_in_memory(path: str) -> DatasetDict | None:
+    try:
+        file = Path(path).resolve(strict=True)
+        stat = file.stat()
+        identity = _parquet_file_identity(stat)
+        budget = _available_parquet_memory()
+        if not S_ISREG(stat.st_mode) or stat.st_size > budget:
+            return None
+        with pq.ParquetFile(file) as parquet:
+            meta = parquet.metadata
+            decoded_size = sum(meta.row_group(i).total_byte_size for i in range(meta.num_row_groups))
+        if decoded_size > budget:
+            return None
+        fingerprint = _resolve_parquet_fingerprint(file, identity)
+        table = pq.read_table(file, memory_map=True, use_threads=True, partitioning=None)
+        if _parquet_file_identity(file.stat()) != identity:
+            return None
+        return DatasetDict({"train": Dataset(InMemoryTable(table), split="train", fingerprint=fingerprint)})
+    except (OSError, RuntimeError, ValueError, TypeError, pa.ArrowException):
+        return None
+
+
+def load_dataset_from_source(path: str, *, prefer_in_memory: bool = False) -> Dataset | DatasetDict:
     """S3 URI, Hub (``id:config`` suffix) or local path, auto-detected."""
     source_type, _bucket, key = parse_dataset_source(path)
 
@@ -90,6 +169,10 @@ def load_dataset_from_source(path: str) -> Dataset | DatasetDict:
         if is_global_main_process():
             logger.info(f"Loading dataset from local {'file' if builder else 'path'}: {key}")
         try:
+            if prefer_in_memory and builder == "parquet":
+                in_memory = _load_parquet_in_memory(key)
+                if in_memory is not None:
+                    return in_memory
             if builder is not None:
                 return load_dataset(builder, data_files=key, keep_in_memory=False)
             return load_from_disk(key, keep_in_memory=False)

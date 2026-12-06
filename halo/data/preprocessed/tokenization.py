@@ -1,12 +1,15 @@
 """Offline tokenization of a corpus: text and VLM rows to input_ids, attention_mask and baked labels."""
 
 import functools
+import hashlib
 import logging
 from collections.abc import Callable
+from time import perf_counter
 from typing import Any
 
 import torch
-from datasets import Dataset, Features, Value
+from datasets import Dataset, DatasetInfo, Features, Value
+from datasets.table import InMemoryTable
 from jinja2 import TemplateError
 from PIL import UnidentifiedImageError
 from PIL.Image import DecompressionBombError
@@ -22,6 +25,7 @@ from halo.data.completion_spans import (
 )
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS, reject_unsupported_media_parts, resolve_json_value
 from halo.data.pipeline.coordinated_map import coordinated_filter, coordinated_map, resolve_map_num_proc
+from halo.data.pipeline.map_cache_key import rank_stable_dataset_id
 from halo.data.pipeline.rejected_rows import is_valid_example, report_rejected_rows
 from halo.data.pipeline.text_rows import (
     build_chat_row_processor,
@@ -31,6 +35,7 @@ from halo.data.pipeline.text_rows import (
 )
 from halo.data.pipeline.vlm_rows import build_vlm_history
 from halo.data.preprocessed.metadata import PreprocessingConfig
+from halo.data.preprocessed.text_tokenizer import LocalTextTokenizer
 from halo.data.turn_markers import resolve_eos_token_ids, tokenize_response_template
 from halo.data.vlm_render import (
     VLM_GRID_COLUMNS,
@@ -163,27 +168,55 @@ def _drop_rejected_rows(
     return filtered
 
 
+def _encode_native_text_rows(
+    dataset: Dataset, tokenizer: PreTrainedTokenizer | LocalTextTokenizer, config: PreprocessingConfig
+) -> Dataset | None:
+    if type(tokenizer) is not LocalTextTokenizer or dataset.format["type"] is not None:
+        return None
+    engine = tokenizer.native_bpe
+    if engine is None or config.text_field not in dataset.column_names:
+        return None
+    if dataset.features[config.text_field] not in (Value("string"), Value("large_string")):
+        return None
+    eos = tokenizer.eos_token_id if config.append_eos else None
+    cap = None if config.pack_sequences else config.max_length - (eos is not None)
+    began = perf_counter()
+    rows = dataset.select_columns(config.text_field).with_format("arrow")[:][config.text_field]
+    table = engine.encode(rows, threads=max(1, resolve_map_num_proc(config.num_proc)), cap=cap, eos=eos)
+    if table is None:
+        return None
+    identity = (rank_stable_dataset_id(dataset), engine.content_digest, config.text_field, cap, eos)
+    fingerprint = hashlib.sha256(repr(identity).encode()).hexdigest()
+    tokenized = Dataset(
+        InMemoryTable(table), info=DatasetInfo(features=_TEXT_OUTPUT_FEATURES), fingerprint=fingerprint
+    )
+    logger.info("Native text encoding and Arrow output: %.6f s", perf_counter() - began)
+    return tokenized
+
+
 def _map_text_rows(
-    dataset: Dataset, tokenizer: PreTrainedTokenizer, config: PreprocessingConfig, split_name: str
+    dataset: Dataset, tokenizer: PreTrainedTokenizer | LocalTextTokenizer, config: PreprocessingConfig, split_name: str
 ) -> Dataset:
     """Raw-text rows through the batched processor, which leaves the rejected rows out itself."""
-    tokenized = coordinated_map(
-        dataset,
-        build_text_batch_processor(
-            tokenizer=tokenizer,
-            max_length=config.max_length,
-            text_field=config.text_field,
-            append_eos=config.append_eos,
-            truncate=not config.pack_sequences,
-        ),
-        desc=f"tokenizing {split_name}",
-        num_proc=resolve_map_num_proc(config.num_proc),
-        # Every source column goes, as at runtime: a source `labels` column would otherwise be baked as targets.
-        remove_columns=list(dataset.column_names),
-        batched=True,
-        batch_size=_TEXT_MAP_BATCH_ROWS,
-        features=_TEXT_OUTPUT_FEATURES,
-    )
+    tokenized = _encode_native_text_rows(dataset, tokenizer, config)
+    if tokenized is None:
+        tokenized = coordinated_map(
+            dataset,
+            build_text_batch_processor(
+                tokenizer=tokenizer,
+                max_length=config.max_length,
+                text_field=config.text_field,
+                append_eos=config.append_eos,
+                truncate=not config.pack_sequences,
+            ),
+            desc=f"tokenizing {split_name}",
+            num_proc=resolve_map_num_proc(config.num_proc),
+            # Source labels are not training targets.
+            remove_columns=list(dataset.column_names),
+            batched=True,
+            batch_size=_TEXT_MAP_BATCH_ROWS,
+            features=_TEXT_OUTPUT_FEATURES,
+        )
     _report_dropped_rows(
         len(dataset),
         len(tokenized),
@@ -282,7 +315,7 @@ def _bake_labels(
 
 def tokenize_dataset(
     dataset: Dataset,
-    tokenizer: PreTrainedTokenizer,
+    tokenizer: PreTrainedTokenizer | LocalTextTokenizer,
     config: PreprocessingConfig,
     split_name: str = "train",
     *,
