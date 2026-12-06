@@ -1,0 +1,158 @@
+"""Generate and audit a synthetic, group-held-out ticket routing dataset."""
+
+import argparse
+import json
+import random
+import re
+import sys
+from itertools import product
+from pathlib import Path
+
+SEED = 27031
+ROUTES = {
+    "access": (
+        ("password reset messages never arrive", "a new team member cannot sign in", "the login page loops"),
+        ("the identity provider rejects our SSO certificate", "a service account's recovery key was revoked"),
+    ),
+    "billing": (
+        ("an invoice shows the wrong currency", "we were charged twice for a renewal", "our tax details are wrong"),
+        ("a credit note did not offset our balance", "a canceled seat still appears on the prorated bill"),
+    ),
+    "integrations": (
+        ("events never reach our webhook", "the API rejects our requests", "the connector cannot sync records"),
+        ("the callback signature fails verification after rotating the secret", "cursor pagination drops API records"),
+    ),
+    "reliability": (
+        ("the dashboard keeps timing out", "uploads are stuck for our team", "the site returns server errors"),
+        ("report generation stopped after a regional failover", "the application intermittently returns blank pages"),
+    ),
+    "data_rights": (
+        ("we need a copy of our account data", "please erase a departing user's data", "we need a retention change"),
+        (
+            "a former subscriber filed a right-to-erasure request",
+            "our counsel requested a portable personal-data export",
+        ),
+    ),
+}
+TRAIN_FRAMES = (
+    "Hi support, from {site}: {issue}. {impact}. {context}.",
+    "Queue note for {site}. Reported issue: {issue}. Business impact: {impact}. {context}.",
+    "{context}. We are reporting that {issue} at {site}. {impact}.",
+)
+TEST_FRAMES = (
+    "[{site}] {impact}; the underlying problem is that {issue}. For reference: {context}.",
+    "Chat handover — {context}. The customer confirmed that, at {site}, {issue}, and that {impact}.",
+)
+TRAIN_IMPACTS = (
+    ("all affected staff cannot continue work", "our entire production workflow stopped"),
+    ("a single user can continue using a workaround", "the problem is limited to a nonblocking test run"),
+)
+TEST_IMPACTS = (
+    ("no operational processing can continue for the customer", "there is no workaround and all live work is blocked"),
+    ("operations are continuing normally using the alternative", "the requester says their work is not blocked"),
+)
+INSTRUCTION = (
+    'Route this support ticket. Return only a JSON object with exactly two string fields: "queue" and "priority". '
+    f'Allowed queues: {", ".join(ROUTES)}. Use "urgent" only if all affected operations are blocked without a '
+    'workaround; otherwise use "normal". Route by the underlying issue, not the incidental context.'
+)
+REGRESSION = (
+    ("What is 13 plus 19?", "32"),
+    ("What is 72 divided by 9?", "8"),
+    ("What is the capital of Japan?", "Tokyo"),
+    ("What is the capital of Kenya?", "Nairobi"),
+    ("Which planet is known as the Red Planet?", "Mars"),
+    ("What is the chemical symbol for gold?", "Au"),
+    ("What is the opposite of empty?", "full"),
+    ("What is the third letter in the English alphabet?", "C"),
+    ("How many sides does a hexagon have?", "6"),
+    ("How many months are in two years?", "24"),
+    ("What is 15 percent of 200?", "30"),
+    ("Write the English plural of child.", "children"),
+)
+
+
+def _build_split(split, seed):
+    train = split == "train"
+    rng = random.Random(seed)
+    frames = TRAIN_FRAMES if train else TEST_FRAMES
+    impacts = TRAIN_IMPACTS if train else TEST_IMPACTS
+    sites = ("Orchid", "Cobalt", "Cedar", "Onyx") if train else ("Harbor", "Summit", "Vale", "Dune")
+    contexts = (
+        ("the case was logged by our office coordinator", "the weekly status call is tomorrow")
+        if train
+        else ("the message was transcribed from a voicemail", "the contact is covering the evening shift")
+    )
+    rows = []
+    for queue, issues in ROUTES.items():
+        for priority, phrasings in zip(("urgent", "normal"), impacts, strict=True):
+            choices = list(product(issues[not train], frames, phrasings, sites, contexts))
+            rng.shuffle(choices)
+            for issue, frame, impact, site, context in choices[: 48 if train else 8]:
+                ticket = frame.format(issue=issue, impact=impact, site=site, context=context)
+                answer = {"queue": queue, "priority": priority}
+                rows.append(
+                    {
+                        "id": f"{split}-{len(rows):04d}",
+                        "family": issue,
+                        "template": frames.index(frame),
+                        "ticket": ticket,
+                        "answer": answer,
+                        "messages": [
+                            {"role": "user", "content": f"{INSTRUCTION}\n\nTicket:\n{ticket}"},
+                            {"role": "assistant", "content": json.dumps(answer, separators=(",", ":"))},
+                        ],
+                    }
+                )
+    rng.shuffle(rows)
+    return rows
+
+
+def _ticket_signature(ticket):
+    return tuple(re.findall(r"[a-z0-9]+", ticket.lower()))
+
+
+def _trigrams(tokens):
+    return set(zip(tokens, tokens[1:], tokens[2:], strict=False))
+
+
+def verify_disjoint(train, test):
+    signatures = [{_ticket_signature(row["ticket"]) for row in rows} for rows in (train, test)]
+    if any(len(sigs) != len(rows) for sigs, rows in zip(signatures, (train, test), strict=True)):
+        raise ValueError("Repeated tickets within a split")
+    if signatures[0] & signatures[1] or {row["family"] for row in train} & {row["family"] for row in test}:
+        raise ValueError("A ticket or scenario family appears in both splits")
+    grams = [[_trigrams(tokens) for tokens in sigs] for sigs in signatures]
+    maximum = max(len(left & right) / len(left | right) for left in grams[0] for right in grams[1])
+    if maximum >= 0.75:
+        raise ValueError(f"Near duplicate across splits: trigram Jaccard {maximum:.3f}")
+    return maximum
+
+
+def build_bundle():
+    train = _build_split("train", SEED)
+    test = _build_split("test", SEED + 1)
+    regression = [
+        {"id": f"general-{index:02d}", "prompt": f"Answer concisely. {prompt}", "answer": answer}
+        for index, (prompt, answer) in enumerate(REGRESSION)
+    ]
+    return {"train": train, "test": test, "regression": regression}
+
+
+def write_bundle(output):
+    splits = build_bundle()
+    maximum = verify_disjoint(splits["train"], splits["test"])
+    output.mkdir(parents=True, exist_ok=True)
+    for split, rows in splits.items():
+        (output / f"{split}.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    return {**{split: len(rows) for split, rows in splits.items()}, "max_cross_split_trigram_jaccard": maximum}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, required=True)
+    sys.stdout.write(json.dumps(write_bundle(parser.parse_args().output), sort_keys=True) + "\n")
+
+
+if __name__ == "__main__":
+    main()

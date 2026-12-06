@@ -1,0 +1,37 @@
+model_name_or_path: openai/gpt-oss-20b
+model_revision: 6cee5e81ee83917806bbde320786a8fb61efebee
+attn_implementation: eager
+reset_sinks: false
+use_grouped_gemm: false
+
+dataset: /mnt/halo-ft/data/train.jsonl
+conversation_field: messages
+chat_template: jinja-templates/gpt-oss/gpt-oss-multiturn.jinja
+force_chat_template: true
+train_on_completions_only: true
+assistant_message_template: <|start|>assistant<|channel|>final<|message|>
+
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_target_modules: [q_proj, k_proj, v_proj, o_proj]
+
+seed: 27031
+data_seed: 27031
+num_train_epochs: 1
+learning_rate: 0.0001
+lr_scheduler_type: cosine
+warmup_steps: 5
+per_device_train_batch_size: 2
+gradient_accumulation_steps: 4
+gradient_checkpointing: true
+gradient_checkpointing_kwargs: {use_reentrant: false}
+bf16: true
+max_length: 1024
+packing: false
+eval_strategy: "no"
+save_strategy: epoch
+save_only_model: true
+save_total_limit: 1
+output_dir: /mnt/halo-ft/checkpoints
+report_to: none
