@@ -6,9 +6,9 @@
 - Model: `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16`
 - Category (optimization tracks): `tokenization`
 - Reference row (optimization tracks): `nemotron-3.5-lightning-tokenization-cpu16`
-- Partner tracks: `modal`
+- Best-use tracks: `modal`
 - Team lead: `@himanshu748`
-- Branch: `work-opt-nemotron` (`final_review: false`, held for owner review)
+- Branch of the public fork that holds the final code: `work-opt-nemotron`
 
 ## What changed and why
 
