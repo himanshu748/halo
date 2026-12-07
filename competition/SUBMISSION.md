@@ -8,7 +8,7 @@
 - Reference row (optimization tracks): qwen3-4b-tokenization-cpu16
 - Best-use tracks: Modal
 - Team lead: @himanshu748
-- Branch of the public fork: `himanshu748/halo:work-opt-hf`
+- Branch of the public fork that holds the final code: `work-opt-hf`
 
 ## What changed and why
 
