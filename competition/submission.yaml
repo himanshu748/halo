@@ -62,7 +62,6 @@ partner:
 final_review: false
 trajectories: []
 builds_on:
-- 'OpenAI and Shantanu Jain: tiktoken 0.14.0 CoreBPE (MIT; halo/data/pipeline/TIKTOKEN_LICENSE, retained from earlier branch commits for compatible fallback paths)'
 - Halo's existing Hugging Face tokenizer and Apache Arrow APIs
 - HuggingFace tokenizers 0.23.1 Unicode category semantics (used to generate the compact C11 lookup table in halo/data/pipeline/_unicode_table.h)
 - Lazy NativeFastTokenizer proxy and InMemoryTable wrapping pattern adapted from our team's public work-opt-gpt-oss branch (commit c4e09d9)

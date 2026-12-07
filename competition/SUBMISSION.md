@@ -58,7 +58,6 @@ HF_HOME="/tmp/halo-scratch/hf" HF_HUB_DISABLE_IMPLICIT_TOKEN=1 \
 
 - Halo's existing Hugging Face tokenizer and Apache Arrow data pipeline APIs.
 - HuggingFace `tokenizers 0.23.1` Unicode category definitions (table generated into `halo/data/pipeline/_unicode_table.h`).
-- OpenAI and Shantanu Jain: `tiktoken 0.14.0` CoreBPE (MIT; `halo/data/pipeline/TIKTOKEN_LICENSE`, retained from earlier branch commits).
 
 ## Limits
 
