@@ -8,7 +8,7 @@
 - Reference row (optimization tracks): mistral-small-4-tokenization-cpu16
 - Best-use tracks: Modal
 - Team lead: @himanshu748
-- Branch of the public fork that holds the final code: work-opt-mistral
+- Branch of the public fork that holds the final code: `work-opt-mistral`
 
 ## What changed and why
 
