@@ -8,7 +8,7 @@
 - Reference row (optimization tracks): muse-glimmer-30b-tokenization-cpu16
 - Best-use tracks: Modal
 - Team lead: @himanshu748
-- Branch of the public fork that holds the final code: work-opt-meta
+- Branch of the public fork that holds the final code: `work-opt-meta`
 
 ## What changed and why
 
@@ -45,6 +45,12 @@ checks passed. Median launch-to-exit time was 54.0 s on base and 29.9 s on head.
 - Ordered batch SHA-256: `7358369a7f365094cfbf632a3568d96956d71141f1226b3ade31e3ee2ee71391`
 
 ## How to reproduce
+
+```bash
+HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure muse-glimmer-30b-tokenization-cpu16 --root "/tmp/halo-reference-$(git rev-parse HEAD)"
+```
+
+For the full paired three-repeat comparison from the measured checkout:
 
 ```bash
 SCRATCH=$(mktemp -d)
