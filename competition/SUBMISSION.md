@@ -4,11 +4,11 @@
 
 - Track: `opt-inkling`
 - Model: `thinkingmachines/Inkling-2-Small`
-- Category: `data-processing`
-- Reference row: `inkling2-small-data-processing-cpu16`
+- Category (optimization tracks): `data-processing`
+- Reference row (optimization tracks): `inkling2-small-data-processing-cpu16`
 - Best-use tracks: `modal`
 - Team lead: `@himanshu748`
-- Public fork branch: `work-opt-inkling` (`final_review: false`, held for owner review)
+- Branch of the public fork that holds the final code: `work-opt-inkling`
 
 ## What changed and why
 
