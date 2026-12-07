@@ -32,7 +32,6 @@ Modal ran the comparison on the unmodified `public.ecr.aws/whitecircle/halo:hopp
 
 ## What it builds on
 
-- OpenAI and Shantanu Jain: tiktoken 0.14.0 CoreBPE (MIT; halo/data/pipeline/TIKTOKEN_LICENSE)
 - Halo's existing Hugging Face tokenizer and Apache Arrow APIs
 - gigatoken 0.9.0 and Halo's existing gigatoken compatibility backend
 - [Halo opt-gpt-oss](https://github.com/himanshu748/halo/tree/c4e09d9cef9f7f0d58da6062a3b5c750145a4e0e) and [Halo opt-mistral](https://github.com/himanshu748/halo/tree/ca404c2045d6bbb13755b6220bccf94518993599): direct Arrow dataset construction and local Parquet loading patterns

@@ -22,7 +22,6 @@ from halo.data.conversation import (
     reject_image_content,
     resolve_json_value,
 )
-from halo.data.pipeline.fast_bpe import build_fast_bpe
 from halo.data.pipeline.rejected_rows import build_rejection_row
 from halo.model_loading.tokenizer_backend import GigatokenTokenizerProxy
 from halo.models.introspection.context_window import is_bounded_length
@@ -205,9 +204,8 @@ def build_text_batch_processor(
     cap = max_length - 1 if add_eos else max_length
     use_gigatoken = type(tokenizer) is GigatokenTokenizerProxy
     parallel = False if num_threads == 1 else None
-    fast_bpe = None if use_gigatoken else build_fast_bpe(tokenizer, num_threads)
     backend = tokenizer.backend_tokenizer
-    if fast_bpe is None and num_threads > 1:
+    if num_threads > 1:
         # One map uses the cores that its per-row worker processes used before; Rayon inherits their CPU affinity.
         if not use_gigatoken:
             os.environ["TOKENIZERS_PARALLELISM"] = "true"
@@ -219,11 +217,6 @@ def build_text_batch_processor(
             return []
         if use_gigatoken:
             return tokenizer.encode_batch(texts, parallel=parallel)
-        if fast_bpe is not None:
-            encoded = fast_bpe.encode_batch(texts)
-            if fast_bpe.returns_buffers:
-                return [np.frombuffer(ids, dtype=np.uint32) if not isinstance(ids, list) else ids for ids in encoded]
-            return encoded
         return [encoding.ids for encoding in backend.encode_batch_fast(texts, add_special_tokens=False)]
 
     def process_batch(batch: dict[str, list] | pa.Table) -> pa.Table:
