@@ -143,7 +143,9 @@ def test_tiny_model_cpu_train_save_reload_and_matched_eval(tmp_path, monkeypatch
         model, LoraConfig(r=2, lora_alpha=4, target_modules=["c_attn"], fan_in_fan_out=True, task_type="CAUSAL_LM")
     )
     optimizer = torch.optim.AdamW(trained.parameters(), lr=0.01)
-    ids = tokenizer.apply_chat_template(rows[0]["messages"], tokenize=True, return_tensors="pt")
+    ids = tokenizer.apply_chat_template(rows[0]["messages"], tokenize=True, return_dict=True, return_tensors="pt")[
+        "input_ids"
+    ]
     loss = trained(input_ids=ids, labels=ids).loss
     assert torch.isfinite(loss)
     loss.backward()
