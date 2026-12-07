@@ -4,11 +4,11 @@
 
 - Track: `opt-gpt-oss`
 - Model: `openai/gpt-oss-20b`
-- Category: `tokenization`
-- Reference row: `gpt-oss-20b-tokenization-cpu16`
-- Partner tracks: `modal`
+- Category (optimization tracks): `tokenization`
+- Reference row (optimization tracks): `gpt-oss-20b-tokenization-cpu16`
+- Best-use tracks: `modal`
 - Team lead: `@himanshu748`
-- Public fork branch: `work-opt-gpt-oss` (`final_review: false` pending owner approval)
+- Branch of the public fork that holds the final code: `work-opt-gpt-oss`
 
 ## What changed and why
 
