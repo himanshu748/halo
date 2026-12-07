@@ -10,7 +10,7 @@ description: Adds a general-purpose, runtime-compiled C11 o200k_base ByteLevel B
   in halo/data/preprocessed/prepare_dataset_tool.py and halo/data/pipeline/fast_text_prep.py. Compiles fresh per process
   inside the measured clock using the judge image's preinstalled gcc into a temporary directory with no committed
   binaries, no runtime installs, no network access, and no cross-launch cache. Falls back automatically to the existing
-  batched Arrow / tiktoken / Hugging Face path for non-o200k tokenizers or non-BFD configs. Token IDs, EOS handling,
+  batched Arrow / Hugging Face path for non-o200k tokenizers or non-BFD configs. Token IDs, EOS handling,
   truncation, and BFD packing are bit-for-bit identical.
 base_commit: "f872dce7b4711790923f7981f4140d48be60b4d3"
 run:
@@ -64,7 +64,6 @@ partner:
 final_review: false
 trajectories: []
 builds_on:
-- 'OpenAI and Shantanu Jain: tiktoken 0.14.0 CoreBPE (MIT; halo/data/pipeline/TIKTOKEN_LICENSE)'
 - 'Hugging Face tokenizers (Unicode 16.0 character-class tables for o200k_base pre-tokenization)'
 - 'TRL _pack_bfd Best-Fit-Decreasing packing algorithm and Apache Arrow / PyArrow'
 writeup: 'https://halo-tokenizer-track-record.lovable.app'
@@ -89,7 +88,7 @@ notes: 'Measured on head a45c5d99d67a3159a84a0612aaca292e5cadf375 against base f
 limitations: 'Native C11 fast path activates only for raw-text BFD bakes using unmodified o200k_base ByteLevel BPE
   tokenizers (ignore_merges=true, normalizer=null, exact o200k pre-tokenizer regex, no-op post-processor). Other
   tokenizers, chat/VLM/gigatoken paths, non-BFD packing, and completion-only masking fall back automatically to the
-  existing batched Arrow / tiktoken / Hugging Face path. Only the listed CPU reference row was measured; GPU training
+  existing batched Arrow / Hugging Face path. Only the listed CPU reference row was measured; GPU training
   throughput and other datasets were not benchmarked.'
 extra:
   model: "thinkingmachines/Inkling-2-Small"

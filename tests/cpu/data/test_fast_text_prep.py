@@ -37,13 +37,19 @@ def _make_o200k_tokenizer(tmp_path: Path) -> PreTrainedTokenizerFast:
     byte_to_char = {value: chr(char) for value, char in zip(values, chars, strict=True)}
 
     vocab: dict[str, int] = {byte_to_char[b]: b for b in range(256)}
-    # Add multi-byte tokens with ignore_merges=True
+    # Add multi-byte tokens with ignore_merges=True. Each one is reachable through left-to-right merges whose ranks
+    # follow the vocab IDs, as in a real o200k_base tokenizer, so Hugging Face's BPE and a rank-based encoder agree.
+    merges: list[tuple[str, str]] = []
     for word in (b"hello", b" world", b"don't", b" the", b"ing", b"123", b"   ", b"\n\n"):
-        key = "".join(byte_to_char[b] for b in word)
-        if key not in vocab:
-            vocab[key] = len(vocab)
+        chars = [byte_to_char[b] for b in word]
+        left = chars[0]
+        for char in chars[1:]:
+            if left + char not in vocab:
+                merges.append((left, char))
+                vocab[left + char] = len(vocab)
+            left += char
 
-    tok = Tokenizer(models.BPE(vocab=vocab, merges=[], ignore_merges=True))
+    tok = Tokenizer(models.BPE(vocab=vocab, merges=merges, ignore_merges=True))
     tok.pre_tokenizer = pre_tokenizers.Sequence(
         [
             pre_tokenizers.Split(Regex(O200K_PRETOKENIZER_REGEX), behavior="isolated"),
