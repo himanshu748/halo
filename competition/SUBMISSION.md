@@ -7,9 +7,9 @@ update this file in the same commit as the manifest, and state no number here th
 
 - Track: `ft-mistral`
 - Model: `mistralai/Ministral-3-3B-Instruct-2512-BF16`
-- Best-use track: `modal`
+- Best-use tracks: `modal`
 - Team lead: @himanshu748
-- Branch for final code: `work-ft-mistral`
+- Branch of the public fork that holds the final code: `work-ft-mistral`
 - Writeup: [Halo Ministral Inventory Reconciliation](https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-ft-mistral-writeup)
 
 ## What changed and why
