@@ -6,9 +6,9 @@
 - Model: google/gemma-4-26B-A4B-it
 - Category (optimization tracks): tokenization
 - Reference row (optimization tracks): gemma4-26b-a4b-tokenization-cpu16
-- Best-use tracks: none
+- Best-use tracks: Modal
 - Team lead: @himanshu748
-- Public submission branch: `work-opt-gemma`.
+- Branch of the public fork that holds the final code: `work-opt-gemma`
 
 ## What changed and why
 
