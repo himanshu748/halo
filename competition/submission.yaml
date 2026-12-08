@@ -1,4 +1,17 @@
-# Halo Competition submission: competition/submission.yaml.
+# Halo Competition submission: competition/submission.yaml. You fill it in your private copy and hand it in
+# with your final code in your public fork. competition/SUBMISSION.md goes with it: the compact description
+# of your submission.
+#
+# One file for every track. Fill sections 1 to 3 and section 7 for every track, section 4 (optimization) or 5
+# (post-training) for your track, and section 6 if you list partner_tracks. Leave the other sections as they
+# are. Section 7 also says which submission is judged.
+#
+# You submit by pushing your final code, with this file filled in, to your public fork before the cutoff,
+# Dec 13, 11:59 PM PT (Dec 14, 7:59 AM UTC). Pull requests are not submissions, and nothing replies when you push. The judges
+# rerun and measure your submission after the cutoff.
+#
+# Nothing checks this file before then. Keep to the fields below and to the type of each value: a key this
+# file does not have (outside `extra`), a quoted number or a YAML error makes the whole file unreadable.
 schema: 1
 
 # ------------------------------------------------------------------------------------------------------------

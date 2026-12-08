@@ -7,7 +7,7 @@
 - Category (optimization tracks): n/a
 - Reference row (optimization tracks): n/a
 - Best-use tracks: `modal`, `baseten`
-- Team lead: `@himanshu748`
+- Team lead: @himanshu748
 - Branch of the public fork that holds the final code: `ft-nemotron`
 
 ## What changed and why
@@ -45,6 +45,14 @@ Needs 1x B200 GPU inside `public.ecr.aws/whitecircle/halo:blackwell-1.3.0`; take
 ## What it builds on
 
 - `https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16`
+
+## Platforms used
+
+| Platform | What we used it for |
+|---|---|
+| Modal | 1x B200 Halo LoRA SFT training, CPU streaming LoRA merge, 3-seed base and trained evaluation, and HF Hub upload, using `public.ecr.aws/whitecircle/halo:blackwell-1.3.0`; ~$3.80 total spend. |
+| Baseten Model APIs | Teacher trajectory generation with `nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B` and deterministic SQLite rejection sampling across 960 tasks (624,087 prompt tokens + 477,417 completion tokens); $1.52 spend. |
+| HuggingFace | Hosted the public dataset, merged checkpoint, and writeup. |
 
 ## Limits
 
