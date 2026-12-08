@@ -1,6 +1,6 @@
 schema: 1
 track: opt-meta
-partner_tracks: [modal]
+partner_tracks: [modal, lovable]
 title: Native ByteLevel BPE for Arrow-backed raw text
 description: Encodes Arrow string buffers with an in-tree C11 and OpenMP BPE tokenizer. Initialization overlaps the
   memory-mapped Parquet read within the benchmark clock. Unsupported tokenizers or builds fall back to Hugging Face.
@@ -48,8 +48,8 @@ finetune:
   eval_data: ''
   post: ''
 partner:
-  used: Modal ran profiling, exactness tests and the official three-repeat paired benchmark on an H100 sandbox.
-  url: ''
+  used: 'Modal ran profiling, exactness tests and the official three-repeat paired benchmark on an H100 sandbox. Lovable: hosts the public writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).'
+  url: 'https://halo-tokenizer-track-record.lovable.app'
   video: ''
 final_review: false
 trajectories: []

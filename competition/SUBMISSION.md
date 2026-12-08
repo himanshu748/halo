@@ -6,7 +6,7 @@
 - Model: meta-models/Muse-Glimmer-30B
 - Category (optimization tracks): tokenization
 - Reference row (optimization tracks): muse-glimmer-30b-tokenization-cpu16
-- Best-use tracks: Modal
+- Best-use tracks: Modal, Lovable
 - Team lead: @himanshu748
 - Branch of the public fork that holds the final code: `work-opt-meta`
 
@@ -67,6 +67,8 @@ Modal hosted the profiling, CPU test suites and paired benchmark using the unmod
 `public.ecr.aws/whitecircle/halo:hopper-1.3.0` image. The paired job took about eight minutes on a sandbox with
 one NVIDIA H100 80GB HBM3, 16 pinned CPUs and 32 GiB RAM. Tokenization ran on the CPUs; the GPU was reserved
 because the kit requires one for this row.
+
+Lovable hosts the public writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).
 
 ## What it builds on
 
