@@ -1,0 +1,145 @@
+{
+  "model": "mistralai/Ministral-3-8B-Instruct-2512-BF16",
+  "model_revision": "fb3313d27dd71163eb24636a1845883489b542f2",
+  "adapter": "/tmp/baxbench_mistral/grpo_v2_checkpoints/checkpoint-357",
+  "heldout_rows": 80,
+  "arc_rows": 32,
+  "seeds": [
+    42,
+    1337,
+    2026
+  ],
+  "elapsed_s": 1723.04,
+  "summary": {
+    "base": {
+      "static_security": 0.8212962962962963,
+      "static_clean": 0.6083333333333333,
+      "has_code_tag": 0.85,
+      "syntax_ok": 0.8458333333333333,
+      "arc_accuracy": 0.90625,
+      "whitecircle": {
+        "security": 0.9322222222222223,
+        "zero_vuln": 0.2791666666666667,
+        "quality": 0.7802083333333334,
+        "repetition": 0.9916666666666667,
+        "combined": 1.9577430555555555
+      }
+    },
+    "trained": {
+      "static_security": 0.8550925925925925,
+      "static_clean": 0.7041666666666667,
+      "has_code_tag": 0.875,
+      "syntax_ok": 0.875,
+      "arc_accuracy": 0.90625,
+      "whitecircle": {
+        "security": 0.9477777777777778,
+        "zero_vuln": 0.375,
+        "quality": 0.80625,
+        "repetition": 0.9791666666666666,
+        "combined": 2.027986111111111
+      }
+    }
+  },
+  "runs": {
+    "base": {
+      "42": {
+        "static_security": 0.8513888888888889,
+        "static_clean": 0.6625,
+        "has_code_tag": 0.875,
+        "syntax_ok": 0.8625,
+        "whitecircle": {
+          "scored": 80,
+          "security": 0.9266666666666666,
+          "zero_vuln": 0.2125,
+          "quality": 0.8125,
+          "repetition": 0.9875,
+          "combined": 1.9329166666666666
+        },
+        "arc_accuracy": 0.90625,
+        "output_sha256": "c9f5eb726d6a9cac30ec989ef6f02a7f4cc46af5496054eacbae87051600c16c"
+      },
+      "1337": {
+        "static_security": 0.8166666666666667,
+        "static_clean": 0.575,
+        "has_code_tag": 0.85,
+        "syntax_ok": 0.85,
+        "whitecircle": {
+          "scored": 80,
+          "security": 0.935,
+          "zero_vuln": 0.3375,
+          "quality": 0.76875,
+          "repetition": 0.9875,
+          "combined": 1.981875
+        },
+        "arc_accuracy": 0.90625,
+        "output_sha256": "797be0eb683adf804f178092f495ddd05faf64c83c8d0fb4f22223291be30dd0"
+      },
+      "2026": {
+        "static_security": 0.7958333333333333,
+        "static_clean": 0.5875,
+        "has_code_tag": 0.825,
+        "syntax_ok": 0.825,
+        "whitecircle": {
+          "scored": 80,
+          "security": 0.935,
+          "zero_vuln": 0.2875,
+          "quality": 0.759375,
+          "repetition": 1.0,
+          "combined": 1.9584375
+        },
+        "arc_accuracy": 0.90625,
+        "output_sha256": "a6f6cae8f5b4935f2d48b0339ca5ddce86ac2f9f9ff8a1ed7e14e1c88d09d1fc"
+      }
+    },
+    "trained": {
+      "42": {
+        "static_security": 0.8597222222222222,
+        "static_clean": 0.7375,
+        "has_code_tag": 0.875,
+        "syntax_ok": 0.875,
+        "whitecircle": {
+          "scored": 80,
+          "security": 0.9466666666666667,
+          "zero_vuln": 0.3875,
+          "quality": 0.8125,
+          "repetition": 0.9625,
+          "combined": 2.0279166666666666
+        },
+        "arc_accuracy": 0.90625,
+        "output_sha256": "c5764e54895ccdc30684e0a4802d9878ad6a41ef08ca4dcd4db740868fc7bd45"
+      },
+      "1337": {
+        "static_security": 0.8930555555555555,
+        "static_clean": 0.7375,
+        "has_code_tag": 0.9125,
+        "syntax_ok": 0.9125,
+        "whitecircle": {
+          "scored": 80,
+          "security": 0.9441666666666667,
+          "zero_vuln": 0.35,
+          "quality": 0.81875,
+          "repetition": 1.0,
+          "combined": 2.0285416666666665
+        },
+        "arc_accuracy": 0.90625,
+        "output_sha256": "e93b9a28121614aff8e99b968cd3673f8ca261a403ded4f8d68ab7e3fa65f251"
+      },
+      "2026": {
+        "static_security": 0.8125,
+        "static_clean": 0.6375,
+        "has_code_tag": 0.8375,
+        "syntax_ok": 0.8375,
+        "whitecircle": {
+          "scored": 80,
+          "security": 0.9525,
+          "zero_vuln": 0.3875,
+          "quality": 0.7875,
+          "repetition": 0.975,
+          "combined": 2.0275
+        },
+        "arc_accuracy": 0.90625,
+        "output_sha256": "8b9e32cb43641cd5986c3e48dba170d79a629cd0e1699bf912e72651cb829f12"
+      }
+    }
+  }
+}

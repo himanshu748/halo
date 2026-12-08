@@ -1,0 +1,52 @@
+# Halo Offline GRPO LoRA recipe — Ministral-3-8B on LogicStar/BaxBench with White Circle 20-policy rewards.
+
+model_name_or_path: mistralai/Ministral-3-8B-Instruct-2512-BF16
+model_revision: fb3313d27dd71163eb24636a1845883489b542f2
+use_liger_kernel: false
+bf16: true
+
+dataset:
+  - /tmp/baxbench_mistral/train_contrastive.jsonl
+test_size: null
+generate_eval_examples: false
+
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))'
+
+loss_type: dapo
+advantage_method: z_norm
+best_completion_emphasis: 3.0
+drop_degenerate_groups: true
+kl_beta: 0.015
+initial_min_log_prob: -0.5
+
+seed: 42
+data_seed: 42
+per_device_train_batch_size: 2
+gradient_accumulation_steps: 4
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 1.0e-04
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 8
+num_train_epochs: 3.0
+
+max_prompt_length: 2048
+max_completion_length: 1400
+dataloader_num_workers: 2
+remove_unused_columns: false
+dataloader_drop_last: false
+
+output_dir: /tmp/baxbench_mistral/grpo_v2_checkpoints
+eval_strategy: "no"
+save_strategy: epoch
+save_total_limit: 1
+save_only_model: true
+logging_steps: 10
+logging_first_step: true
+report_to: none
