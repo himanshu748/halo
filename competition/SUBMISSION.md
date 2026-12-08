@@ -7,7 +7,7 @@ update this file in the same commit as the manifest, and state no number here th
 
 - Track: `ft-meta`
 - Model: `meta-models/Muse-Glimmer-30B`
-- Best-use tracks: none in this draft
+- Best-use tracks: `modal`
 - Team lead: @himanshu748
 - Public draft branch: [`ft-meta`](https://github.com/himanshu748/halo/tree/ft-meta); final review pending
 - Artifacts: [adapter](https://huggingface.co/HIMANSHUKUMARJHA/halo-ft-meta-glimmer-sql), [dataset](https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-ft-meta-sql-reports), [writeup](https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-ft-meta-sql-writeup)
@@ -59,6 +59,20 @@ fresh-checkout GPU rerun has not been verified.
 
 [Meta Muse Glimmer 30B](https://huggingface.co/meta-models/Muse-Glimmer-30B)
 and [AllenAI ARC](https://huggingface.co/datasets/allenai/ai2_arc).
+
+## Platforms used
+
+| Platform | What we used it for |
+|---|---|
+| Modal | One B200 for the executable-task probes, the 120-step Halo LoRA SFT training for the selected SQL task, and the paired base-versus-adapter evaluations. |
+| HuggingFace | Hosted the public dataset, adapter, and this writeup. |
+
+## Limits
+
+The evaluation covers one synthetic sales schema and held-out combinations of known reporting operations,
+not unseen schemas or real databases. The generation seeds repeat the same test rows, and the 32-item ARC
+screen is not a general-capability result. The net-units prompts do not pin the literal database status for
+a return, so one family turns on a schema convention. A full fresh-checkout GPU rerun has not been verified.
 
 ## Acknowledgment
 
