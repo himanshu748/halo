@@ -6,7 +6,7 @@
 - Model: Qwen/Qwen3-4B-Instruct-2507
 - Category (optimization tracks): tokenization
 - Reference row (optimization tracks): qwen3-4b-tokenization-cpu16
-- Best-use tracks: Modal
+- Best-use tracks: Modal, Lovable
 - Team lead: @himanshu748
 - Branch of the public fork that holds the final code: `work-opt-hf`
 
@@ -29,6 +29,8 @@ HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HAL
 ## Platforms used
 
 Modal ran the comparison on the unmodified `public.ecr.aws/whitecircle/halo:hopper-1.3.0` judge image with one H100 80GB, 16 reserved and capped CPUs, and 32 GiB RAM. The GPU was allocated for the judge host; tokenization ran on CPU.
+
+Lovable hosts the public writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).
 
 ## What it builds on
 

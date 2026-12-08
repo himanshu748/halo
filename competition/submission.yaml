@@ -1,6 +1,6 @@
 schema: 1
 track: opt-hf
-partner_tracks: [modal]
+partner_tracks: [modal, lovable]
 title: Native bulk tokenization for raw-text preparation
 description: Uses gigatoken's Rust tokenizer core with Arrow UTF-8 buffers and builds single-rank output as an
   in-memory Arrow dataset without temporary map shards or full-table serialization for ephemeral fingerprints.
@@ -49,8 +49,8 @@ finetune:
   eval_data: ''
   post: ''
 partner:
-  used: Modal hosted the unmodified Hopper judge image with one H100 80GB, 16 reserved and capped CPUs, and 32 GiB RAM.
-  url: ''
+  used: 'Modal hosted the unmodified Hopper judge image with one H100 80GB, 16 reserved and capped CPUs, and 32 GiB RAM. Lovable: hosts the public writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).'
+  url: 'https://halo-tokenizer-track-record.lovable.app'
   video: ''
 final_review: false
 trajectories: []
