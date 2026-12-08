@@ -55,9 +55,9 @@ base_commit: "70cd62be9e925056afac9b8fa005bb72573079f8"
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
   command: >-
-    PYTHONPATH=. python -m competition.ft_meta.pivot_data --task sql &&
+    PYTHONPATH=. python -m competition.ft_meta.pivot_data --task sql --output /tmp/halo-ft-meta-pivot &&
     PYTHONPATH=. PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/sft.py
-    competition/ft_meta/glimmer-pivot.yaml --learning_rate=6e-5 --output_dir=/mnt/halo/ft-meta-pivot/train-followup
+    competition/ft_meta/glimmer-pivot.yaml --learning_rate=6e-5 --output_dir=/tmp/halo-ft-meta-pivot/train-followup
   config: "competition/ft_meta/glimmer-pivot.yaml"
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: "B200"  # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
@@ -120,11 +120,11 @@ finetune:
   checkpoint: "https://huggingface.co/HIMANSHUKUMARJHA/halo-ft-meta-glimmer-sql" # HuggingFace repo with your checkpoint or adapter.
                         # make it public for your final submission.
   recipe: "competition/ft_meta/glimmer-pivot.yaml"
-  command: "PYTHONPATH=. PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/sft.py competition/ft_meta/glimmer-pivot.yaml --learning_rate=6e-5 --output_dir=/mnt/halo/ft-meta-pivot/train-followup"
+  command: "PYTHONPATH=. PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/sft.py competition/ft_meta/glimmer-pivot.yaml --learning_rate=6e-5 --output_dir=/tmp/halo-ft-meta-pivot/train-followup"
   dataset: "https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-ft-meta-sql-reports"
   dataset_code: "competition/ft_meta/pivot_data.py"
   generated_with: []    # models that generated the data, each as "<service>: <model>"
-  eval_command: "PYTHONPATH=. python -m competition.ft_meta.pivot_eval --task sql --cap 4096 --followup --adapter /mnt/halo/ft-meta-pivot/train-followup/checkpoint-120 --name paired-followup"
+  eval_command: "mkdir -p /tmp/halo-ft-meta-pivot && PYTHONPATH=. python -m competition.ft_meta.pivot_eval --output /tmp/halo-ft-meta-pivot --task sql --cap 4096 --followup --adapter HIMANSHUKUMARJHA/halo-ft-meta-glimmer-sql --name paired-followup"
   eval_data: "Frozen SQL test split in competition/ft_meta/pivot-freeze.json; ARC-Challenge test at allenai/ai2_arc revision 210d026faf9955653af8916fad021475a3f00453 (32 fixed IDs)."
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
