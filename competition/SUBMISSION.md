@@ -6,7 +6,7 @@
 - Model: `openai/gpt-oss-20b`
 - Category (optimization tracks): `tokenization`
 - Reference row (optimization tracks): `gpt-oss-20b-tokenization-cpu16`
-- Best-use tracks: `modal`
+- Best-use tracks: `modal`, `lovable`
 - Team lead: `@himanshu748`
 - Branch of the public fork that holds the final code: `work-opt-gpt-oss`
 
@@ -49,6 +49,11 @@ HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference
 ```
 
 Full 8-launch base-vs-head comparison wall time on Modal H100 (16 pinned CPUs, 32 GiB RAM): 308.7 s (~5.1 minutes).
+
+## Platforms used
+
+- **Modal:** H100 80GB HBM3 sandbox running the unmodified `public.ecr.aws/whitecircle/halo:hopper-1.3.0` judge image with 16 pinned CPUs and 32 GiB RAM.
+- **Lovable:** hosts the public writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).
 
 ## What it builds on
 
