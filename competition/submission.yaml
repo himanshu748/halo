@@ -45,7 +45,7 @@ result:
   value: 74.83
   repeats: 3
   seed: 42
-  conditions: "200 held-out zero-overlap tasks across 10 unseen enterprise domains; temperature=0.2, top_p=0.95, max_tokens=768, batch_size=25, BF16 on 1x B200, eval seeds [101, 202, 303]; training seed=42"
+  conditions: "200 held-out zero-overlap tasks across 10 unseen enterprise domains; temperature=0.6, top_p=0.95, max_tokens=1024, batch_size=25, BF16 on 1x B200, eval seeds [101, 202, 303]; training seed=42"
   points:
     - {label: "overall exact execution match (3-seed mean)", baseline: 43.00, value: 74.83}
     - {label: "overall valid SQL execution rate (3-seed mean)", baseline: 74.00, value: 86.17}

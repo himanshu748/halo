@@ -16,7 +16,7 @@ We post-trained `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16` with Halo Lo
 
 ## Result
 
-Headline metric: **exact SQLite execution match** improved from **43.00%** (std 0.50%) to **74.83%** (std 2.36%), a **+31.83 percentage point** (+74.0% relative) gain across 3 seeds (`101, 202, 303`) on 1x B200 (`NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16`, BF16, `temperature=0.2`, `top_p=0.95`, `max_tokens=768`, `batch_size=25`, training `seed=42`).
+Headline metric: **exact SQLite execution match** improved from **43.00%** (std 0.50%) to **74.83%** (std 2.36%), a **+31.83 percentage point** (+74.0% relative) gain across 3 seeds (`101, 202, 303`) on 1x B200 (`NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16`, BF16, `temperature=0.6`, `top_p=0.95`, `max_tokens=1024`, `batch_size=25`, training `seed=42`).
 
 - Overall exact execution match (3-seed mean): `43.00%` -> `74.83%`
 - Overall valid SQL execution rate (3-seed mean): `74.00%` -> `86.17%`
