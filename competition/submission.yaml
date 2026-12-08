@@ -58,7 +58,8 @@ partner:
   video: ""
 
 final_review: false
-trajectories: []
+trajectories:
+  - "trajectories.tar.gz"
 builds_on:
   - "https://huggingface.co/thinkingmachines/Inkling-2-Mini"
   - "Nebius Token Factory (thinkingmachines/Inkling-2-Small for training scenario diversification)"
