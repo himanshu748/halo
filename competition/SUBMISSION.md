@@ -6,7 +6,7 @@
 - Model: mistralai/Mistral-Small-4-119B-2603
 - Category (optimization tracks): tokenization
 - Reference row (optimization tracks): mistral-small-4-tokenization-cpu16
-- Best-use tracks: Modal
+- Best-use tracks: Modal, Lovable
 - Team lead: @himanshu748
 - Branch of the public fork that holds the final code: `work-opt-mistral`
 
@@ -41,6 +41,8 @@ The encoder uses Halo's raw-text pipeline, Apache Arrow and Hugging Face Tokeniz
 ## Platforms used
 
 Modal ran the paired comparisons and standalone reproduction commands in the unmodified `public.ecr.aws/whitecircle/halo:hopper-1.3.0` judge image. Each sandbox had one H100 80 GB GPU, 16 reserved and capped CPU cores and 32 GiB RAM. The row measures CPU tokenization, not GPU throughput.
+
+Lovable hosts the public writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).
 
 ## Limits
 
