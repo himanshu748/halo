@@ -46,6 +46,13 @@ Use `finetune.eval_command` to score the base and the published adapter together
 a local adapter checkpoint to the eval script. Training took about two minutes on one Modal H100.
 The date-aware evaluation rerun cost $0.07945405, bringing total Modal metered cost to $0.43920195.
 
+## Platforms used
+
+| Platform | What we used it for |
+|---|---|
+| Modal | LoRA training and paired three-seed evaluation on one H100; $0.43920195 total metered cost, including the startup retry and both evaluation reruns. |
+| HuggingFace | Hosted the public training dataset, the LoRA adapter, and the writeup Space. |
+
 ## What it builds on
 
 The Apache-2.0 [Qwen3-0.6B base checkpoint](https://huggingface.co/Qwen/Qwen3-0.6B/tree/c1899de289a04d12100db370d81485cdf75e47ca) is pinned to the revision in the manifest.
