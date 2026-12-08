@@ -6,7 +6,7 @@
 - Model: google/gemma-4-26B-A4B-it
 - Category (optimization tracks): tokenization
 - Reference row (optimization tracks): gemma4-26b-a4b-tokenization-cpu16
-- Best-use tracks: Modal
+- Best-use tracks: Modal, Lovable
 - Team lead: @himanshu748
 - Branch of the public fork that holds the final code: `work-opt-gemma`
 
@@ -29,6 +29,8 @@ The host had an H100; the tokenization row did not use it. From empty caches, th
 ## Platforms used
 
 Modal ran the H100 comparison in the pinned judge image and the CPU-only profiling and iteration.
+
+Lovable hosts the public writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).
 
 Coding agents: Qoder and Devin by Cognition AI. Their underlying model IDs are not disclosed.
 

@@ -1,6 +1,6 @@
 schema: 1
 track: opt-gemma
-partner_tracks: [modal]
+partner_tracks: [modal, lovable]
 title: Arrow-direct threaded native BPE tokenization
 description: Compatible raw-text BPE tokenizers encode from Arrow string buffers into Arrow token buffers.
   Single-rank bakes without Arrow index indirection encode on native threads using shared model tables,
@@ -52,8 +52,8 @@ finetune:
   eval_data: ''
   post: ''
 partner:
-  used: Modal sandboxes ran the pinned-image H100 comparison and CPU-only profiling and iteration.
-  url: ''
+  used: 'Modal sandboxes ran the pinned-image H100 comparison and CPU-only profiling and iteration. Lovable: hosts the public writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).'
+  url: 'https://halo-tokenizer-track-record.lovable.app'
   video: ''
 final_review: false
 trajectories: []
