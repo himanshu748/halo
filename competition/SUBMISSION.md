@@ -6,7 +6,7 @@
 - Model: `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16`
 - Category (optimization tracks): `tokenization`
 - Reference row (optimization tracks): `nemotron-3.5-lightning-tokenization-cpu16`
-- Best-use tracks: `modal`
+- Best-use tracks: `modal`, `lovable`
 - Team lead: `@himanshu748`
 - Branch of the public fork that holds the final code: `work-opt-nemotron`
 
@@ -53,6 +53,11 @@ HF_HOME="/tmp/halo-scratch/hf" HF_HUB_DISABLE_IMPLICIT_TOKEN=1 \
   --base f872dce7b4711790923f7981f4140d48be60b4d3 --repeats 3 \
   --root /tmp/halo-scratch/reference --out /tmp/halo-job/results
 ```
+
+## Platforms used
+
+- **Modal:** sandboxes running the unmodified `public.ecr.aws/whitecircle/halo:hopper-1.3.0` judge image (NVIDIA H100 80GB HBM3, 16 pinned CPUs, 32 GiB RAM) ran the 3-repeat comparison and measure verification.
+- **Lovable:** hosts the public writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).
 
 ## What it builds on
 
