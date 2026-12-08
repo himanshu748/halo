@@ -58,7 +58,7 @@ run:
   config: "competition/ft_gemma/policy-sft.yaml"
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: "H100"
-  minutes: null     # how long the command takes on that hardware
+  minutes: 6.88     # cold empty-cache reproduce.sh on 1x H100 (412.8 s)
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
