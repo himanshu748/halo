@@ -6,7 +6,7 @@
 - Model: `thinkingmachines/Inkling-2-Small`
 - Category (optimization tracks): `data-processing`
 - Reference row (optimization tracks): `inkling2-small-data-processing-cpu16`
-- Best-use tracks: `modal`
+- Best-use tracks: `modal`, `lovable`
 - Team lead: `@himanshu748`
 - Branch of the public fork that holds the final code: `work-opt-inkling`
 
@@ -32,6 +32,7 @@ Measured head: `a45c5d99d67a3159a84a0612aaca292e5cadf375`; base: `f872dce7b47117
 ## Platforms used
 
 - **Modal (`partner_tracks: [modal]`):** Ran the official 3-repeat paired H100 comparison (8 launches, `public.ecr.aws/whitecircle/halo:hopper-1.3.0`, H100 80GB HBM3, 16 pinned CPUs, 32 GiB RAM) as well as in-image CPU tests and profiling in ephemeral Modal sandboxes.
+- **Lovable (`partner_tracks: [lovable]`):** Hosts the public writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).
 
 ## How to reproduce
 

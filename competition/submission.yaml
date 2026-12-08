@@ -2,6 +2,7 @@ schema: 1
 track: opt-inkling
 partner_tracks:
 - modal
+- lovable
 title: Runtime-compiled native C11 o200k_base tokenizer and BFD packer for raw-text preparation
 description: Adds a general-purpose, runtime-compiled C11 o200k_base ByteLevel BPE tokenizer and exact Best-Fit-Decreasing
   (BFD) sequence packer (halo/data/pipeline/_fast_text_prep.c, _ucd_tables.h, fast_text_prep.py) operating zero-copy on
@@ -56,10 +57,10 @@ finetune:
   eval_data: ''
   post: ''
 partner:
-  used: Ephemeral Modal Sandbox on NVIDIA H100 80GB HBM3 with 16 pinned CPUs and 32 GiB RAM running the unmodified
+  used: 'Ephemeral Modal Sandbox on NVIDIA H100 80GB HBM3 with 16 pinned CPUs and 32 GiB RAM running the unmodified
     public.ecr.aws/whitecircle/halo:hopper-1.3.0 judge image for the paired 3-repeat reference benchmark (8 launches)
-    and in-image profiling and CPU tests.
-  url: ''
+    and in-image profiling and CPU tests. Lovable: hosts the public writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).'
+  url: 'https://halo-tokenizer-track-record.lovable.app'
   video: ''
 final_review: false
 trajectories: []
