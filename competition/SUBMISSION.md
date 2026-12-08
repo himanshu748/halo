@@ -53,8 +53,10 @@ then `finetune.eval_command` on one B200. The first generates the frozen
 training mix and trains with seed 42; the second scores the unmodified base
 and the public HuggingFace adapter `HIMANSHUKUMARJHA/halo-ft-meta-glimmer-sql`
 on identical test inputs. The recipe and evaluator live in
-the judged checkout, not the historical Halo base checkout. A full
-fresh-checkout GPU rerun has not been verified.
+the judged checkout, not the historical Halo base checkout. A fresh-checkout cold-cache rerun on 1× B200 (`blackwell-1.3.0`) verified
+`run.command` in 14.85 minutes (`891 s`) and `finetune.eval_command` against
+the public HF adapter in 16.58 minutes (`995 s`), reproducing 0.5208 → 1.0000
+SQL accuracy and 0.9688 → 0.9583 ARC-Challenge accuracy (`keep: true`).
 
 ## What it builds on
 
