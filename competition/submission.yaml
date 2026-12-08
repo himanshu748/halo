@@ -74,41 +74,27 @@ result:
   metric: "SQL execution accuracy"
   unit: "fraction"
   baseline: 0.5208333333333334
-  value: 1
+  value: 1.0
   repeats: 3
   seed: 42
   conditions: "One B200; paired generation seeds 17, 29, 43; 96 frozen SQL test prompts and 32 frozen ARC-Challenge questions per seed; low reasoning effort, temperature 0.3, top-p 0.95. SQL cap 4096 with batch size 32, ARC cap 1024 with batch size 8. Follow-up probes used 64 confirmation rows per case, seed 29 and batch size 32. Earlier base-only screens used 1024 tokens."
   points:
-    - {label: "Tool call accuracy; first probe", baseline: 1.0, value: null}
-    - {label: "Tool call completion; first probe", baseline: 1.0, value: null}
-    - {label: "Tool call accuracy; confirmation", baseline: 1.0, value: null}
-    - {label: "Tool call completion; confirmation", baseline: 1.0, value: null}
-    - {label: "SQL execution accuracy; confirmation", baseline: 0.859375, value: null}
-    - {label: "SQL completion; confirmation", baseline: 0.9375, value: null}
-    - {label: "Scheduling exact objective success; confirmation", baseline: 0.0, value: null}
-    - {label: "Scheduling completion; confirmation", baseline: 0.0, value: null}
-    - {label: "schedule-small-1024 probe accuracy", baseline: 0, value: null}
-    - {label: "schedule-small-1024 probe completion", baseline: 0, value: null}
-    - {label: "schedule-small-4096 probe accuracy", baseline: 0.515625, value: null}
-    - {label: "schedule-small-4096 probe completion", baseline: 0.921875, value: null}
-    - {label: "sql-4096 probe accuracy", baseline: 0.84375, value: null}
-    - {label: "sql-4096 probe completion", baseline: 1, value: null}
-    - {label: "SQL execution accuracy; seed 17", baseline: 0.5, value: 1}
-    - {label: "SQL completion; seed 17", baseline: 1, value: 1}
+    - {label: "SQL execution accuracy; seed 17", baseline: 0.5, value: 1.0}
+    - {label: "SQL completion; seed 17", baseline: 1.0, value: 1.0}
     - {label: "ARC-Challenge accuracy; seed 17", baseline: 0.96875, value: 0.96875}
-    - {label: "ARC-Challenge completion; seed 17", baseline: 1, value: 1}
-    - {label: "SQL execution accuracy; seed 29", baseline: 0.5208333333333334, value: 1}
-    - {label: "SQL completion; seed 29", baseline: 1, value: 1}
+    - {label: "ARC-Challenge completion; seed 17", baseline: 1.0, value: 1.0}
+    - {label: "SQL execution accuracy; seed 29", baseline: 0.5208333333333334, value: 1.0}
+    - {label: "SQL completion; seed 29", baseline: 1.0, value: 1.0}
     - {label: "ARC-Challenge accuracy; seed 29", baseline: 0.96875, value: 0.96875}
-    - {label: "ARC-Challenge completion; seed 29", baseline: 1, value: 1}
-    - {label: "SQL execution accuracy; seed 43", baseline: 0.5416666666666666, value: 1}
-    - {label: "SQL completion; seed 43", baseline: 1, value: 1}
+    - {label: "ARC-Challenge completion; seed 29", baseline: 1.0, value: 1.0}
+    - {label: "SQL execution accuracy; seed 43", baseline: 0.5416666666666666, value: 1.0}
+    - {label: "SQL completion; seed 43", baseline: 1.0, value: 1.0}
     - {label: "ARC-Challenge accuracy; seed 43", baseline: 0.96875, value: 0.9375}
-    - {label: "ARC-Challenge completion; seed 43", baseline: 1, value: 1}
-    - {label: "SQL execution accuracy; mean", baseline: 0.5208333333333334, value: 1}
-    - {label: "SQL completion; mean", baseline: 1, value: 1}
+    - {label: "ARC-Challenge completion; seed 43", baseline: 1.0, value: 1.0}
+    - {label: "SQL execution accuracy; mean", baseline: 0.5208333333333334, value: 1.0}
+    - {label: "SQL completion; mean", baseline: 1.0, value: 1.0}
     - {label: "ARC-Challenge accuracy; mean", baseline: 0.96875, value: 0.9583333333333334}
-    - {label: "ARC-Challenge completion; mean", baseline: 1, value: 1}
+    - {label: "ARC-Challenge completion; mean", baseline: 1.0, value: 1.0}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
