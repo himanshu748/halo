@@ -16,9 +16,9 @@ Compatible local Parquet text columns are decoded directly into contiguous Arrow
 
 ## Result
 
-Measured head: `fce78939ff5eb08d7049bf715b1a44af2aeda797`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. The final branch has the same benchmarked `halo/` tree as the measured head.
+Measured head: `a5770ee2242bf3b0c960c0f1f2bcf4767b3d74f5`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. The measured head is the final branch head.
 
-**Tokenization throughput rose from 3,965,231.0 to 148,259,204.4 text-tokens/s, a 37.3898× speedup**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text on 16 CPUs. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/qwen3-4b-tokenization-cpu16/report.txt) records the full conditions, and the [raw evidence](artifacts/qwen3-4b-tokenization-cpu16/launches.tar.gz) holds the launch records.
+**Tokenization throughput rose from 3,598,343.7 to 153,174,555.4 text-tokens/s, a 42.5681× speedup**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text on 16 CPUs. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/qwen3-4b-tokenization-cpu16/report.txt) records the full conditions, and the [raw evidence](artifacts/qwen3-4b-tokenization-cpu16/launches.tar.gz) holds the launch records.
 
 ## How to reproduce
 
