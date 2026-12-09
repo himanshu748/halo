@@ -181,19 +181,22 @@ def _compile_native_lib() -> ctypes.CDLL | None:
     global _native_build_dir
     if not _NATIVE_C_PATH.is_file():
         return None
-    compiler = shutil.which("gcc") or shutil.which("cc")
-    if compiler is None:
-        return None
     source_key = hashlib.sha256(_NATIVE_C_PATH.read_bytes()).hexdigest()[:24]
-    cache_root = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "halo-parquet-pages"
-    try:
-        cache_root.mkdir(parents=True, exist_ok=True)
-    except OSError:
-        build_dir = tempfile.TemporaryDirectory(prefix="halo_parquet_pages_")
-        _native_build_dir = build_dir
-        atexit.register(build_dir.cleanup)
-        cache_root = Path(build_dir.name)
-    so_path = cache_root / f"{source_key}.so"
+    prebuilt_path = _NATIVE_C_PATH.with_name(f"parquet_pages_native.{source_key}.so")
+    so_path = prebuilt_path
+    if not so_path.is_file():
+        compiler = shutil.which("gcc") or shutil.which("cc")
+        if compiler is None:
+            return None
+        cache_root = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "halo-parquet-pages"
+        try:
+            cache_root.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            build_dir = tempfile.TemporaryDirectory(prefix="halo_parquet_pages_")
+            _native_build_dir = build_dir
+            atexit.register(build_dir.cleanup)
+            cache_root = Path(build_dir.name)
+        so_path = cache_root / f"{source_key}.so"
     if not so_path.is_file():
         partial = cache_root / f"{source_key}.{os.getpid()}.partial"
         proc = subprocess.run(
@@ -564,7 +567,7 @@ def _decode_fast_column(path: str, plan: dict, lib: ctypes.CDLL, workers: int) -
                 return pa.py_buffer(compressed)
             return codec.decompress(compressed, decompressed_size=uncompressed_size)
 
-        group_count = min(16, len(plan["pages"]))
+        group_count = min(8, len(plan["pages"]))
         group_rows = sum(_page_rows(page) for page in plan["pages"])
         target = max(1, (group_rows + group_count - 1) // group_count)
         groups = []
