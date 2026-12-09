@@ -77,27 +77,6 @@ def _encode_part(native, part, eos: int):
     return pa.array(offsets.astype(np.int32)), pa.py_buffer(values)
 
 
-def _encode_rows(native, part):
-    text, rows = part
-    layout = awkward.to_layout(native.encode_batch(awkward.Array(text), parallel=True))
-    ids_offsets = np.asarray(layout.offsets.data, dtype=np.int64)
-    ids = np.asarray(layout.content.data)
-    if len(ids_offsets) != rows + 1:
-        raise ValueError("gigatoken row count changed")
-    return ids_offsets, ids, rows
-
-
-def _assemble_rows(ids_offsets, ids, start: int, stop: int, eos: int):
-    local = ids_offsets[start : stop + 1]
-    offsets = local - local[0] + np.arange(stop - start + 1, dtype=np.int64)
-    values = np.empty(int(offsets[-1]), dtype=np.int32)
-    keep = np.ones(len(values), dtype=bool)
-    keep[offsets[1:] - 1] = False
-    values[keep] = ids[local[0] : local[-1]]
-    values[offsets[1:] - 1] = eos
-    return pa.array(offsets.astype(np.int32)), pa.py_buffer(values)
-
-
 class _EarlyGigatokenEncode:
     """Encode decoded Parquet text chunks while later chunks are still being decoded."""
 
@@ -107,9 +86,6 @@ class _EarlyGigatokenEncode:
         self.valid = valid
         self.text_field = text_field
         self.pool = ThreadPoolExecutor(max_workers=max(1, min(1, workers)), thread_name_prefix="gigatoken-early")
-        self.assembly_pool = ThreadPoolExecutor(
-            max_workers=max(1, min(4, workers)), thread_name_prefix="gigatoken-assemble"
-        )
         self.parts = []
         self.poisoned = False
         self.lock = threading.Lock()
@@ -131,14 +107,8 @@ class _EarlyGigatokenEncode:
         def run():
             if not self.valid():
                 raise ValueError("tokenizer is not valid for direct encoding")
-            eos = int(self.eos() if callable(self.eos) else self.eos)
-            ids_offsets, ids, rows = _encode_rows(_shared_native(self.model_path), part)
-            pieces = max(1, min(4, rows))
-            bounds = np.linspace(0, rows, pieces + 1).astype(np.int64)
-            return [
-                self.assembly_pool.submit(_assemble_rows, ids_offsets, ids, int(start), int(stop), eos)
-                for start, stop in zip(bounds[:-1], bounds[1:], strict=True)
-            ]
+            eos = self.eos() if callable(self.eos) else self.eos
+            return _encode_part(_shared_native(self.model_path), part, int(eos))
 
         with self.lock:
             self.parts.append((key, self.pool.submit(run)))
@@ -153,7 +123,7 @@ class _EarlyGigatokenEncode:
         ):
             return None
         try:
-            blocks = [piece.result() for _, future in parts for piece in future.result()]
+            blocks = [future.result() for _, future in parts]
             return _table_from_blocks(blocks)
         except (OSError, TypeError, ValueError, OverflowError, pa.ArrowException):
             return None
