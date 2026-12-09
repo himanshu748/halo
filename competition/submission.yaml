@@ -54,7 +54,7 @@ partner:
     hosts the public writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).'
   url: https://halo-tokenizer-track-record.lovable.app
   video: ''
-final_review: true
+final_review: false
 trajectories:
 - trajectories.tar.gz
 builds_on: []
@@ -75,5 +75,5 @@ notes: 'Measured head a6ee511213e7f39bd3194eb8ec3d0c38250eb0c0 on Modal: one NVI
 limitations: 'Native encoding applies only to raw-text datasets with tokenizer_backend: hf and supported ByteLevel BPE semantics.
   It holds token buffers in memory. The benchmark does not measure packing time or GPU training throughput.'
 extra:
-  model: meta-models/Muse-Glimmer-30B
-  reference_row: muse-glimmer-30b-tokenization-cpu16
+  model: "meta-models/Muse-Glimmer-30B"
+  reference_row: "muse-glimmer-30b-tokenization-cpu16"
