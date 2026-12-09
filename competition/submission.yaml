@@ -3,10 +3,10 @@ track: opt-nemotron
 partner_tracks:
 - modal
 - lovable
-title: Parallel Parquet decoding with direct gigatoken encoding
+title: Overlapped Parquet decoding and gigatoken encoding
 description: Decodes compatible local Parquet text pages into contiguous Arrow buffers in parallel, reads dictionary-encoded
-  prefixes directly, and encodes Arrow text chunks in parallel with gigatoken. The token output is assembled without a full-table
-  copy; unsupported input or tokenizer shapes use the existing path.
+  prefixes directly, and starts gigatoken encoding on each decoded text chunk while later chunks are still decoding. Token
+  output is assembled in parallel without a full-table copy; unsupported input or tokenizer shapes use the existing path.
 base_commit: f872dce7b4711790923f7981f4140d48be60b4d3
 run:
   command: HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" HF_HUB_DISABLE_IMPLICIT_TOKEN=1 python scripts/benchmarks/reference/compare.py
@@ -18,23 +18,23 @@ run:
 result:
   metric: text-tokens per second over the whole pinned text sample, on 16 pinned CPUs
   unit: text-tokens/s
-  baseline: 2490360.1
-  value: 126531002.2
+  baseline: 2924855.9
+  value: 144772550.2
   repeats: 3
   seed: null
   conditions: 'reference row nemotron-3.5-lightning-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only,
     16 map workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved
-    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 50.8083 (+4980.83%): the geometric mean of the speedups
+    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 49.4973 (+4849.73%): the geometric mean of the speedups
     of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
     repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 60.5/18.8, 18.3. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 41.2/41.7. The head''s warm-up launch in the clock over its measured median: whole sample 1.16. CPU
-    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.45/0.40 by process tree, 0.45/0.40
+    head''s warm-up launch: whole sample 50.0/15.3, 15.4. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 35.0/34.7. The head''s warm-up launch in the clock over its measured median: whole sample 0.95. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.49/0.42 by process tree, 0.49/0.43
     by cgroup.'
   points:
   - label: whole sample
-    baseline: 2490360.1
-    value: 126531002.2
+    baseline: 2924855.9
+    value: 144772550.2
 optimization:
   category: tokenization
   dataset: HuggingFaceFW/fineweb-edu
@@ -52,9 +52,8 @@ finetune:
   eval_data: ''
   post: ''
 partner:
-  used: Modal sandboxes ran earlier profiling and comparisons. Hugging Face Jobs ran the final three-repeat reference comparison
-    in the unmodified Hopper image on one H200 with 16 CPUs. Lovable hosts the public writeup, a published Lovable app, for
-    the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).
+  used: Hugging Face Jobs ran the three-repeat reference comparisons in the unmodified Hopper image on one H200 with 16 CPUs.
+    Lovable hosts the public writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).
   url: https://halo-tokenizer-track-record.lovable.app
   video: ''
 final_review: true
@@ -77,9 +76,10 @@ agents:
   model: not disclosed
 - name: Lor
   model: google/gemini-4-neon
-notes: Measured code dcb176bd93ce2f8c498a79f4b4e9599da6b7abe7. The result block is the unmodified reference kit report from
-  one Hugging Face H200 job; base and head ran together with three interleaved repeats per side. Input, batch digest, cold-launch
-  and whole-launch checks passed on every repeat. run.minutes is the standalone reproduction time on the same H200 shape.
+notes: Measured code 5914c3b9bdae761cfc579cbee0a0d928ae796576; the final branch has the same benchmarked halo/ tree. The result
+  block is the unmodified reference kit report from one Hugging Face H200 job; base and head ran together with three interleaved
+  repeats per side. Input, batch digest, cold-launch and whole-launch checks passed on every repeat. run.minutes is the standalone
+  reproduction time on the same H200 shape.
 limitations: Applies to compatible raw-text Arrow and Parquet inputs whose tokenizer gigatoken can load. Other input shapes
   use the existing path. The result covers one CPU tokenization row; packing time and GPU training throughput were not measured.
 extra:
