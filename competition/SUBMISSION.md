@@ -39,7 +39,7 @@ Stage-1 ablation (`artifacts/ablation_sft_seed42.json`, seed 42 at 1600 tokens) 
 
 ## How to reproduce
 
-Use `run.command` from the manifest on the Halo Blackwell 1.3.0 image. It uses a pinned copy of the public eval harness and an immutable holdout revision; no credentials or installs are required. From this branch, `finetune.eval_command` uses the same holdout with the local harness. To reproduce the historical White Circle measurements separately, run the local harness with `--whitecircle` and `WHITECIRCLE_API_KEY`.
+Use `run.command` from the manifest on the Halo Blackwell 1.3.0 image. It uses a pinned copy of the public eval harness and an immutable holdout revision; no credentials or installs are required. The exact command took **15.47 min** on one B200 from an empty Hugging Face cache and reproduced all six historical prediction hashes. See [rerun evidence](ft_mistral_grpo/artifacts/cold-token-free-judge.json). From this branch, `finetune.eval_command` uses the same holdout with the local harness. To reproduce the historical White Circle measurements separately, run the local harness with `--whitecircle` and `WHITECIRCLE_API_KEY`.
 
 ## Platforms used
 
