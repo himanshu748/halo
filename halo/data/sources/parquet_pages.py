@@ -17,7 +17,7 @@ import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from halo.data.pipeline.gigatoken_arrow import submit_gigatoken_early_chunk
+from halo.data.pipeline.gigatoken_arrow import _load_fast_module, submit_gigatoken_early_chunk
 
 # The optimization pays for itself once a string column is large enough that PyArrow reader startup dominates small pages.
 _MIN_FAST_COLUMN_BYTES = 1 << 20
@@ -536,11 +536,70 @@ def _decode_native_pages(
     return chunks
 
 
+def _decode_whole_column_native(path: str, plan: dict, workers: int) -> pa.ChunkedArray | None:
+    """Decode one simple string column in a single pass through the fused extension.
+
+    This covers the same narrow PLAIN/dictionary-prefix shape as the contiguous decoder, but decompresses each page
+    directly into the column's final values layout instead of materializing every page first. It is a measured-use
+    fast path only: unsupported layouts fall back to the established decoder.
+    """
+    module = _load_fast_module()
+    decode = getattr(module, "_decode_string_pages", None) if module is not None else None
+    codec = getattr(plan["codec"], "name", None) if plan["codec"] is not None else "uncompressed"
+    codec_id = {"uncompressed": 0, "snappy": 1}.get(codec)
+    if decode is None or codec_id is None:
+        return None
+    specs = []
+    dictionary = plan.get("dictionary_page")
+    if dictionary is not None:
+        if dictionary[6].get(2) not in (0, 2):
+            return None
+        specs.append((0, dictionary[0] + dictionary[2], dictionary[3], dictionary[4], dictionary[6].get(1, -1)))
+    for page in [*(plan.get("prefix_pages") or []), *plan["pages"]]:
+        if _page_encoding(page) == 0:
+            kind = 1
+        elif _page_encoding(page) in (2, 8) and dictionary is not None:
+            kind = 2
+        else:
+            return None
+        specs.append((kind, page[0] + page[2], page[3], page[4], _page_rows(page)))
+    if not specs:
+        return None
+    fd = os.open(path, os.O_RDONLY)
+    mm = mmap.mmap(fd, 0, access=mmap.ACCESS_READ)
+    try:
+        data = np.frombuffer(mm, dtype=np.uint8)
+        page_specs = np.array(specs, dtype=np.int64).ravel()
+        built = decode(data, page_specs, codec_id, True, max(1, workers))
+        del data
+    except (OSError, TypeError, ValueError, OverflowError):
+        return None
+    finally:
+        os.close(fd)
+        try:
+            mm.close()
+        except BufferError:
+            return None
+    if built is None:
+        return None
+    offsets, values = built
+    rows = len(offsets) - 1
+    if rows != plan["prefix_rows"] + sum(_page_rows(page) for page in plan["pages"]):
+        return None
+    array = pa.StringArray.from_buffers(rows, pa.py_buffer(offsets), pa.py_buffer(values))
+    return pa.chunked_array([array], type=pa.string())
+
+
 def _decode_fast_column(path: str, plan: dict, lib: ctypes.CDLL, workers: int) -> pa.ChunkedArray:
     pages = plan["pages"]
 
     def submit_early(chunk: pa.Array) -> None:
         submit_gigatoken_early_chunk(plan["name"], chunk)
+
+    whole = _decode_whole_column_native(path, plan, workers)
+    if whole is not None and whole.num_chunks == 1:
+        submit_early(whole.chunk(0))
+        return whole
 
     prefix = None
     if plan["prefix_rows"]:

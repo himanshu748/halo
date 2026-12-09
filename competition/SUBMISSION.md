@@ -36,6 +36,7 @@ Lovable hosts the public writeup, a published Lovable app, for the seven opt-* t
 
 - Halo's existing data pipeline, Hugging Face tokenizer integration and Apache Arrow APIs
 - gigatoken 0.9.0 and Halo's existing gigatoken compatibility backend
+- raunak2007's published one-pass Parquet string-page decoder, reused in the patched extension
 
 ## Limits
 

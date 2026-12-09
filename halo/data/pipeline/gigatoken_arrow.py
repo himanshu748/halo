@@ -31,7 +31,10 @@ def _load_fast_module():
         if _FAST_MODULE is not None or _FAST_MODULE_FAILED:
             return _FAST_MODULE
         try:
-            data = lzma.decompress(_fast_extension_path().read_bytes())
+            packed = _fast_extension_path()
+            parts = sorted(packed.parent.glob(packed.name + ".part*"))
+            payload = b"".join(part.read_bytes() for part in parts) if parts else packed.read_bytes()
+            data = lzma.decompress(payload)
             fd, path = tempfile.mkstemp(prefix="halo-fast-gigatoken-", suffix=".so")
             try:
                 with os.fdopen(fd, "wb") as handle:
