@@ -12,13 +12,13 @@
 
 ## What changed and why
 
-Compatible local Parquet text columns are decoded directly into contiguous Arrow buffers. Plain pages are split into row-balanced groups and decoded in parallel, dictionary-encoded prefixes are read without a text copy, and Arrow text chunks are encoded in parallel with gigatoken. The output token columns are assembled without a full-table copy. Inputs or tokenizers outside that shape use the existing Halo path. The reference comparison verified identical inputs and batch digests on every repeat.
+Compatible local Parquet text columns are decoded directly into contiguous Arrow buffers. Plain pages are decoded in parallel, dictionary-encoded prefixes are read without a text copy, and each decoded chunk starts gigatoken encoding while later chunks are still decoding. Output token columns are assembled in parallel without a full-table copy. Inputs or tokenizers outside that shape use the existing Halo path. The reference comparison verified identical inputs and batch digests on every repeat.
 
 ## Result
 
-Measured head: `8afb5debac023d703732eef5c8fbfa17f6100020`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`.
+Measured head: `527c897a87a7cfdc9775452a8e4f2d2d1cff8217`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. The final branch has the same benchmarked `halo/` tree as the measured head.
 
-**4,268,890.7 → 115,648,609.5 text-tokens/s (27.0910×)**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text on 16 CPUs. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/mistral-small-4-tokenization-cpu16/report.txt) records the full conditions, and the [raw evidence](artifacts/mistral-small-4-tokenization-cpu16/launches.tar.gz) holds the launch records.
+**Tokenization throughput rose from 4,672,921.4 to 125,111,870.2 text-tokens/s, a 26.7738× speedup**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text on 16 CPUs. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/mistral-small-4-tokenization-cpu16/report.txt) records the full conditions, and the [raw evidence](artifacts/mistral-small-4-tokenization-cpu16/launches.tar.gz) holds the launch records.
 
 ## How to reproduce
 
@@ -28,7 +28,7 @@ HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference
 
 ## Platforms used
 
-Modal sandboxes ran earlier profiling and comparisons. Hugging Face Jobs ran the final comparison in the unmodified `public.ecr.aws/whitecircle/halo:hopper-1.3.0` judge image on one H200 host. The row used 16 host CPUs; the GPU did not perform tokenization.
+Hugging Face Jobs ran the comparison in the unmodified `public.ecr.aws/whitecircle/halo:hopper-1.3.0` judge image on one H200 host. The row used 16 host CPUs; the GPU did not perform tokenization.
 
 Lovable hosts the public writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).
 
