@@ -9,6 +9,7 @@ import pyarrow as pa
 import torch
 from datasets import Dataset, DatasetInfo, Features, Value
 from datasets.fingerprint import Hasher
+from datasets.table import InMemoryTable
 from jinja2 import TemplateError
 from PIL import UnidentifiedImageError
 from PIL.Image import DecompressionBombError
@@ -24,6 +25,7 @@ from halo.data.completion_spans import (
 )
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS, reject_unsupported_media_parts, resolve_json_value
 from halo.data.pipeline.coordinated_map import coordinated_filter, coordinated_map, resolve_map_num_proc
+from halo.data.pipeline.gigatoken_arrow import encode_gigatoken_texts
 from halo.data.pipeline.native_bpe import LazyNativeTokenizer, NativeBpeLibrary, native_bpe_library
 from halo.data.pipeline.rejected_rows import is_valid_example, report_rejected_rows
 from halo.data.pipeline.text_rows import (
@@ -168,6 +170,21 @@ def _drop_rejected_rows(
         max_length=config.max_length,
     )
     return filtered
+
+
+def _direct_gigatoken_native_text(dataset, tokenizer, config, workers):
+    if not config.pack_sequences or not config.append_eos:
+        return None
+    table = encode_gigatoken_texts(
+        str(tokenizer.name_or_path), dataset.data.column(config.text_field), tokenizer.eos_token_id, workers
+    )
+    if table is None:
+        return None
+    return Dataset(
+        InMemoryTable(table),
+        info=DatasetInfo(features=_TEXT_OUTPUT_FEATURES),
+        fingerprint=Hasher.hash((dataset._fingerprint, "gigatoken", config.text_field, tokenizer.eos_token_id)),
+    )
 
 
 def _tokenize_native_text(
@@ -359,10 +376,11 @@ def tokenize_dataset(
             and pa.types.is_string(dataset.data.schema.field(config.text_field).type)
             and tokenizer.load() is not None
         ):
-            tokenized = _tokenize_native_text(
-                dataset, tokenizer, tokenizer, config, resolve_map_num_proc(config.num_proc)
-            )
-            _report_text_rows(dataset, tokenized, config, split_name)
+            workers = resolve_map_num_proc(config.num_proc)
+            tokenized = _direct_gigatoken_native_text(dataset, tokenizer, config, workers)
+            if tokenized is None:
+                tokenized = _tokenize_native_text(dataset, tokenizer, tokenizer, config, workers)
+                _report_text_rows(dataset, tokenized, config, split_name)
             return tokenized
         tokenizer = tokenizer.materialize()
     reject_unrendered_reasoning_effort(tokenizer, config.reasoning_effort_field)

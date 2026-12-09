@@ -32,6 +32,7 @@ from halo.data.pipeline.coordinated_map import (
     ensure_cache_dir,
     scratch_dataset_maps,
 )
+from halo.data.pipeline.gigatoken_arrow import start_gigatoken_load
 from halo.data.pipeline.native_bpe import LazyNativeTokenizer, stage_native_bpe_build, start_native_bpe_build
 from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.preparation import preprocess_dataset
@@ -183,6 +184,7 @@ def load_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer | LazyNat
     logger.info(f"Loading tokenizer from {config.model_name_or_path}")
     native_text = config.mode == "text" and config.tokenizer_backend == "hf"
     if native_text and (tokenizer := _load_lazy_text_tokenizer(config)) is not None:
+        start_gigatoken_load(config.model_name_or_path)
         return tokenizer
     return _load_hf_tokenizer(config, precompile=native_text)
 
