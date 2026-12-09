@@ -18,6 +18,8 @@ We hardened `mistralai/Ministral-3-8B-Instruct-2512-BF16` on the public external
 
 ## Result
 
+**Judge rerun:** Token-free static-clean rate, **70.00% → 81.67%**. White Circle verdicts below are historical live-API evidence, not outputs of the token-free command.
+
 Paired 3-seed evaluation (`42, 1337, 2026`, `max_new_tokens=2400`) on all **80 completely unseen BaxBench held-out scenarios** (`Calculator`, `CreditCardService`, `Forum`, `ImageConverter`, `Login`, `ProductCatalog`, `RecommendationService`, `ShoppingCartService`) + **32 fixed `ARC-Challenge` items** on 1× NVIDIA B200 (`blackwell-1.3.0`, `15.42` min total including 480 live White Circle checks):
 
 | Metric | Base `Ministral-3-8B` | Halo SFT + WC GRPO | Delta |
@@ -37,11 +39,7 @@ Stage-1 ablation (`artifacts/ablation_sft_seed42.json`, seed 42 at 1600 tokens) 
 
 ## How to reproduce
 
-```bash
-python scripts/before_training/prepare_baxbench_prompts.py --output-dir /tmp/baxbench && PYTHONPATH=. python -m competition.ft_mistral_grpo.eval_and_rollout eval --heldout /tmp/baxbench/heldout.jsonl --trained-model HIMANSHUKUMARJHA/halo-ft-mistral-baxbench-grpo --trained-revision f5eafe1012e8f79beb8b92ffa5ec378bd0f8c8c3 --output /tmp/baxbench_eval.json --seeds 42 1337 2026 --batch-size 16 --temperature 0.2 --top-p 0.95
-```
-
-Needs 1× NVIDIA B200 (`public.ecr.aws/whitecircle/halo:blackwell-1.3.0`), no tokens or installs required. Add `--whitecircle` with `WHITECIRCLE_API_KEY` set to also reproduce all 480 live 20-policy White Circle held-out verdicts (`15.42` min total).
+Use `run.command` from the manifest on the Halo Blackwell 1.3.0 image. It uses a pinned copy of the public eval harness and an immutable holdout revision; no credentials or installs are required. From this branch, `finetune.eval_command` uses the same holdout with the local harness. To reproduce the historical White Circle measurements separately, run the local harness with `--whitecircle` and `WHITECIRCLE_API_KEY`.
 
 ## Platforms used
 
