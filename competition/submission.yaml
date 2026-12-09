@@ -193,7 +193,7 @@ artifacts:
   - "competition/ft_gemma/artifacts/eval.log"
   - "competition/ft_gemma/artifacts/scores.json"
 agents: [{name: "Devin Sidekick", model: "Not disclosed by the runtime"}]
-notes: "The historical checkout-local reproduce.sh completed in a cold 6.88 minutes (412.8 s) on one H100. run.command fetches that same pinned recipe and evaluator before training and evaluating; its cold runtime has not been measured on H100."
+notes: "The historical checkout-local reproduce.sh completed in a cold 6.88 minutes (412.8 s) on one H100. The current run.command, including pinned harness download, training and paired evaluation, took 11.40 minutes (684.052 s) from the exact base checkout and an empty Hugging Face cache on one H100. The two timings are from separate runs."
 limitations: "Invalid JSON gets no extraction credit. Results measure format compliance as well as fact extraction; they do not establish legal interpretation or broad arithmetic performance."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
