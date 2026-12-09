@@ -67,6 +67,8 @@ builds_on:
   short-piece cache from work-opt-nemotron 8de5d15; no source copied
 - Modal sandbox harness supplied by the team's opt-gemma session
 - The lazy tokenizer design was inspired by opt-gpt-oss c4e09d9; opt-gemma c32c22f uses a related lazy wrapper
+- raunak2007's published one-pass Parquet string-page decoder and populated read-only file mapping,
+  reused in the patched input decoder
 writeup: https://halo-tokenizer-track-record.lovable.app
 artifacts:
 - competition/artifacts/mistral-small-4-tokenization-cpu16/report.txt
