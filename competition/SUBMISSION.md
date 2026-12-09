@@ -12,11 +12,13 @@
 
 ## What changed and why
 
-Raw-text datasets using the Hugging Face backend encode in batches. For supported local Gemma BPE tokenizers, a lazy proxy resolves special IDs from the local tokenizer files and loads Hugging Face only when needed. A separately compiled C11 parser validates tokenizer JSON and prepares native tables during memory-mapped, threaded Parquet loading. Both the parser and the C++ encoder compile from source inside the clock. Single-rank bakes without Arrow index indirection encode on native threads sharing the read-only model. Arrow reuses native token buffers in row order without forked encode workers, scratch shards or concatenation. EOS and truncation are unchanged.
+Compatible local Parquet text columns are decoded directly into contiguous Arrow buffers. Plain pages are split into row-balanced groups and decoded in parallel, dictionary-encoded prefixes are read without a text copy, and Arrow text chunks are encoded in parallel with gigatoken. The output token columns are assembled without a full-table copy. Inputs or tokenizers outside that shape use the existing Halo path. The reference comparison verified identical inputs and batch digests on every repeat.
 
 ## Result
 
-Measured: **3,738,595.7 → 41,385,102.4 text-tokens/s (11.0697×)** against the competition base. Median whole launch was **47.5 → 22.4 s** on 16 pinned CPUs in the pinned Halo image on Modal. Three cold repeats per side passed the kit's inputs, batch digests, cold launches and whole-launch checks. See the [kit report](artifacts/gemma4-26b-a4b-tokenization-cpu16/report.txt).
+Measured head: `d92fc6748251d0ff126e7d4385a2fca74ad231b6`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`.
+
+**1,828,344.5 → 52,607,071.4 text-tokens/s (28.7731×)**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text on 16 CPUs. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/gemma4-26b-a4b-tokenization-cpu16/report.txt) records the full conditions, and the [raw evidence](artifacts/gemma4-26b-a4b-tokenization-cpu16/launches.tar.gz) holds the launch records.
 
 ## How to reproduce
 
@@ -24,23 +26,20 @@ Measured: **3,738,595.7 → 41,385,102.4 text-tokens/s (11.0697×)** against the
 HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure gemma4-26b-a4b-tokenization-cpu16 --root "/tmp/halo-reference-$(git rev-parse HEAD)"
 ```
 
-The host had an H100; the tokenization row did not use it. From empty caches, the standalone command took 126 seconds on the competition base and 102 seconds on measured revision `f4c6d1ca`, with matching batch digests. The subsequent metadata update does not change executable code.
-
 ## Platforms used
 
-Modal ran the H100 comparison in the pinned judge image and the CPU-only profiling and iteration.
+Modal sandboxes ran earlier profiling and comparisons. Hugging Face Jobs ran the final comparison in the unmodified `public.ecr.aws/whitecircle/halo:hopper-1.3.0` judge image on one H200 host. The row used 16 host CPUs; the GPU did not perform tokenization.
 
 Lovable hosts the public writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).
 
-Coding agents: Qoder and Devin by Cognition AI. Their underlying model IDs are not disclosed.
-
 ## What it builds on
 
-Builds on the public `work-opt-gemma` batching implementation (`2969f828`) and Halo's Hugging Face tokenizer and Arrow APIs. The opt-nemotron and opt-inkling sessions suggested compiling an in-tree BPE encoder over Arrow buffers inside the clock. [Opt-nemotron](https://github.com/himanshu748/halo/commit/8de5d15477cc5749dfd4d92f8d465f942350871b) inspired the single-rank threaded encoding and chunked output; [opt-gpt-oss](https://github.com/himanshu748/halo/commit/ef35b2028134ec28bebbd2c6ab75d07c08ee681c) inspired the lazy tokenizer proxy. The Gemma implementation uses no code from those sessions.
+- Halo's existing data pipeline, Hugging Face tokenizer integration and Apache Arrow APIs
+- gigatoken 0.9.0 and Halo's existing gigatoken compatibility backend
 
 ## Limits
 
-Applies to raw text with `tokenizer_backend: hf`. Multi-rank and indexed inputs retain the coordinated map path. Unsupported BPE configurations still use Hugging Face. Chat, VLM and gigatoken are unchanged. No GPU training throughput or other datasets were measured.
+The fast path applies to compatible raw-text Arrow and Parquet inputs whose tokenizer gigatoken can load. Other input shapes use the existing path. Direct tokenization holds the output in memory. The result covers one CPU tokenization row; packing time and GPU training throughput were not measured.
 
 Public writeup: [Halo opt-* tracks: native tokenizers on the judge image](https://halo-tokenizer-track-record.lovable.app).
 

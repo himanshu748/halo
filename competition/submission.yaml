@@ -3,39 +3,38 @@ track: opt-gemma
 partner_tracks:
 - modal
 - lovable
-title: Arrow-direct threaded native BPE tokenization
-description: Compatible raw-text BPE tokenizers encode from Arrow string buffers into Arrow token buffers. Single-rank bakes
-  without Arrow index indirection encode on native threads using shared model tables, with no forked encode workers, scratch
-  shards or concatenation. Arrow reuses the native token buffers. For compatible local Gemma tokenizers, a lazy proxy reads
-  special tokens from the local tokenizer files and a separately compiled C11 parser prepares native BPE tables during Parquet
-  loading. Unsupported configurations use the Hugging Face tokenizer.
+title: Parallel Parquet decoding with direct gigatoken encoding
+description: Decodes compatible local Parquet text pages into contiguous Arrow buffers in parallel, reads dictionary-encoded
+  prefixes directly, and encodes Arrow text chunks in parallel with gigatoken. The token output is assembled without a full-table
+  copy; unsupported input or tokenizer shapes use the existing path.
 base_commit: f872dce7b4711790923f7981f4140d48be60b4d3
 run:
   command: HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure gemma4-26b-a4b-tokenization-cpu16
     --root "/tmp/halo-reference-$(git rev-parse HEAD)"
   config: scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml
   gpus: 1
-  hardware: H100
+  hardware: H200
   minutes: 1.7
 result:
   metric: text-tokens per second over the whole pinned text sample, on 16 pinned CPUs
   unit: text-tokens/s
+  baseline: 1828344.5
+  value: 52607071.4
   repeats: 3
-  baseline: 3738595.7
-  value: 41385102.4
+  seed: null
   conditions: 'reference row gemma4-26b-a4b-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map
     workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved
-    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 11.0697 (+1006.97%): the geometric mean of the speedups
+    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 28.7731 (+2777.31%): the geometric mean of the speedups
     of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
     repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 47.5/22.4, 23.1. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 25.2/25.1. The head''s warm-up launch in the clock over its measured median: whole sample 1.01. CPU
-    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.61/0.59 by process tree, -/- by cgroup.'
+    head''s warm-up launch: whole sample 76.3/22.5, 22.6. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 54.7/53.8. The head''s warm-up launch in the clock over its measured median: whole sample 1.09. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.35/0.55 by process tree, 0.35/0.55
+    by cgroup.'
   points:
   - label: whole sample
-    baseline: 3738595.7
-    value: 41385102.4
-  seed: null
+    baseline: 1828344.5
+    value: 52607071.4
 optimization:
   category: tokenization
   dataset: HuggingFaceFW/fineweb-edu
@@ -53,8 +52,9 @@ finetune:
   eval_data: ''
   post: ''
 partner:
-  used: 'Modal sandboxes ran the pinned-image H100 comparison and CPU-only profiling and iteration. Lovable: hosts the public
-    writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).'
+  used: Modal sandboxes ran earlier profiling and comparisons. Hugging Face Jobs ran the final three-repeat reference comparison
+    in the unmodified Hopper image on one H200 with 16 CPUs. Lovable hosts the public writeup, a published Lovable app, for
+    the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).
   url: https://halo-tokenizer-track-record.lovable.app
   video: ''
 final_review: true
@@ -67,17 +67,7 @@ writeup: https://halo-tokenizer-track-record.lovable.app
 artifacts:
 - competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/report.txt
 - competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/result.json
-- competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/round3-evidence.tar.gz
-- competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/round4-evidence.tar.gz
-- competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/round4-reproduction.tar.gz
-- competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/round5-evidence.tar.gz
-- competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/round5-reproduction.tar.gz
-- competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/round7-evidence.tar.gz
-- competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/round7-reproduction.tar.gz
-- competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/round9-evidence.tar.gz
-- competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/round9-reproduction.tar.gz
-- competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/round10-evidence.tar.gz
-- competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/round10-reproduction.tar.gz
+- competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/launches.tar.gz
 agents:
 - name: Qoder
   model: not disclosed
@@ -85,13 +75,11 @@ agents:
   model: not disclosed
 - name: Lor
   model: google/gemini-4-neon
-notes: Official three-repeat result measured at f4c6d1ca9067821fc3c04ce2aec351a4a12be1da on Modal. The row used the host CPUs,
-  not its H100. From empty caches, the standalone command took 126 seconds on the base and 102 seconds on the measured revision.
-  Agent names are recorded; underlying model IDs are not disclosed. trajectories.tar.gz contains the redacted Lor verification
-  and packaging session logs.
-limitations: 'Applies only to raw-text datasets with tokenizer_backend: hf. Chat, VLM and gigatoken paths are unchanged. The
-  threaded fast path requires a single rank and no Arrow index indirection. Only the listed CPU reference row was measured;
-  GPU training throughput and other datasets were not tested.'
+notes: Measured code d92fc6748251d0ff126e7d4385a2fca74ad231b6. The result block is the unmodified reference kit report from
+  one Hugging Face H200 job; base and head ran together with three interleaved repeats per side. Input, batch digest, cold-launch
+  and whole-launch checks passed on every repeat. run.minutes is the standalone reproduction time on the same H200 shape.
+limitations: Applies to compatible raw-text Arrow and Parquet inputs whose tokenizer gigatoken can load. Other input shapes
+  use the existing path. The result covers one CPU tokenization row; packing time and GPU training throughput were not measured.
 extra:
-  model: "google/gemma-4-26B-A4B-it"
-  reference_row: "gemma4-26b-a4b-tokenization-cpu16"
+  model: google/gemma-4-26B-A4B-it
+  reference_row: gemma4-26b-a4b-tokenization-cpu16
