@@ -3,12 +3,14 @@ arguments, input, staging and the publish to a local path, S3 or the Hub."""
 
 import contextlib
 import hashlib
+import json
 import logging
 import os
 import shutil
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from accelerate import PartialState
 from datasets import Dataset, DatasetDict
@@ -21,6 +23,7 @@ from halo.checkpoint.atomic import DISPLACED_SUFFIX, clear_staging_path
 from halo.data.collators.collator_rules import reject_unpackable_family
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS
 from halo.data.pipeline.coordinated_map import dataset_num_proc_override, ensure_cache_dir, scratch_dataset_maps
+from halo.data.pipeline.gigatoken_arrow import start_gigatoken_load
 from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.preparation import preprocess_dataset
 from halo.data.render_columns import reject_missing_render_column
@@ -89,8 +92,74 @@ def apply_tokenizer_overrides(tokenizer, config: PreprocessingConfig) -> None:
         tokenizer.pad_token = tokenizer.eos_token
 
 
+class LazyTextTokenizer:
+    """Metadata for a local raw-text tokenizer, materializing the HF tokenizer only when a fallback needs it."""
+
+    halo_lazy_text_tokenizer = True
+
+    def __init__(
+        self, path: Path, eos_token: str, eos_token_id: int, pad_token: str | None, pad_token_id: int | None, load_hf
+    ):
+        self.name_or_path = str(path)
+        self.eos_token = eos_token
+        self.eos_token_id = eos_token_id
+        self.pad_token = pad_token
+        self.pad_token_id = pad_token_id
+        self._load_hf = load_hf
+        self._hf = None
+
+    def materialize(self):
+        if self._hf is None:
+            self._hf = self._load_hf()
+        return self._hf
+
+    def __call__(self, *args, **kwargs):
+        return self.materialize()(*args, **kwargs)
+
+    def __len__(self):
+        return len(self.materialize())
+
+    def __getattr__(self, name):
+        if name.startswith("_"):
+            raise AttributeError(name)
+        return getattr(self.materialize(), name)
+
+
+def _load_lazy_text_tokenizer(config: PreprocessingConfig):
+    if config.mode != "text" or config.tokenizer_backend != "hf" or config.trust_remote_code or config.chat_template:
+        return None
+    path = Path(config.model_name_or_path)
+    try:
+        if not (path / "tokenizer.json").is_file():
+            return None
+        metadata = json.loads((path / "tokenizer_config.json").read_text(encoding="utf-8"))
+        eos = metadata.get("eos_token")
+        pad = metadata.get("pad_token")
+        if not isinstance(eos, str) or not eos:
+            return None
+        added = metadata.get("added_tokens_decoder", {})
+        ids = {item.get("content"): int(key) for key, item in added.items() if isinstance(item, dict)}
+        if eos not in ids:
+            return None
+
+        def load_hf():
+            tokenizer = AutoTokenizer.from_pretrained(
+                config.model_name_or_path, trust_remote_code=config.trust_remote_code
+            )
+            apply_tokenizer_overrides(tokenizer, config)
+            return tokenizer
+
+        start_gigatoken_load(str(path))
+        return LazyTextTokenizer(path, eos, ids[eos], pad, ids.get(pad), load_hf)
+    except (OSError, TypeError, ValueError, KeyError):
+        return None
+
+
 def load_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer:
     logger.info(f"Loading tokenizer from {config.model_name_or_path}")
+    lazy = _load_lazy_text_tokenizer(config)
+    if lazy is not None:
+        return lazy
     tokenizer = AutoTokenizer.from_pretrained(config.model_name_or_path, trust_remote_code=config.trust_remote_code)
     apply_tokenizer_overrides(tokenizer, config)
 

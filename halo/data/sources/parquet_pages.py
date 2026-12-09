@@ -2,6 +2,7 @@
 
 import atexit
 import ctypes
+import hashlib
 import mmap
 import os
 import shutil
@@ -12,6 +13,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 
@@ -180,30 +182,42 @@ def _compile_native_lib() -> ctypes.CDLL | None:
     compiler = shutil.which("gcc") or shutil.which("cc")
     if compiler is None:
         return None
-    build_dir = tempfile.TemporaryDirectory(prefix="halo_parquet_pages_")
-    _native_build_dir = build_dir
-    atexit.register(build_dir.cleanup)
-    so_path = os.path.join(build_dir.name, "_parquet_pages_native.so")
-    proc = subprocess.run(
-        [
-            compiler,
-            "-O1",
-            "-std=c11",
-            "-shared",
-            "-fPIC",
-            "-pthread",
-            f"-I{_NATIVE_C_PATH.parent}",
-            str(_NATIVE_C_PATH),
-            "-o",
-            so_path,
-        ],
-        capture_output=True,
-        check=False,
-    )
-    if proc.returncode != 0:
-        return None
+    source_key = hashlib.sha256(_NATIVE_C_PATH.read_bytes()).hexdigest()[:24]
+    cache_root = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "halo-parquet-pages"
     try:
-        lib = ctypes.CDLL(so_path)
+        cache_root.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        build_dir = tempfile.TemporaryDirectory(prefix="halo_parquet_pages_")
+        _native_build_dir = build_dir
+        atexit.register(build_dir.cleanup)
+        cache_root = Path(build_dir.name)
+    so_path = cache_root / f"{source_key}.so"
+    if not so_path.is_file():
+        partial = cache_root / f"{source_key}.{os.getpid()}.partial"
+        proc = subprocess.run(
+            [
+                compiler,
+                "-O1",
+                "-std=c11",
+                "-shared",
+                "-fPIC",
+                "-pthread",
+                f"-I{_NATIVE_C_PATH.parent}",
+                str(_NATIVE_C_PATH),
+                "-o",
+                str(partial),
+            ],
+            capture_output=True,
+            check=False,
+        )
+        if proc.returncode != 0:
+            return None
+        try:
+            os.replace(partial, so_path)
+        except OSError:
+            partial.unlink(missing_ok=True)
+    try:
+        lib = ctypes.CDLL(str(so_path))
     except OSError:
         return None
     lib.ppq_decode_plain_pages.argtypes = [ctypes.POINTER(_InputPage), ctypes.c_int, ctypes.c_int]
@@ -212,6 +226,18 @@ def _compile_native_lib() -> ctypes.CDLL | None:
     lib.ppq_result_views.restype = ctypes.POINTER(_PageView)
     lib.ppq_free_result.argtypes = [ctypes.c_void_p]
     lib.ppq_free_result.restype = None
+    lib.ppq_decode_plain_pages_contiguous.argtypes = [ctypes.POINTER(_InputPage), ctypes.c_int, ctypes.c_int]
+    lib.ppq_decode_plain_pages_contiguous.restype = ctypes.c_void_p
+    lib.ppq_contiguous_rows.argtypes = [ctypes.c_void_p]
+    lib.ppq_contiguous_rows.restype = ctypes.c_int64
+    lib.ppq_contiguous_values.argtypes = [ctypes.c_void_p]
+    lib.ppq_contiguous_values.restype = ctypes.c_int64
+    lib.ppq_contiguous_offsets.argtypes = [ctypes.c_void_p]
+    lib.ppq_contiguous_offsets.restype = ctypes.c_void_p
+    lib.ppq_contiguous_values_ptr.argtypes = [ctypes.c_void_p]
+    lib.ppq_contiguous_values_ptr.restype = ctypes.c_void_p
+    lib.ppq_free_contiguous.argtypes = [ctypes.c_void_p]
+    lib.ppq_free_contiguous.restype = None
     return lib
 
 
@@ -307,6 +333,35 @@ def _read_prefix(path: str, name: str, rows: int) -> pa.Array | None:
     return batch.column(0)
 
 
+class _NativeContiguousOwner:
+    def __init__(self, lib: ctypes.CDLL, handle: int) -> None:
+        self._lib = lib
+        self._handle = handle
+
+    def __del__(self) -> None:
+        if self._handle:
+            self._lib.ppq_free_contiguous(self._handle)
+            self._handle = None
+
+
+def _decode_native_pages_contiguous(
+    plan: dict, payload_buffers: list[pa.Buffer], lib: ctypes.CDLL, workers: int
+) -> pa.StringArray | None:
+    inputs = (_InputPage * len(payload_buffers))()
+    rows = [_page_rows(page) for page in plan["pages"]]
+    for index, (buffer, row_count) in enumerate(zip(payload_buffers, rows, strict=True)):
+        inputs[index] = _InputPage(buffer.address, buffer.size, row_count)
+    handle = lib.ppq_decode_plain_pages_contiguous(inputs, len(inputs), max(1, workers))
+    if not handle:
+        return None
+    owner = _NativeContiguousOwner(lib, handle)
+    rows = lib.ppq_contiguous_rows(handle)
+    value_bytes = lib.ppq_contiguous_values(handle)
+    offsets = pa.foreign_buffer(lib.ppq_contiguous_offsets(handle), (rows + 1) * 4, base=owner)
+    values = pa.foreign_buffer(lib.ppq_contiguous_values_ptr(handle), value_bytes, base=owner)
+    return pa.Array.from_buffers(pa.string(), rows, [None, offsets, values], null_count=0)
+
+
 def _decode_native_pages(
     plan: dict, payload_buffers: list[pa.Buffer], lib: ctypes.CDLL, workers: int
 ) -> list[pa.Array]:
@@ -372,14 +427,66 @@ def _decode_fast_column(path: str, plan: dict, lib: ctypes.CDLL, workers: int) -
 
     if any(not isinstance(buffer, pa.Buffer) or not buffer.is_cpu for buffer in decompressed):
         raise ValueError("PyArrow codec did not return CPU buffers")
-    chunks = _decode_native_pages(plan, decompressed, lib, workers)
     prefix = _read_prefix(path, plan["name"], plan["prefix_rows"])
+    contiguous = _decode_native_pages_contiguous(plan, decompressed, lib, workers)
+    if contiguous is not None:
+        if prefix is None:
+            return contiguous
+        return pa.chunked_array([prefix, contiguous], type=pa.string())
+    chunks = _decode_native_pages(plan, decompressed, lib, workers)
     if prefix is not None:
         chunks.insert(0, prefix)
     return pa.chunked_array(chunks, type=pa.string())
 
 
-def read_simple_string_parquet(path: str, workers: int) -> pa.Table | None:
+def _combine_string_chunks_fast(column: pa.ChunkedArray, workers: int) -> pa.StringArray | None:
+    """Concatenate non-null string chunks with parallel value copies, preserving row order."""
+    if column.null_count:
+        return None
+    chunks = [chunk for chunk in column.chunks if len(chunk)]
+    if not chunks:
+        return pa.array([], type=pa.string())
+    rows = sum(len(chunk) for chunk in chunks)
+    offsets = np.empty(rows + 1, dtype=np.int32)
+    spans = []
+    row_base = 0
+    value_base = 0
+    try:
+        for chunk in chunks:
+            _, chunk_offsets, chunk_values = chunk.buffers()
+            if chunk_offsets is None or chunk_values is None:
+                return None
+            raw = np.frombuffer(chunk_offsets, dtype=np.int32)
+            part = raw[chunk.offset : chunk.offset + len(chunk) + 1]
+            start, end = int(part[0]), int(part[-1])
+            width = end - start
+            spans.append((chunk, part, chunk_values, start, width, row_base, value_base))
+            row_base += len(chunk)
+            value_base += width
+    except (TypeError, ValueError):
+        return None
+    total_values = value_base
+    if total_values > np.iinfo(np.int32).max:
+        return None
+    values = ctypes.create_string_buffer(total_values)
+
+    def copy_values(span):
+        _, _, chunk_values, start, width, _, base = span
+        ctypes.memmove(
+            ctypes.c_void_p(ctypes.addressof(values) + base), ctypes.c_void_p(chunk_values.address + start), width
+        )
+
+    with ThreadPoolExecutor(max_workers=min(workers, len(spans))) as executor:
+        list(executor.map(copy_values, spans))
+    for _, part, _, start, _width, row_base, value_base in spans:
+        offsets[row_base : row_base + len(part)] = part - start + value_base
+    offsets[rows] = total_values
+    offset_buffer = pa.foreign_buffer(offsets.ctypes.data, offsets.nbytes, base=offsets)
+    value_buffer = pa.foreign_buffer(ctypes.addressof(values), total_values, base=values)
+    return pa.Array.from_buffers(pa.string(), rows, [None, offset_buffer, value_buffer], null_count=0)
+
+
+def read_simple_string_parquet(path: str, workers: int, single_chunk: bool = False) -> pa.Table | None:
     """Read a one-row-group local Parquet table, decoding large simple string columns page-parallel.
 
     The fast path is deliberately narrow: version-1 data pages, flat optional UTF-8 columns, dictionary-encoded
@@ -428,6 +535,13 @@ def read_simple_string_parquet(path: str, workers: int) -> pa.Table | None:
             if column is None:
                 return None
             columns.append(column)
+        if single_chunk:
+            columns = [
+                _combine_string_chunks_fast(column, workers) if isinstance(column, pa.ChunkedArray) else column
+                for column in columns
+            ]
+            if any(column is None for column in columns):
+                return None
         table = pa.Table.from_arrays(columns, schema=parquet.schema_arrow)
         return table if table.num_rows == parquet.metadata.num_rows else None
     except (OSError, TypeError, ValueError, pa.ArrowException):
