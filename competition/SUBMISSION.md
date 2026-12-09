@@ -65,6 +65,8 @@ accuracy and 0.9688 → 0.9583 ARC-Challenge accuracy (`keep: true`).
 [Meta Muse Glimmer 30B](https://huggingface.co/meta-models/Muse-Glimmer-30B)
 and [AllenAI ARC](https://huggingface.co/datasets/allenai/ai2_arc).
 
+Clean base-checkout verification on one B200: **7.46 min** for token-free training from an empty cache; **7.90 min** for paired evaluation with the base cached after training. The paired evaluation reproduced the headline and ARC results. See [rerun evidence](ft_meta/cold-judge-rerun.json).
+
 ## Platforms used
 
 | Platform | What we used it for |

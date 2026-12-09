@@ -70,7 +70,7 @@ run:
   config: "competition/ft_meta/glimmer-pivot.yaml"
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: "B200"  # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: 14.85
+  minutes: 7.46  # Cold public-harness training wall time
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -196,6 +196,7 @@ writeup: "https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-ft-meta-sql-writeu
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
 artifacts:
+  - "competition/ft_meta/cold-judge-rerun.json"
   - "competition/ft_meta/pivot-paired-followup.json"
   - "competition/ft_meta/pivot-followup.json"
   - "competition/ft_meta/pivot-probe.json"
