@@ -6,7 +6,6 @@ import functools
 import hashlib
 import json
 import logging
-import re
 import subprocess
 import tempfile
 from collections.abc import Callable, Iterator
@@ -307,23 +306,6 @@ def _parse_local_byte_bpe(root: Path, config: dict):
     if any(token not in added or vocab.get(token) != added[token] for token in [*tokens, *extras]):
         return None
     return (serialized, state), added.get(config.get("eos_token"))
-
-
-def local_eos_token_id(model_path: str) -> int | None:
-    """Read a special-token ID from the standard serialized added-token shape without parsing the whole model."""
-    root = Path(model_path)
-    try:
-        config = json.loads((root / "tokenizer_config.json").read_text(encoding="utf-8"))
-        token = config.get("eos_token")
-        if not isinstance(token, str) or not token:
-            return None
-        serialized = (root / "tokenizer.json").read_bytes()
-        content = json.dumps(token).encode("utf-8")
-        pattern = rb'"id"\s*:\s*(\d+)\s*,\s*"content"\s*:\s*' + re.escape(content) + rb"(?=\s*[,}\n])"
-        match = re.search(pattern, serialized)
-        return int(match.group(1)) if match else None
-    except (OSError, TypeError, ValueError, json.JSONDecodeError):
-        return None
 
 
 def load_local_byte_bpe(directory: str, load_hf: Callable) -> LocalByteBPETokenizer | None:
