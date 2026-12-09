@@ -53,7 +53,7 @@ finetune:
     - "Nebius Token Factory: moonshotai/Kimi-K3"
   eval_command: "bash -e -o pipefail -c 'd=$(mktemp -d); trap '\"'\"'rm -rf -- \"$d\"'\"'\"' EXIT; curl -fsSL https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-ft-mistral-baxbench-grpo/resolve/b4ee71e0eb4516691cafa04c7764c04ed572fa30/baxbench_heldout_prompts.jsonl -o \"$d/heldout.jsonl\"; PYTHONPATH=. python -m competition.ft_mistral_grpo.eval_and_rollout eval --heldout \"$d/heldout.jsonl\" --trained-model HIMANSHUKUMARJHA/halo-ft-mistral-baxbench-grpo --trained-revision f5eafe1012e8f79beb8b92ffa5ec378bd0f8c8c3 --output /tmp/baxbench_eval.json --seeds 42 1337 2026 --batch-size 16 --temperature 0.2 --top-p 0.95'"
   eval_data: "https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-ft-mistral-baxbench-grpo/blob/b4ee71e0eb4516691cafa04c7764c04ed572fa30/baxbench_heldout_prompts.jsonl"
-  post: ""
+  post: "https://x.com/jhahimanshu653/status/2130591204920455569"
 
 partner:
   used: "White Circle (synced all 20 official BaxBench security/quality/repetition policies from examples/grpo/online/whitecircle/policies.json to environment e2acaf1e-e142-437f-9e0e-b92ca9a0accd via create_whitecircle_policies.py and scored 1,385 trajectories live via https://us.whitecircle.com/api/events: 278 Stage-1 train candidates + 467 Stage-2 on-policy Ministral-3-8B RL rollouts + 160 Stage-1 ablation evals + 480 final 3-seed paired held-out evaluations) and Nebius Token Factory (moonshotai/Kimi-K3 via https://api.tokenfactory.nebius.com/v1/chat/completions across 200 BaxBench training prompts; 278 requests, 314,718 prompt + 407,389 completion = 722,107 total tokens, ~$0.50 spend, filtered strictly through White Circle's 20 policies)."
