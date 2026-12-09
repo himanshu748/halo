@@ -106,7 +106,7 @@ class _EarlyGigatokenEncode:
         self.eos = eos
         self.valid = valid
         self.text_field = text_field
-        self.pool = ThreadPoolExecutor(max_workers=max(1, min(4, workers)), thread_name_prefix="gigatoken-early")
+        self.pool = ThreadPoolExecutor(max_workers=max(1, min(1, workers)), thread_name_prefix="gigatoken-early")
         self.assembly_pool = ThreadPoolExecutor(
             max_workers=max(1, min(4, workers)), thread_name_prefix="gigatoken-assemble"
         )
