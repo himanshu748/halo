@@ -158,7 +158,7 @@ def _read_local_parquet(source: str) -> Dataset | None:
             size = sum(parquet.metadata.row_group(i).total_byte_size for i in range(parquet.num_row_groups))
             if size > budget:
                 return None
-            table = read_simple_string_parquet(path, max(1, available_cpu_count() - 1), single_chunk=True)
+            table = read_simple_string_parquet(path, max(1, available_cpu_count() - 1))
             if table is None:
                 table = parquet.read()
         if _local_file_identity(path) != identity:
