@@ -47,16 +47,18 @@ The [earlier handoff work](ft_meta/PIVOT.md) is archived as a negative result.
 
 ## Reproduce
 
-From a checkout of the judged branch in the public Halo Blackwell image,
-run the manifest's `run.command` (writes under `/tmp/halo-ft-meta-pivot`)
-then `finetune.eval_command` on one B200. The first generates the frozen
-training mix and trains with seed 42; the second scores the unmodified base
-and the public HuggingFace adapter `HIMANSHUKUMARJHA/halo-ft-meta-glimmer-sql`
-on identical test inputs. The recipe and evaluator live in
-the judged checkout, not the historical Halo base checkout. A fresh-checkout cold-cache rerun on 1× B200 (`blackwell-1.3.0`) verified
-`run.command` in 14.85 minutes (`891 s`) and `finetune.eval_command` against
-the public HF adapter in 16.58 minutes (`995 s`), reproducing 0.5208 → 1.0000
-SQL accuracy and 0.9688 → 0.9583 ARC-Challenge accuracy (`keep: true`).
+From the root of either the declared base checkout or the submission checkout
+in the public Halo Blackwell image, run the manifest's `run.command` and
+`finetune.eval_command` on one B200. They stage the frozen public harness at
+its pinned Git commit, without altering the checkout, and write under
+`/tmp/halo-ft-meta-pivot`. `run.command` generates the frozen training mix and
+trains with seed 42 using the current checkout's Halo trainer.
+`finetune.eval_command` scores the pinned base and the pinned public adapter
+`HIMANSHUKUMARJHA/halo-ft-meta-glimmer-sql` on identical test inputs.
+The previous fresh-checkout B200 run (`blackwell-1.3.0`) used the same recipe
+and evaluator directly from the submission tree: training took 14.85 minutes
+and the paired test took 16.58 minutes, reproducing 0.5208 → 1.0000 SQL
+accuracy and 0.9688 → 0.9583 ARC-Challenge accuracy (`keep: true`).
 
 ## What it builds on
 
@@ -75,7 +77,7 @@ and [AllenAI ARC](https://huggingface.co/datasets/allenai/ai2_arc).
 The evaluation covers one synthetic sales schema and held-out combinations of known reporting operations,
 not unseen schemas or real databases. The generation seeds repeat the same test rows, and the 32-item ARC
 screen is not a general-capability result. The net-units prompts do not pin the literal database status for
-a return, so one family turns on a schema convention. A full fresh-checkout GPU rerun has not been verified.
+a return, so one family turns on a schema convention.
 
 ## Acknowledgment
 

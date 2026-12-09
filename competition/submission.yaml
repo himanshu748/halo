@@ -54,10 +54,19 @@ base_commit: "70cd62be9e925056afac9b8fa005bb72573079f8"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: >-
-    PYTHONPATH=. python -m competition.ft_meta.pivot_data --task sql --output /tmp/halo-ft-meta-pivot &&
-    PYTHONPATH=. PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/sft.py
-    competition/ft_meta/glimmer-pivot.yaml --learning_rate=6e-5 --output_dir=/tmp/halo-ft-meta-pivot/train-followup
+  # Stage the public submission-only recipe and data code; train with Halo from the current checkout.
+  command: &train |-
+    bash -c '
+      set -euo pipefail
+      revision=4f61d01036d52a0160313be52e8cb5cc4eb858c0
+      harness=$(mktemp -d /tmp/halo-ft-meta-harness.XXXXXX)
+      trap "rm -rf -- \"$harness\"" EXIT
+      curl -fsSL "https://codeload.github.com/himanshu748/halo/tar.gz/$revision" |
+        tar -xz -C "$harness" --strip-components=1 "halo-$revision/competition/ft_meta"
+      (cd "$harness" && PYTHONPATH=. python -m competition.ft_meta.pivot_data --task sql --output /tmp/halo-ft-meta-pivot)
+      PYTHONPATH=. PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/sft.py \
+        "$harness/competition/ft_meta/glimmer-pivot.yaml" --learning_rate=6e-5 --output_dir=/tmp/halo-ft-meta-pivot/train-followup
+    '
   config: "competition/ft_meta/glimmer-pivot.yaml"
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: "B200"  # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
@@ -120,11 +129,25 @@ finetune:
   checkpoint: "https://huggingface.co/HIMANSHUKUMARJHA/halo-ft-meta-glimmer-sql" # HuggingFace repo with your checkpoint or adapter.
                         # make it public for your final submission.
   recipe: "competition/ft_meta/glimmer-pivot.yaml"
-  command: "PYTHONPATH=. PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/sft.py competition/ft_meta/glimmer-pivot.yaml --learning_rate=6e-5 --output_dir=/tmp/halo-ft-meta-pivot/train-followup"
+  command: *train
   dataset: "https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-ft-meta-sql-reports"
   dataset_code: "competition/ft_meta/pivot_data.py"
   generated_with: []    # models that generated the data, each as "<service>: <model>"
-  eval_command: "mkdir -p /tmp/halo-ft-meta-pivot && PYTHONPATH=. python -m competition.ft_meta.pivot_eval --output /tmp/halo-ft-meta-pivot --task sql --cap 4096 --followup --adapter HIMANSHUKUMARJHA/halo-ft-meta-glimmer-sql --name paired-followup"
+  eval_command: |-
+    bash -c '
+      set -euo pipefail
+      revision=4f61d01036d52a0160313be52e8cb5cc4eb858c0
+      harness=$(mktemp -d /tmp/halo-ft-meta-harness.XXXXXX)
+      trap "rm -rf -- \"$harness\"" EXIT
+      curl -fsSL "https://codeload.github.com/himanshu748/halo/tar.gz/$revision" |
+        tar -xz -C "$harness" --strip-components=1 "halo-$revision/competition/ft_meta"
+      ln -s "$PWD/jinja-templates" "$harness/jinja-templates"
+      adapter=$(python -c "from huggingface_hub import snapshot_download; print(snapshot_download(\"HIMANSHUKUMARJHA/halo-ft-meta-glimmer-sql\", revision=\"53e037fbb97c65cc4ad15230259a845f86af58df\", token=False, allow_patterns=\"adapter_*\"))")
+      mkdir -p /tmp/halo-ft-meta-pivot
+      cd "$harness"
+      PYTHONPATH=. python -m competition.ft_meta.pivot_eval --output /tmp/halo-ft-meta-pivot \
+        --task sql --cap 4096 --followup --adapter "$adapter" --name paired-followup
+    '
   eval_data: "Frozen SQL test split in competition/ft_meta/pivot-freeze.json; ARC-Challenge test at allenai/ai2_arc revision 210d026faf9955653af8916fad021475a3f00453 (32 fixed IDs)."
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
