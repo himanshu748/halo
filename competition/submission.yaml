@@ -66,7 +66,7 @@ run:
   config: "competition/ft_gemma/policy-sft.yaml"
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: "H100"
-  minutes: null     # Public-harness wrapper not timed cold on H100
+  minutes: 11.40  # Cold-cache wall time from the exact base checkout
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -188,6 +188,7 @@ writeup: "https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-ft-gemma-writeup" 
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
 artifacts:
+  - "competition/ft_gemma/artifacts/cold-judge-rerun.json"
   - "competition/ft_gemma/artifacts/train.log"
   - "competition/ft_gemma/artifacts/eval.log"
   - "competition/ft_gemma/artifacts/scores.json"

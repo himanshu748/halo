@@ -48,6 +48,8 @@ To evaluate without retraining, use `finetune.eval_command` from the manifest wi
 
 The evaluation uses numeric fill-in-the-blank questions tied to clause wording. It does not measure legal interpretation or open-ended policy QA.
 
+The exact wrapper reproduced both headline scores in **11.40 min** from the base checkout and an empty Hugging Face cache. See [rerun evidence](ft_gemma/artifacts/cold-judge-rerun.json).
+
 ## Platforms used
 
 Firecrawl scraped eight dated eCFR Title 36 XML endpoints: five for training, one for validation, and two for testing. The collector saves the URLs, public-domain notice, response hashes, and section excerpts in `competition/ft_gemma/web-sources.json`. The build script checks both source sections and generated excerpts for exact and near duplicates across splits.
