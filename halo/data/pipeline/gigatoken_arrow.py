@@ -24,6 +24,11 @@ def _fast_extension_path() -> Path:
     return root / "halo" / "model_loading" / "_native" / "halo_fast_gigatoken_rs.abi3.so.xz"
 
 
+def _fast_extension_available() -> bool:
+    packed = _fast_extension_path()
+    return packed.is_file() or any(packed.parent.glob(packed.name + ".part*"))
+
+
 def _load_fast_module():
     """Load the submission's compressed gigatoken extension beside stock gigatoken."""
     global _FAST_MODULE, _FAST_MODULE_FAILED
@@ -211,7 +216,7 @@ class _EarlyGigatokenEncode:
         self.eos = eos
         self.valid = valid
         self.text_field = text_field
-        self.batch_fast = _fast_extension_path().is_file()
+        self.batch_fast = _fast_extension_available()
         self.pool = ThreadPoolExecutor(
             max_workers=1 if self.batch_fast else max(1, min(4, workers)), thread_name_prefix="gigatoken-early"
         )
