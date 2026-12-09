@@ -12,6 +12,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 
@@ -379,7 +380,54 @@ def _decode_fast_column(path: str, plan: dict, lib: ctypes.CDLL, workers: int) -
     return pa.chunked_array(chunks, type=pa.string())
 
 
-def read_simple_string_parquet(path: str, workers: int) -> pa.Table | None:
+def _combine_string_chunks_fast(column: pa.ChunkedArray, workers: int) -> pa.StringArray | None:
+    """Concatenate non-null string chunks with parallel value copies, preserving row order."""
+    if column.null_count:
+        return None
+    chunks = [chunk for chunk in column.chunks if len(chunk)]
+    if not chunks:
+        return pa.array([], type=pa.string())
+    rows = sum(len(chunk) for chunk in chunks)
+    offsets = np.empty(rows + 1, dtype=np.int32)
+    spans = []
+    row_base = 0
+    value_base = 0
+    try:
+        for chunk in chunks:
+            _, chunk_offsets, chunk_values = chunk.buffers()
+            if chunk_offsets is None or chunk_values is None:
+                return None
+            raw = np.frombuffer(chunk_offsets, dtype=np.int32)
+            part = raw[chunk.offset : chunk.offset + len(chunk) + 1]
+            start, end = int(part[0]), int(part[-1])
+            width = end - start
+            spans.append((chunk, part, chunk_values, start, width, row_base, value_base))
+            row_base += len(chunk)
+            value_base += width
+    except (TypeError, ValueError):
+        return None
+    total_values = value_base
+    if total_values > np.iinfo(np.int32).max:
+        return None
+    values = ctypes.create_string_buffer(total_values)
+
+    def copy_values(span):
+        _, _, chunk_values, start, width, _, base = span
+        ctypes.memmove(
+            ctypes.c_void_p(ctypes.addressof(values) + base), ctypes.c_void_p(chunk_values.address + start), width
+        )
+
+    with ThreadPoolExecutor(max_workers=min(workers, len(spans))) as executor:
+        list(executor.map(copy_values, spans))
+    for _, part, _, start, _width, row_base, value_base in spans:
+        offsets[row_base : row_base + len(part)] = part - start + value_base
+    offsets[rows] = total_values
+    offset_buffer = pa.foreign_buffer(offsets.ctypes.data, offsets.nbytes, base=offsets)
+    value_buffer = pa.foreign_buffer(ctypes.addressof(values), total_values, base=values)
+    return pa.Array.from_buffers(pa.string(), rows, [None, offset_buffer, value_buffer], null_count=0)
+
+
+def read_simple_string_parquet(path: str, workers: int, single_chunk: bool = False) -> pa.Table | None:
     """Read a one-row-group local Parquet table, decoding large simple string columns page-parallel.
 
     The fast path is deliberately narrow: version-1 data pages, flat optional UTF-8 columns, dictionary-encoded
@@ -428,6 +476,13 @@ def read_simple_string_parquet(path: str, workers: int) -> pa.Table | None:
             if column is None:
                 return None
             columns.append(column)
+        if single_chunk:
+            columns = [
+                _combine_string_chunks_fast(column, workers) if isinstance(column, pa.ChunkedArray) else column
+                for column in columns
+            ]
+            if any(column is None for column in columns):
+                return None
         table = pa.Table.from_arrays(columns, schema=parquet.schema_arrow)
         return table if table.num_rows == parquet.metadata.num_rows else None
     except (OSError, TypeError, ValueError, pa.ArrowException):

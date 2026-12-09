@@ -310,7 +310,9 @@ def load_local_byte_bpe(directory: str, load_hf: Callable) -> LocalByteBPETokeni
         added = {item["content"]: item["id"] for item in state["added_tokens"] if item.get("special") is True}
         if any(token not in added or vocab.get(token) != added[token] for token in [*tokens, *extras]):
             return None
-        return LocalByteBPETokenizer((serialized, state), added.get(config.get("eos_token")), load_hf)
+        tokenizer = LocalByteBPETokenizer((serialized, state), added.get(config.get("eos_token")), load_hf)
+        tokenizer.name_or_path = str(root)
+        return tokenizer
     except (OSError, ValueError, TypeError, KeyError, AttributeError):
         return None
 

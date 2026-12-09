@@ -31,6 +31,7 @@ from halo.data.pipeline.byte_bpe import (
     encode_threaded_byte_bpe,
 )
 from halo.data.pipeline.coordinated_map import coordinated_filter, coordinated_map, resolve_map_num_proc
+from halo.data.pipeline.gigatoken_arrow import encode_gigatoken_texts
 from halo.data.pipeline.rejected_rows import is_valid_example, report_rejected_rows
 from halo.data.pipeline.text_rows import (
     build_chat_row_processor,
@@ -184,7 +185,27 @@ def _arrow_text_input(dataset: Dataset, config: PreprocessingConfig) -> bool:
     )
 
 
-def _threaded_text_map(dataset, config, key, eos, backend, workers):
+def _direct_gigatoken_text_map(dataset, config, eos, workers, model_path):
+    if is_multi_rank_run() or dataset._indices is not None or eos is None or not config.pack_sequences:
+        return None
+    column = dataset.data.column(config.text_field)
+    available = available_host_ram_bytes()
+    budget = min(_TEXT_IN_MEMORY_BYTES, available // 4) if available is not None else 0
+    if 5 * column.nbytes + 9 * len(column) > budget:
+        return None
+    table = encode_gigatoken_texts(str(model_path), column, eos, min(workers, available_cpu_count()))
+    if table is None:
+        return None
+    tokenized = Dataset(
+        InMemoryTable(table),
+        info=DatasetInfo(features=_TEXT_OUTPUT_FEATURES),
+        fingerprint=Hasher.hash((dataset._fingerprint, "gigatoken", config.text_field, eos)),
+    )
+    tokenized._halo_all_rows_valid = True
+    return tokenized
+
+
+def _threaded_text_map(dataset, config, key, eos, backend, workers, model_path):
     if is_multi_rank_run() or dataset._indices is not None:
         return None
     column = dataset.data.column(config.text_field)
@@ -193,16 +214,24 @@ def _threaded_text_map(dataset, config, key, eos, backend, workers):
     if 5 * column.nbytes + 9 * len(column) > budget:
         return None
     limit = -1 if config.pack_sequences else config.max_length - int(eos is not None)
-    table = encode_threaded_byte_bpe(
-        key, column, limit, -1 if eos is None else eos, backend, min(workers, available_cpu_count())
-    )
+    table = None
+    direct_table = None
+    if limit < 0 and eos is not None:
+        direct_table = encode_gigatoken_texts(str(model_path), column, eos, min(workers, available_cpu_count()))
+        table = direct_table
+    if table is None:
+        table = encode_threaded_byte_bpe(
+            key, column, limit, -1 if eos is None else eos, backend, min(workers, available_cpu_count())
+        )
     if table is None:
         return None
-    return Dataset(
+    tokenized = Dataset(
         InMemoryTable(table),
         info=DatasetInfo(features=_TEXT_OUTPUT_FEATURES),
         fingerprint=Hasher.hash((dataset._fingerprint, key, config.text_field, limit, eos)),
     )
+    tokenized._halo_all_rows_valid = direct_table is not None
+    return tokenized
 
 
 def _map_text_rows(
@@ -236,7 +265,9 @@ def _map_text_rows(
             tokenized = coordinated_map(dataset, process, input_columns=[field], **options)
         else:
             logger.info("Using native byte BPE for %s", split_name)
-            tokenized = _threaded_text_map(dataset, config, key, eos, backend, options["num_proc"])
+            tokenized = _threaded_text_map(
+                dataset, config, key, eos, backend, options["num_proc"], tokenizer.name_or_path
+            )
 
             def process_arrow(batch):
                 column = batch[field]
@@ -248,7 +279,9 @@ def _map_text_rows(
 
             if tokenized is None:
                 tokenized = coordinated_map(dataset.with_format("arrow"), process_arrow, **options).with_format(None)
-    _report_text_rejections(dataset, tokenized, config, split_name)
+    skipped = getattr(tokenized, "_halo_all_rows_valid", False)
+    if not skipped:
+        _report_text_rejections(dataset, tokenized, config, split_name)
     return tokenized
 
 
@@ -369,15 +402,28 @@ def tokenize_dataset(
             and not is_multi_rank_run()
             and dataset._indices is None
         ):
+            eos = tokenizer.eos_token_id if config.append_eos else None
+            tokenized = _direct_gigatoken_text_map(
+                dataset, config, eos, resolve_map_num_proc(config.num_proc), tokenizer.name_or_path
+            )
+            if tokenized is not None:
+                logger.info("Using gigatoken byte BPE for %s", split_name)
+                return tokenized
             with compiled_byte_bpe(model=tokenizer.model) as key:
                 if key is not None:
-                    eos = tokenizer.eos_token_id if config.append_eos else None
                     tokenized = _threaded_text_map(
-                        dataset, config, key, eos, tokenizer, resolve_map_num_proc(config.num_proc)
+                        dataset,
+                        config,
+                        key,
+                        eos,
+                        tokenizer,
+                        resolve_map_num_proc(config.num_proc),
+                        tokenizer.name_or_path,
                     )
                     if tokenized is not None:
                         logger.info("Using local native byte BPE for %s", split_name)
-                        _report_text_rejections(dataset, tokenized, config, split_name)
+                        if not getattr(tokenized, "_halo_all_rows_valid", False):
+                            _report_text_rejections(dataset, tokenized, config, split_name)
                         return tokenized
         tokenizer = tokenizer.hugging_face()
     tokenizer = resolve_tokenizer_backend(tokenizer, config.tokenizer_backend)
