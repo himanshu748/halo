@@ -1,14 +1,15 @@
 schema: 1
 track: opt-gemma
-partner_tracks: [modal, lovable]
+partner_tracks:
+- modal
+- lovable
 title: Arrow-direct threaded native BPE tokenization
-description: Compatible raw-text BPE tokenizers encode from Arrow string buffers into Arrow token buffers.
-  Single-rank bakes without Arrow index indirection encode on native threads using shared model tables,
-  with no forked encode workers, scratch shards or concatenation. Arrow reuses the native token buffers.
-  For compatible local Gemma tokenizers, a lazy proxy reads special tokens from the local tokenizer files and a
-  separately compiled C11 parser prepares native BPE tables during Parquet loading.
-  Unsupported configurations use the Hugging Face tokenizer.
-base_commit: "f872dce7b4711790923f7981f4140d48be60b4d3"
+description: Compatible raw-text BPE tokenizers encode from Arrow string buffers into Arrow token buffers. Single-rank bakes
+  without Arrow index indirection encode on native threads using shared model tables, with no forked encode workers, scratch
+  shards or concatenation. Arrow reuses the native token buffers. For compatible local Gemma tokenizers, a lazy proxy reads
+  special tokens from the local tokenizer files and a separately compiled C11 parser prepares native BPE tables during Parquet
+  loading. Unsupported configurations use the Hugging Face tokenizer.
+base_commit: f872dce7b4711790923f7981f4140d48be60b4d3
 run:
   command: HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure gemma4-26b-a4b-tokenization-cpu16
     --root "/tmp/halo-reference-$(git rev-parse HEAD)"
@@ -52,15 +53,17 @@ finetune:
   eval_data: ''
   post: ''
 partner:
-  used: 'Modal sandboxes ran the pinned-image H100 comparison and CPU-only profiling and iteration. Lovable: hosts the public writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).'
-  url: 'https://halo-tokenizer-track-record.lovable.app'
+  used: 'Modal sandboxes ran the pinned-image H100 comparison and CPU-only profiling and iteration. Lovable: hosts the public
+    writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).'
+  url: https://halo-tokenizer-track-record.lovable.app
   video: ''
 final_review: false
-trajectories: []
+trajectories:
+- trajectories.tar.gz
 builds_on:
 - https://github.com/himanshu748/halo/commit/8de5d15477cc5749dfd4d92f8d465f942350871b
 - https://github.com/himanshu748/halo/commit/ef35b2028134ec28bebbd2c6ab75d07c08ee681c
-writeup: 'https://halo-tokenizer-track-record.lovable.app'
+writeup: https://halo-tokenizer-track-record.lovable.app
 artifacts:
 - competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/report.txt
 - competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/result.json
@@ -80,12 +83,15 @@ agents:
   model: not disclosed
 - name: Devin by Cognition AI
   model: not disclosed
+- name: Lor
+  model: google/gemini-4-neon
 notes: Official three-repeat result measured at f4c6d1ca9067821fc3c04ce2aec351a4a12be1da on Modal. The row used the host CPUs,
-  not its H100. From empty caches, the standalone command took 126 seconds on the base and 102 seconds on the measured
-  revision. Agent names are recorded; underlying model IDs are not disclosed.
+  not its H100. From empty caches, the standalone command took 126 seconds on the base and 102 seconds on the measured revision.
+  Agent names are recorded; underlying model IDs are not disclosed. trajectories.tar.gz contains the redacted Lor verification
+  and packaging session logs.
 limitations: 'Applies only to raw-text datasets with tokenizer_backend: hf. Chat, VLM and gigatoken paths are unchanged. The
-  threaded fast path requires a single rank and no Arrow index indirection. Only the listed CPU reference row was measured; GPU training throughput
-  and other datasets were not tested.'
+  threaded fast path requires a single rank and no Arrow index indirection. Only the listed CPU reference row was measured;
+  GPU training throughput and other datasets were not tested.'
 extra:
-  model: "google/gemma-4-26B-A4B-it"
-  reference_row: "gemma4-26b-a4b-tokenization-cpu16"
+  model: google/gemma-4-26B-A4B-it
+  reference_row: gemma4-26b-a4b-tokenization-cpu16
