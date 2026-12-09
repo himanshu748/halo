@@ -118,7 +118,7 @@ finetune:
   generated_with: ["openrouter: openai/gpt-5.4-nano"]
   eval_command: "bash competition/ft_gpt_oss/eval.sh --adapter HIMANSHUKUMARJHA/halo-gpt-oss-ticket-routing --paired"
   eval_data: "https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-gpt-oss-ticket-routing/tree/e139e67af464176d3d2735ca469109fca9737f00"
-  post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
+  post: "https://x.com/jhahimanshu653/status/2130502254683918585" # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
 # ------------------------------------------------------------------------------------------------------------
