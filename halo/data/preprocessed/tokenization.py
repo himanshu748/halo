@@ -361,8 +361,10 @@ def tokenize_dataset(
     the baked rows renders none of them."""
     reject_unrendered_reasoning_effort(tokenizer, config.reasoning_effort_field)
     backend = config.tokenizer_backend
-    if config.mode == "text" and env_flag("HALO_RAW_TEXT_GIGATOKEN") and not getattr(
-        tokenizer, "halo_lazy_text_tokenizer", False
+    if (
+        config.mode == "text"
+        and env_flag("HALO_RAW_TEXT_GIGATOKEN")
+        and not getattr(tokenizer, "halo_lazy_text_tokenizer", False)
     ):
         backend = "gigatoken"
     tokenizer = resolve_tokenizer_backend(tokenizer, backend)
