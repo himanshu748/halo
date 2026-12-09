@@ -23,7 +23,7 @@ from halo.checkpoint.atomic import DISPLACED_SUFFIX, clear_staging_path
 from halo.data.collators.collator_rules import reject_unpackable_family
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS
 from halo.data.pipeline.coordinated_map import dataset_num_proc_override, ensure_cache_dir, scratch_dataset_maps
-from halo.data.pipeline.gigatoken_arrow import start_gigatoken_load
+from halo.data.pipeline.gigatoken_arrow import begin_gigatoken_early, start_gigatoken_load
 from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.preparation import preprocess_dataset
 from halo.data.render_columns import reject_missing_render_column
@@ -150,6 +150,8 @@ def _load_lazy_text_tokenizer(config: PreprocessingConfig):
             return tokenizer
 
         start_gigatoken_load(str(path))
+        if config.pack_sequences and config.append_eos and config.mode == "text" and config.tokenizer_backend == "hf":
+            begin_gigatoken_early(str(path), ids[eos], lambda: True, available_cpu_count(), config.text_field)
         return LazyTextTokenizer(path, eos, ids[eos], pad, ids.get(pad), load_hf)
     except (OSError, TypeError, ValueError, KeyError):
         return None

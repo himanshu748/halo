@@ -25,7 +25,7 @@ from halo.data.completion_spans import (
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS, reject_unsupported_media_parts, resolve_json_value
 from halo.data.pipeline.arrow_fingerprint import find_arrow_fingerprint
 from halo.data.pipeline.coordinated_map import coordinated_filter, coordinated_map, resolve_map_num_proc
-from halo.data.pipeline.gigatoken_arrow import encode_gigatoken_texts
+from halo.data.pipeline.gigatoken_arrow import encode_gigatoken_texts, finish_gigatoken_early
 from halo.data.pipeline.rejected_rows import is_valid_example, report_rejected_rows
 from halo.data.pipeline.text_rows import (
     build_chat_row_processor,
@@ -183,12 +183,12 @@ def _direct_gigatoken_text_map(dataset: Dataset, tokenizer, config: Preprocessin
         or launcher_global_world_size() != 1
     ):
         return None
-    table = encode_gigatoken_texts(
-        str(tokenizer.name_or_path),
-        dataset.data.column(config.text_field),
-        tokenizer.eos_token_id,
-        resolve_map_num_proc(config.num_proc),
-    )
+    column = dataset.data.column(config.text_field)
+    table = finish_gigatoken_early(str(tokenizer.name_or_path), column)
+    if table is None:
+        table = encode_gigatoken_texts(
+            str(tokenizer.name_or_path), column, tokenizer.eos_token_id, resolve_map_num_proc(config.num_proc)
+        )
     if table is None:
         return None
     info = dataset.info.copy()
