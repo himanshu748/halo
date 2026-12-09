@@ -68,6 +68,8 @@ builds_on:
 - Halo's existing Hugging Face tokenizer, datasets, and Apache Arrow APIs
 - Compact Unicode category lookup table derived from the o200k pre-tokenizer regex via tokenizers
 - Deterministic in-memory blake2b metadata fingerprint pattern (avoiding full-table Arrow hashing on Dataset construction)
+- raunak2007's published one-pass Parquet string-page decoder and populated read-only file mapping,
+  reused in the patched input decoder
 writeup: https://halo-tokenizer-track-record.lovable.app
 artifacts:
 - competition/artifacts/gpt-oss-20b-tokenization-cpu16/report.txt

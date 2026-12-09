@@ -60,6 +60,7 @@ The full comparison job measured base and head together in 325.6 seconds. `run.m
 - Halo's existing Hugging Face tokenizer, `datasets`, and Apache Arrow APIs
 - Compact Unicode category lookup table derived from the o200k pre-tokenizer regex via `tokenizers`
 - Deterministic in-memory `blake2b` metadata fingerprint pattern avoiding full-table Arrow hashing on `Dataset` construction
+- raunak2007's published one-pass Parquet string-page decoder and populated read-only file mapping, reused in the patched input decoder
 
 ## Limits
 
