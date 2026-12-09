@@ -37,11 +37,15 @@ Headline metric: **exact SQLite execution match** improved from **43.00%** (std 
 
 ## How to reproduce
 
-```bash
-python competition/ft_nemotron/eval_sql.py --model HIMANSHUKUMARJHA/nemotron-3.5-lightning-sql-trap-sft --eval-data competition/ft_nemotron/data/eval_tasks.jsonl --output /tmp/trained_eval.json --seeds 101 202 303
-```
-
-Needs 1x B200 GPU inside `public.ecr.aws/whitecircle/halo:blackwell-1.3.0`; takes ~16 minutes for all 3 seeds (replace `--model` with `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16` for the base score). Training reproduces with `python scripts/training/sft.py competition/ft_nemotron/recipe.yaml` (~5 minutes on 1x B200).
+From the root of either the declared base checkout or the submission checkout,
+run `run.command` from `competition/submission.yaml` on one B200 inside
+`public.ecr.aws/whitecircle/halo:blackwell-1.3.0`. It evaluates the pinned merged
+checkpoint (historically ~16 minutes) and writes `/tmp/trained_eval.json`.
+`finetune.eval_command` scores both pinned checkpoints on the same frozen rows
+with the recorded settings and writes the paired reports under `/tmp`.
+`finetune.command` reruns the LoRA recipe (~5 minutes in the original training run)
+using Halo from the current checkout. All three commands stage the pinned public
+harness outside the checkout; none regenerates the teacher trajectories.
 
 ## What it builds on
 

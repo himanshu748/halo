@@ -29,7 +29,21 @@ base_commit: "f08583f65e4bb927f0f3d61d6d16daaa01ef7824"
 # 2. How we run it                                                                              (every track)
 # ------------------------------------------------------------------------------------------------------------
 run:
-  command: "python competition/ft_nemotron/eval_sql.py --model HIMANSHUKUMARJHA/nemotron-3.5-lightning-sql-trap-sft --eval-data competition/ft_nemotron/data/eval_tasks.jsonl --output /tmp/trained_eval.json --seeds 101 202 303"
+  # Stage the same evaluator and frozen rows even when the checkout is at base_commit.
+  command: |-
+    bash -c '
+      set -euo pipefail
+      revision=e9d62c8c31191dbf57b8e5131244446fe5e88ca1
+      harness=$(mktemp -d /tmp/halo-ft-nemotron-harness.XXXXXX)
+      trap "rm -rf -- \"$harness\"" EXIT
+      curl -fsSL "https://codeload.github.com/himanshu748/halo/tar.gz/$revision" |
+        tar -xz -C "$harness" --strip-components=1 "halo-$revision/competition/ft_nemotron"
+      model=$(python -c "from huggingface_hub import snapshot_download; print(snapshot_download(\"HIMANSHUKUMARJHA/nemotron-3.5-lightning-sql-trap-sft\", revision=\"a64c154dbb56dc78f7c64c29af0a1e1e360cd669\", token=False, allow_patterns=[\"*.json\", \"*.jinja\", \"*.safetensors\", \"router_balancing_biases.pt\"]))")
+      cd "$harness/competition/ft_nemotron"
+      python eval_sql.py --model "$model" --eval-data data/eval_tasks.jsonl \
+        --output /tmp/trained_eval.json --seeds 101 202 303 \
+        --temperature 0.6 --top-p 0.95 --max-tokens 1024 --batch-size 25
+    '
   config: "competition/ft_nemotron/recipe.yaml"
   gpus: 1
   hardware: "B200"
@@ -79,12 +93,41 @@ optimization:
 finetune:
   checkpoint: "https://huggingface.co/HIMANSHUKUMARJHA/nemotron-3.5-lightning-sql-trap-sft"
   recipe: "competition/ft_nemotron/recipe.yaml"
-  command: "python scripts/training/sft.py competition/ft_nemotron/recipe.yaml"
+  command: |-
+    bash -c '
+      set -euo pipefail
+      revision=e9d62c8c31191dbf57b8e5131244446fe5e88ca1
+      harness=$(mktemp -d /tmp/halo-ft-nemotron-harness.XXXXXX)
+      trap "rm -rf -- \"$harness\"" EXIT
+      curl -fsSL "https://codeload.github.com/himanshu748/halo/tar.gz/$revision" |
+        tar -xz -C "$harness" --strip-components=1 "halo-$revision/competition/ft_nemotron"
+      PYTHONPATH=. python scripts/training/sft.py "$harness/competition/ft_nemotron/recipe.yaml" \
+        --model_revision=a9904d24bcc1d289a1950fa9d2b978c47cf903b9 \
+        --dataset="$harness/competition/ft_nemotron/data/train_sft.jsonl" \
+        --output_dir=/tmp/halo-ft-nemotron/nemotron_sql_trap_v1_adapter
+    '
   dataset: "https://huggingface.co/datasets/HIMANSHUKUMARJHA/nemotron-sql-trap-sft"
   dataset_code: "competition/ft_nemotron/build_datasets.py"
   generated_with:
     - "baseten: nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B"
-  eval_command: "python competition/ft_nemotron/eval_sql.py --model nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 --eval-data competition/ft_nemotron/data/eval_tasks.jsonl --output /tmp/nemotron-base-eval.json --seeds 101 202 303 && python competition/ft_nemotron/eval_sql.py --model HIMANSHUKUMARJHA/nemotron-3.5-lightning-sql-trap-sft --eval-data competition/ft_nemotron/data/eval_tasks.jsonl --output /tmp/nemotron-trained-eval.json --seeds 101 202 303"
+  eval_command: |-
+    bash -c '
+      set -euo pipefail
+      revision=e9d62c8c31191dbf57b8e5131244446fe5e88ca1
+      harness=$(mktemp -d /tmp/halo-ft-nemotron-harness.XXXXXX)
+      trap "rm -rf -- \"$harness\"" EXIT
+      curl -fsSL "https://codeload.github.com/himanshu748/halo/tar.gz/$revision" |
+        tar -xz -C "$harness" --strip-components=1 "halo-$revision/competition/ft_nemotron"
+      cd "$harness/competition/ft_nemotron"
+      score() {
+        model=$(python -c "import sys; from huggingface_hub import snapshot_download; print(snapshot_download(sys.argv[1], revision=sys.argv[2], token=False, allow_patterns=[\"*.json\", \"*.jinja\", \"*.safetensors\", \"router_balancing_biases.pt\"]))" "$1" "$2")
+        python eval_sql.py --model "$model" --eval-data data/eval_tasks.jsonl \
+          --output "$3" --seeds 101 202 303 \
+          --temperature 0.6 --top-p 0.95 --max-tokens 1024 --batch-size 25
+      }
+      score nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 a9904d24bcc1d289a1950fa9d2b978c47cf903b9 /tmp/nemotron-base-eval.json
+      score HIMANSHUKUMARJHA/nemotron-3.5-lightning-sql-trap-sft a64c154dbb56dc78f7c64c29af0a1e1e360cd669 /tmp/nemotron-trained-eval.json
+    '
   eval_data: "https://huggingface.co/datasets/HIMANSHUKUMARJHA/nemotron-sql-trap-sft"
   post: ""
 
