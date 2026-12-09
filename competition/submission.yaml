@@ -129,7 +129,7 @@ finetune:
       score HIMANSHUKUMARJHA/nemotron-3.5-lightning-sql-trap-sft a64c154dbb56dc78f7c64c29af0a1e1e360cd669 /tmp/nemotron-trained-eval.json
     '
   eval_data: "https://huggingface.co/datasets/HIMANSHUKUMARJHA/nemotron-sql-trap-sft"
-  post: ""
+  post: "https://x.com/jhahimanshu653/status/2130603188130820411"
 
 # ------------------------------------------------------------------------------------------------------------
 # 6. Best-use tracks                                                               (anything in partner_tracks)
