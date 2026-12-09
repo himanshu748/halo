@@ -60,7 +60,7 @@ partner:
   url: "https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-ft-mistral-writeup"
   video: ""
 
-final_review: false
+final_review: true
 trajectories:
   - "trajectories.tar.gz"
 builds_on:
