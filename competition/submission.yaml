@@ -3,13 +3,14 @@ track: opt-nemotron
 partner_tracks:
 - modal
 - lovable
-title: Overlapped Parquet decoding and gigatoken encoding
-description: Decodes compatible local Parquet text pages into contiguous Arrow buffers in parallel, reads dictionary-encoded
-  prefixes directly, and starts gigatoken encoding on each decoded text chunk while later chunks are still decoding. Token
-  output is assembled in parallel without a full-table copy; unsupported input or tokenizer shapes use the existing path.
+title: Fused Parquet decoding and zero-copy gigatoken encoding
+description: Decodes compatible local Parquet text pages directly into contiguous Arrow offsets and values, starts tokenizer
+  construction during input loading, passes validated Arrow buffers to a patched gigatoken encoder without Python strings
+  or intermediate batch objects, and writes token ids with EOS directly into chunk output buffers. Unsupported input or tokenizer
+  shapes use the existing path.
 base_commit: f872dce7b4711790923f7981f4140d48be60b4d3
 run:
-  command: HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" HF_HUB_DISABLE_IMPLICIT_TOKEN=1 python scripts/benchmarks/reference/compare.py
+  command: HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HALO_RAW_TEXT_GIGATOKEN=1 python scripts/benchmarks/reference/compare.py
     measure nemotron-3.5-lightning-tokenization-cpu16 --root "/tmp/halo-reference-$(git rev-parse HEAD)"
   config: scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml
   gpus: 1
@@ -18,23 +19,23 @@ run:
 result:
   metric: text-tokens per second over the whole pinned text sample, on 16 pinned CPUs
   unit: text-tokens/s
-  baseline: 2924855.9
-  value: 144772550.2
   repeats: 3
-  seed: null
+  baseline: 5294685.9
+  value: 327843294.7
   conditions: 'reference row nemotron-3.5-lightning-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only,
     16 map workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved
-    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 49.4973 (+4849.73%): the geometric mean of the speedups
+    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 61.9193 (+6091.93%): the geometric mean of the speedups
     of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
     repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 50.0/15.3, 15.4. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 35.0/34.7. The head''s warm-up launch in the clock over its measured median: whole sample 0.95. CPU
-    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.49/0.42 by process tree, 0.49/0.43
+    head''s warm-up launch: whole sample 33.8/13.9, 14.3. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 19.4/19.9. The head''s warm-up launch in the clock over its measured median: whole sample 1.14. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.73/0.54 by process tree, 0.74/0.55
     by cgroup.'
   points:
   - label: whole sample
-    baseline: 2924855.9
-    value: 144772550.2
+    baseline: 5294685.9
+    value: 327843294.7
+  seed: null
 optimization:
   category: tokenization
   dataset: HuggingFaceFW/fineweb-edu
@@ -60,18 +61,15 @@ final_review: true
 trajectories:
 - trajectories.tar.gz
 builds_on:
-- Halo's existing Hugging Face tokenizer and Apache Arrow APIs
-- HuggingFace tokenizers 0.23.1 Unicode category semantics (used to generate the compact C11 lookup table in halo/data/pipeline/_unicode_table.h)
-- Lazy NativeFastTokenizer proxy and InMemoryTable wrapping pattern adapted from our team's public work-opt-gpt-oss branch
-  (commit c4e09d9)
-- raunak2007's published one-pass Parquet string-page decoder and populated read-only file mapping,
-  reused in the patched input decoder
+- Halo's existing data pipeline, Hugging Face tokenizer integration and Apache Arrow APIs
+- gigatoken 0.9.0 and Halo's existing gigatoken compatibility backend
+- raunak2007's published one-pass Parquet string-page decoder and populated read-only file mapping, reused in the patched
+  input decoder
 writeup: https://halo-tokenizer-track-record.lovable.app
 artifacts:
 - competition/artifacts/nemotron-3.5-lightning-tokenization-cpu16/report.txt
 - competition/artifacts/nemotron-3.5-lightning-tokenization-cpu16/result.json
 - competition/artifacts/nemotron-3.5-lightning-tokenization-cpu16/launches.tar.gz
-- competition/artifacts/nemotron-3.5-lightning-tokenization-cpu16/runtime.json
 agents:
 - name: Devin
   model: Devin (Cognition AI)
@@ -79,12 +77,13 @@ agents:
   model: not disclosed
 - name: Lor
   model: google/gemini-4-neon
-notes: Measured code 5914c3b9bdae761cfc579cbee0a0d928ae796576; the final branch has the same benchmarked halo/ tree. The result
+notes: Measured code e47d5d7bc12c796b7bcd15ea6c16cf0cf642673a; the final branch has the same benchmarked halo/ tree. The result
   block is the unmodified reference kit report from one Hugging Face H200 job; base and head ran together with three interleaved
   repeats per side. Input, batch digest, cold-launch and whole-launch checks passed on every repeat. run.minutes is the standalone
   reproduction time on the same H200 shape.
-limitations: Applies to compatible raw-text Arrow and Parquet inputs whose tokenizer gigatoken can load. Other input shapes
-  use the existing path. The result covers one CPU tokenization row; packing time and GPU training throughput were not measured.
+limitations: The fast path applies to compatible raw-text Arrow and Parquet inputs whose tokenizer gigatoken can load. Other
+  input shapes use the existing path. Direct tokenization holds the output in memory. The result covers one CPU tokenization
+  row; packing time and GPU training throughput were not measured.
 extra:
   model: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
   reference_row: nemotron-3.5-lightning-tokenization-cpu16
