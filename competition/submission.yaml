@@ -61,7 +61,7 @@ partner:
     the public writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).'
   url: https://halo-tokenizer-track-record.lovable.app
   video: ''
-final_review: false
+final_review: true
 trajectories:
 - trajectories.tar.gz
 builds_on:
