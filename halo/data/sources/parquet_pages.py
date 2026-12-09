@@ -564,7 +564,7 @@ def _decode_fast_column(path: str, plan: dict, lib: ctypes.CDLL, workers: int) -
                 return pa.py_buffer(compressed)
             return codec.decompress(compressed, decompressed_size=uncompressed_size)
 
-        group_count = min(8, len(plan["pages"]))
+        group_count = min(16, len(plan["pages"]))
         group_rows = sum(_page_rows(page) for page in plan["pages"])
         target = max(1, (group_rows + group_count - 1) // group_count)
         groups = []
