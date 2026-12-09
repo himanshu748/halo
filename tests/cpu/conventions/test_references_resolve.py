@@ -7,6 +7,7 @@ import io
 import tokenize
 from collections import Counter, defaultdict
 from functools import cache
+from importlib.machinery import EXTENSION_SUFFIXES
 from pathlib import Path
 from typing import Literal, NamedTuple
 
@@ -190,7 +191,7 @@ def _unread_patch_target(target: str, index: RepoIndex) -> str | None:
     module's own nor one elsewhere through the module object."""
     module, _, name = target.rpartition(".")
     source = index.module_source(module)
-    if UNKNOWN_FIELD in target or source is None or source.is_dir() or index.module_source(target) is not None:
+    if UNKNOWN_FIELD in target or source is None or source.suffix != ".py" or index.module_source(target) is not None:
         return None
     if name in _function_reads(source) or name in _reads_through_modules(index).get(module, ()):
         return None
@@ -333,6 +334,18 @@ def test_every_exemption_is_still_needed():
         for text in sorted(texts - {finding.text for finding in _findings(REPO_ROOT / file) if finding.why})
     ]
     assert not removable, f"exempted text that no longer fails; drop it from the exemptions: {removable}"
+
+
+def test_native_extensions_resolve_without_loading(tmp_path):
+    package = tmp_path / FIRST_PARTY[0]
+    package.mkdir()
+    (package / "__init__.py").touch()
+    native = package / f"native{EXTENSION_SUFFIXES[0]}"
+    native.write_bytes(b"not a loadable library")
+    index = RepoIndex(tmp_path)
+    assert index.module_source(f"{package.name}.native") == native
+    assert index.unresolved_name(f"{package.name}.native.exported_name") is None
+    assert index.unresolved_name(f"{package.name}.missing") is not None
 
 
 def test_each_kind_of_stale_reference_is_reported(tmp_path):

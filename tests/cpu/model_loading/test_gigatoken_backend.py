@@ -6,9 +6,10 @@ import pickle
 
 import numpy as np
 import pytest
-from datasets import Dataset
+from datasets import Dataset, Features, Value
 from PIL import Image
 
+from halo.data.preprocessed import tokenization
 from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.tokenization import tokenize_dataset
 from halo.distributed.tensor_parallel.hf_plan import is_input_embedding_tp_sharded
@@ -114,6 +115,33 @@ def test_proxy_pickle_roundtrip():
     restored = pickle.loads(pickle.dumps(proxy))
     text = tokenizer.apply_chat_template(CONVERSATIONS[1], tokenize=False)
     assert list(restored(text)["input_ids"]) == tokenizer(text)["input_ids"]
+
+
+@pytest.mark.parametrize("dtype", ["string", "large_string"])
+def test_raw_text_bulk_opt_in_preserves_hf_rows(monkeypatch, dtype):
+    pytest.importorskip("gigatoken")
+    monkeypatch.delenv("HALO_RAW_TEXT_GIGATOKEN", raising=False)
+    tokenizer = load_cached_tokenizer(MODEL_NAME)
+    dataset = Dataset.from_dict(
+        {"text": ["", "A document.\n\n" * 50, "e\u0301 🚀", None, tokenizer.eos_token]},
+        features=Features({"text": Value(dtype)}),
+    ).select([4, 0, 1, 3, 2])
+    config = PreprocessingConfig(model_name_or_path=MODEL_NAME, mode="text", max_length=32, num_proc=1)
+    expected = tokenize_dataset(dataset, tokenizer, config)[:]
+    monkeypatch.setenv("HALO_RAW_TEXT_GIGATOKEN", "1")
+    monkeypatch.setattr(tokenization, "launcher_global_world_size", lambda: 2)
+    mapped = tokenize_dataset(dataset, tokenizer, config)
+    assert mapped[:] == expected
+    monkeypatch.setattr(tokenization, "launcher_global_world_size", lambda: 1)
+    monkeypatch.setattr(tokenization, "coordinated_map", lambda *a, **kw: pytest.fail("used Dataset.map"))
+    direct = tokenize_dataset(dataset, tokenizer, config)
+    assert direct[:] == expected
+    assert direct.features == mapped.features
+    assert direct._fingerprint == tokenize_dataset(dataset, tokenizer, config)._fingerprint
+    assert direct._fingerprint != tokenize_dataset(dataset.select([2, 1, 0, 3, 4]), tokenizer, config)._fingerprint
+    persisted = tokenize_dataset(dataset, tokenizer, config, persist_fingerprint=True)
+    assert persisted[:] == direct[:]
+    assert persisted._fingerprint != direct._fingerprint
 
 
 def test_proxy_transparency():
