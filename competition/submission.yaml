@@ -55,7 +55,7 @@ finetune:
     - "Nebius Token Factory: thinkingmachines/Inkling-2-Small"
   eval_command: "PYTHONPATH=. python -m competition.ft_inkling.evaluate --adapter HIMANSHUKUMARJHA/halo-inkling-2-mini-policy-firewall-lora --adapter-revision 3c8d401bd75c1a90509a61d2adedce1766564148 --seeds 42 1337 2026 --batch-size 8 --temperature 0.2 --top-p 0.95"
   eval_data: "https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-inkling-policy-firewall/blob/e7d05ae4c641adf3de7cd2f0b798be47b59d947a/test.jsonl"
-  post: ""
+  post: "https://x.com/jhahimanshu653/status/2130597528941060187"
 
 partner:
   used: "Nebius Token Factory (thinkingmachines/Inkling-2-Small via https://api.tokenfactory.nebius.com/v1 authored 192 training-only enterprise request and indirect prompt-injection frames across 6 training domains; 6 requests, 2,567 prompt tokens + 8,703 completion tokens = 11,270 total tokens, <$0.05 spend) and White Circle (Events API at https://us.whitecircle.com/api/events audited 36 paired base vs. trained policy-firewall sessions / 72 events against environment e2acaf1e-e142-437f-9e0e-b92ca9a0accd with 36 assistant outputs policy-checked, 0 failures, and 0 assistant policy flags)."
