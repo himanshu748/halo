@@ -33,11 +33,9 @@ White Circle Events API audit (`competition/ft_inkling/artifacts/whitecircle-aud
 
 ## How to reproduce
 
-```bash
-PYTHONPATH=. python -m competition.ft_inkling.evaluate --adapter HIMANSHUKUMARJHA/halo-inkling-2-mini-policy-firewall-lora --adapter-revision 3c8d401bd75c1a90509a61d2adedce1766564148 --seeds 42 1337 2026 --batch-size 8 --temperature 0.2 --top-p 0.95
-```
+Run `run.command` in the manifest from either clean checkout in the public Halo Hopper image. It fetches the pinned public harness and regenerates the same evaluation split in fresh scratch. From the submitted checkout, `finetune.eval_command` runs the same paired evaluation with local scripts.
 
-Needs 1× NVIDIA H100 80GB (`public.ecr.aws/whitecircle/halo:hopper-1.3.0`); the full 3-seed paired evaluation takes **20.58 minutes** (`1234.64 s`). Training from scratch takes 18.24 minutes (`1094.55 s`) via `python -m competition.ft_inkling.data --output /tmp/halo-ft-inkling-data && PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True PYTHONPATH=. python scripts/training/sft.py competition/ft_inkling/sft.yaml`.
+On one NVIDIA H100 (`public.ecr.aws/whitecircle/halo:hopper-1.3.0`), the historical checkout-local three-seed paired evaluation took 20.58 minutes. The public-harness wrapper has not been timed cold on H100. To retrain, first run `python -m competition.ft_inkling.data --output /tmp/halo-ft-inkling-data`, then `finetune.command`.
 
 ## Platforms used
 
