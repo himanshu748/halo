@@ -94,5 +94,5 @@ limitations: 'Applies to raw-text datasets with tokenizer_backend: hf whose toke
   nemotron-3.5-lightning-tokenization-cpu16 reference row was measured; GPU training throughput and other datasets were not
   benchmarked.'
 extra:
-  model: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
-  reference_row: nemotron-3.5-lightning-tokenization-cpu16
+  model: "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
+  reference_row: "nemotron-3.5-lightning-tokenization-cpu16"
