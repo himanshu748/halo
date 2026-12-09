@@ -25,6 +25,7 @@ from halo.data.completion_spans import (
 )
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS, reject_unsupported_media_parts, resolve_json_value
 from halo.data.pipeline.coordinated_map import coordinated_filter, coordinated_map, resolve_map_num_proc
+from halo.data.pipeline.gigatoken_arrow import encode_gigatoken_texts
 from halo.data.pipeline.native_bpe import build_native_bpe
 from halo.data.pipeline.rejected_rows import is_valid_example, report_rejected_rows
 from halo.data.pipeline.text_rows import (
@@ -172,8 +173,27 @@ def _map_text_rows(
 ) -> Dataset:
     """Raw-text rows through the batched processor, which leaves the rejected rows out itself."""
     num_threads = resolve_map_num_proc(config.num_proc)
-    native_bpe = build_native_bpe(tokenizer, num_threads)
+    direct_table = None
     if (
+        config.pack_sequences
+        and config.append_eos
+        and dataset._indices is None
+        and config.text_field in dataset.column_names
+    ):
+        direct_table = encode_gigatoken_texts(
+            str(tokenizer.name_or_path), dataset.data.column(config.text_field), tokenizer.eos_token_id, num_threads
+        )
+    native_bpe = None if direct_table is not None else build_native_bpe(tokenizer, num_threads)
+    if direct_table is not None:
+        fingerprint = hashlib.blake2b(
+            f"{dataset._fingerprint}:{tokenizer.name_or_path}:{config.text_field}:gigatoken".encode(), digest_size=8
+        ).hexdigest()
+        tokenized = Dataset(
+            InMemoryTable(direct_table),
+            info=DatasetInfo(features=_TEXT_OUTPUT_FEATURES),
+            fingerprint=fingerprint,
+        )
+    elif (
         native_bpe is not None
         and dataset._indices is None
         and config.text_field in dataset.column_names
@@ -220,6 +240,8 @@ def _map_text_rows(
             batch_size=_TEXT_MAP_BATCH_ROWS,
             features=_TEXT_OUTPUT_FEATURES,
         )
+    if direct_table is not None:
+        return tokenized
     _report_dropped_rows(
         len(dataset),
         len(tokenized),
