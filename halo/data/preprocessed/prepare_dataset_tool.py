@@ -23,6 +23,7 @@ from halo.data.collators.collator_rules import reject_unpackable_family
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS
 from halo.data.pipeline.byte_bpe import LocalByteBPETokenizer, load_local_byte_bpe
 from halo.data.pipeline.coordinated_map import dataset_num_proc_override, ensure_cache_dir, scratch_dataset_maps
+from halo.data.pipeline.gigatoken_arrow import begin_gigatoken_early
 from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.preparation import preprocess_dataset
 from halo.data.render_columns import reject_missing_render_column
@@ -114,6 +115,14 @@ def load_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer | LocalBy
     ):
         native = load_local_byte_bpe(config.model_name_or_path, lambda: _load_hf_tokenizer(config))
         if native is not None:
+            if config.pack_sequences and config.append_eos:
+                begin_gigatoken_early(
+                    config.model_name_or_path,
+                    lambda: native.eos_token_id,
+                    lambda: native.halo_native_valid,
+                    available_cpu_count(),
+                    config.text_field,
+                )
             return native
     return _load_hf_tokenizer(config)
 
