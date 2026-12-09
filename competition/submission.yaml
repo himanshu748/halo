@@ -80,7 +80,7 @@ agents:
   model: not disclosed
 - name: Devin by Cognition AI
   model: not disclosed
-notes: Provisional result measured at f4c6d1ca9067821fc3c04ce2aec351a4a12be1da on Modal. The row used the host CPUs,
+notes: Official three-repeat result measured at f4c6d1ca9067821fc3c04ce2aec351a4a12be1da on Modal. The row used the host CPUs,
   not its H100. From empty caches, the standalone command took 126 seconds on the base and 102 seconds on the measured
   revision. Agent names are recorded; underlying model IDs are not disclosed.
 limitations: 'Applies only to raw-text datasets with tokenizer_backend: hf. Chat, VLM and gigatoken paths are unchanged. The

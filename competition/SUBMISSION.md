@@ -16,7 +16,7 @@ Raw-text datasets using the Hugging Face backend encode in batches. For supporte
 
 ## Result
 
-Provisional: **3,738,595.7 → 41,385,102.4 text-tokens/s (11.0697×)** against the competition base. Median whole launch was **47.5 → 22.4 s** on 16 pinned CPUs in the pinned Halo image on Modal. Three cold repeats per side passed the kit's inputs, batch digests, cold launches and whole-launch checks. See the [kit report](artifacts/gemma4-26b-a4b-tokenization-cpu16/report.txt).
+Measured: **3,738,595.7 → 41,385,102.4 text-tokens/s (11.0697×)** against the competition base. Median whole launch was **47.5 → 22.4 s** on 16 pinned CPUs in the pinned Halo image on Modal. Three cold repeats per side passed the kit's inputs, batch digests, cold launches and whole-launch checks. See the [kit report](artifacts/gemma4-26b-a4b-tokenization-cpu16/report.txt).
 
 ## How to reproduce
 
