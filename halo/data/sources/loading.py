@@ -130,7 +130,7 @@ def _load_parquet_in_memory(path: str) -> DatasetDict | None:
         if decoded_size > budget:
             return None
         fingerprint = _resolve_parquet_fingerprint(file, identity)
-        table = read_simple_string_parquet(file, max(1, available_cpu_count() - 1), single_chunk=True)
+        table = read_simple_string_parquet(file, max(1, available_cpu_count() - 1))
         if table is None:
             table = pq.read_table(file, memory_map=True, use_threads=True, partitioning=None)
         if _parquet_file_identity(file.stat()) != identity:
