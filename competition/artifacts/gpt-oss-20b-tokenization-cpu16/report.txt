@@ -1,25 +1,25 @@
-gpt-oss-20b-tokenization-cpu16: base f872dce7b471, head be5e4ecb28e8
+gpt-oss-20b-tokenization-cpu16: base f872dce7b471, head 7af895269595
 CPU only: 16 map workers on CPUs 0-15
 point                   base text-tokens/s  head text-tokens/s  speedup  checks
-whole sample                   4,701,193.0        79,302,878.8   16.869  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
-gain (geometric mean over 1 of 1 points): 16.869 (+1586.9%, 1 points outside noise)
+whole sample                   3,773,479.6        97,347,460.9   25.798  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
+gain (geometric mean over 1 of 1 points): 25.798 (+2479.8%, 1 points outside noise)
 
 result:
   metric: text-tokens per second over the whole pinned text sample, on 16 pinned CPUs
   unit: text-tokens/s
   repeats: 3
-  baseline: 4701193.0
-  value: 79302878.8
+  baseline: 3773479.6
+  value: 97347460.9
   conditions: 'reference row gpt-oss-20b-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map workers
     on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved repeats
-    per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 16.8687 (+1586.87%): the geometric mean of the speedups
+    per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 25.7978 (+2479.78%): the geometric mean of the speedups
     of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
     repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 38.3/19.0, 20.0. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 20.1/19.3. The head''s warm-up launch in the clock over its measured median: whole sample 1.11. CPU
-    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.71/0.38 by process tree, -/- by cgroup.'
+    head''s warm-up launch: whole sample 43.1/15.0, 15.7. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 25.6/28.1. The head''s warm-up launch in the clock over its measured median: whole sample 1.63. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.63/0.55 by process tree, 0.63/0.55
+    by cgroup.'
   points:
   - label: whole sample
-    baseline: 4701193.0
-    value: 79302878.8
-
+    baseline: 3773479.6
+    value: 97347460.9
