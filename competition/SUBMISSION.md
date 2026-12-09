@@ -12,13 +12,13 @@
 
 ## What changed and why
 
-Compatible local Parquet text columns are decoded directly into contiguous Arrow buffers. Plain pages are decoded in parallel, dictionary-encoded prefixes are read without a text copy, and each decoded chunk starts gigatoken encoding while later chunks are still decoding. Output token columns are assembled in parallel without a full-table copy. Inputs or tokenizers outside that shape use the existing Halo path. The reference comparison verified identical inputs and batch digests on every repeat.
+Compatible local Parquet text columns are decoded in one pass directly into contiguous Arrow offsets and values. Tokenizer construction starts while the input is read. The validated Arrow buffers then pass to a patched gigatoken encoder without Python strings, intermediate batch objects or a full-table output copy, and token IDs with EOS are written in parallel into chunk output buffers. Inputs or tokenizers outside that shape use the existing Halo path. The reference comparison verified identical inputs and batch digests on every repeat.
 
 ## Result
 
-Measured head: `a5770ee2242bf3b0c960c0f1f2bcf4767b3d74f5`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. The measured head is the final branch head.
+Measured head: `56c89a8086da65e9c0e0f429c6dcbecc0a8eaeb2`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. The final branch has the same benchmarked `halo/` tree as the measured head.
 
-**Tokenization throughput rose from 3,598,343.7 to 153,174,555.4 text-tokens/s, a 42.5681× speedup**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text on 16 CPUs. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/qwen3-4b-tokenization-cpu16/report.txt) records the full conditions, and the [raw evidence](artifacts/qwen3-4b-tokenization-cpu16/launches.tar.gz) holds the launch records.
+**Tokenization throughput rose from 3,590,268.6 to 260,835,924.5 text-tokens/s, a 72.6508× speedup**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text on 16 CPUs. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/qwen3-4b-tokenization-cpu16/report.txt) records the full conditions, and the [raw evidence](artifacts/qwen3-4b-tokenization-cpu16/launches.tar.gz) holds the launch records.
 
 ## How to reproduce
 
