@@ -93,5 +93,5 @@ limitations: Native C11 fast path activates only for raw-text BFD bakes using un
   paths, non-BFD packing, and completion-only masking fall back automatically to the existing batched Arrow / Hugging Face
   path. Only the listed CPU reference row was measured; GPU training throughput and other datasets were not benchmarked.
 extra:
-  model: thinkingmachines/Inkling-2-Small
-  reference_row: inkling2-small-data-processing-cpu16
+  model: "thinkingmachines/Inkling-2-Small"
+  reference_row: "inkling2-small-data-processing-cpu16"
