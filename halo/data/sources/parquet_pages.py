@@ -582,22 +582,23 @@ def _decode_fast_column(path: str, plan: dict, lib: ctypes.CDLL, workers: int) -
         decompressed = []
         contiguous_failed = False
         try:
-            for first, stop in groups:
-                with ThreadPoolExecutor(max_workers=min(workers, stop - first)) as executor:
-                    group_buffers = list(executor.map(decompress, payloads[first:stop]))
-                if any(not isinstance(buffer, pa.Buffer) or not buffer.is_cpu for buffer in group_buffers):
-                    raise ValueError("PyArrow codec did not return CPU buffers")
-                decompressed.extend(group_buffers)
-                if contiguous_failed:
-                    continue
-                group_plan = {**plan, "pages": plan["pages"][first:stop]}
-                group = _decode_native_pages_contiguous(group_plan, group_buffers, lib, workers)
-                if group is None:
-                    contiguous = []
-                    contiguous_failed = True
-                    continue
-                submit_early(group)
-                contiguous.append(group)
+            with ThreadPoolExecutor(max_workers=workers) as executor:
+                decompressing = iter(executor.map(decompress, payloads))
+                for first, stop in groups:
+                    group_buffers = [next(decompressing) for _ in range(first, stop)]
+                    if any(not isinstance(buffer, pa.Buffer) or not buffer.is_cpu for buffer in group_buffers):
+                        raise ValueError("PyArrow codec did not return CPU buffers")
+                    decompressed.extend(group_buffers)
+                    if contiguous_failed:
+                        continue
+                    group_plan = {**plan, "pages": plan["pages"][first:stop]}
+                    group = _decode_native_pages_contiguous(group_plan, group_buffers, lib, workers)
+                    if group is None:
+                        contiguous = []
+                        contiguous_failed = True
+                        continue
+                    submit_early(group)
+                    contiguous.append(group)
         finally:
             for compressed, _ in payloads:
                 compressed.release()
