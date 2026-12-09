@@ -23,6 +23,7 @@ from halo.data.render_columns import (
     resolve_declared_render_columns,
 )
 from halo.data.sources.corpus import build_corpus, placeholder_test_split, resolve_dataset_ratios, subset_dataset_dict
+from halo.data.sources.parquet_pages import read_simple_string_parquet
 from halo.data.sources.paths import (
     DATA_FILE_BUILDERS,
     METADATA_FILE,
@@ -39,7 +40,7 @@ from halo.data.sources.paths import (
 from halo.data.sources.replica_identity import reject_divergent_replicas
 from halo.data.sources.s3_dataset_store import load_dataset_from_s3_uri, share_control_files
 from halo.data.sources.sharded_dataset import ShardedDatasetLoader
-from halo.hardware import available_host_ram_bytes
+from halo.hardware import available_cpu_count, available_host_ram_bytes
 from halo.log import info_logger
 from halo.runtime.collectives import combine_across_ranks
 from halo.runtime.consensus import (
@@ -129,7 +130,9 @@ def _load_parquet_in_memory(path: str) -> DatasetDict | None:
         if decoded_size > budget:
             return None
         fingerprint = _resolve_parquet_fingerprint(file, identity)
-        table = pq.read_table(file, memory_map=True, use_threads=True, partitioning=None)
+        table = read_simple_string_parquet(file, max(1, available_cpu_count() - 1))
+        if table is None:
+            table = pq.read_table(file, memory_map=True, use_threads=True, partitioning=None)
         if _parquet_file_identity(file.stat()) != identity:
             return None
         return DatasetDict({"train": Dataset(InMemoryTable(table), split="train", fingerprint=fingerprint)})
