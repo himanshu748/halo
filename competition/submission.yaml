@@ -54,11 +54,19 @@ base_commit: "f08583f65e4bb927f0f3d61d6d16daaa01ef7824"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: "bash competition/ft_gemma/reproduce.sh"
+  command: >-
+    bash -eu -c 'd=$(mktemp -d /tmp/halo-ft-gemma.XXXXXXXX); trap "rm -rf -- \"$d\"" EXIT;
+    repo=$PWD; p="$d/competition/ft_gemma"; mkdir -p "$p";
+    src=https://raw.githubusercontent.com/himanshu748/halo/e1de3cf5325cf519882fc2a2c8689b8e9bf6bb32/competition/ft_gemma;
+    for f in build_web_data.py collect_firecrawl.py evaluate.py scoring.py web-sources.json policy-sft.yaml; do curl -fsSL "$src/$f" -o "$p/$f"; done;
+    (cd "$d"; PYTHONPATH="$d" python -m competition.ft_gemma.build_web_data --sources "$p/web-sources.json" --output "$d/data");
+    sed -e "s|/tmp/halo-ft-gemma-data/|$d/data/|g" -e "s|/tmp/halo-ft-gemma-checkpoints|$d/checkpoints|g" "$p/policy-sft.yaml" > "$d/policy-sft.yaml";
+    PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$repo" python scripts/training/sft.py "$d/policy-sft.yaml";
+    cd "$d"; PYTHONPATH="$d" python -m competition.ft_gemma.evaluate --adapter "$d/checkpoints/checkpoint-150" --data "$d/data/test.jsonl" --output /tmp/halo-ft-gemma-scores.json'
   config: "competition/ft_gemma/policy-sft.yaml"
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: "H100"
-  minutes: 6.88     # cold empty-cache reproduce.sh on 1x H100 (412.8 s)
+  minutes: null     # Public-harness wrapper not timed cold on H100
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -184,7 +192,7 @@ artifacts:
   - "competition/ft_gemma/artifacts/eval.log"
   - "competition/ft_gemma/artifacts/scores.json"
 agents: [{name: "Devin Sidekick", model: "Not disclosed by the runtime"}]
-notes: ""           # free form: anything else the judges should know
+notes: "The historical checkout-local reproduce.sh completed in a cold 6.88 minutes (412.8 s) on one H100. run.command fetches that same pinned recipe and evaluator before training and evaluating; its cold runtime has not been measured on H100."
 limitations: "Invalid JSON gets no extraction credit. Results measure format compliance as well as fact extraction; they do not establish legal interpretation or broad arithmetic performance."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.

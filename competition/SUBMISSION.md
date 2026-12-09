@@ -34,11 +34,7 @@ See [all paired scores](ft_gemma/artifacts/scores.json), including field accurac
 
 ## How to reproduce
 
-```bash
-bash competition/ft_gemma/reproduce.sh
-```
-
-Run inside the public Halo Hopper image. Regenerating the splits from the committed Firecrawl excerpts requires no token.
+Run `run.command` in the manifest from either clean checkout in the public Halo Hopper image. It fetches the pinned public harness, regenerates the splits from committed Firecrawl excerpts without a token, trains with the checkout’s Halo, and evaluates the resulting checkpoint. From the submitted checkout, `bash competition/ft_gemma/reproduce.sh` is the historical checkout-local equivalent; its cold H100 run took 6.88 minutes. The public-harness wrapper has not been timed cold on H100.
 
 To evaluate without retraining, use `finetune.eval_command` from the manifest with the public [adapter](https://huggingface.co/HIMANSHUKUMARJHA/halo-gemma-4-e2b-regulatory-lora) and [dataset](https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-gemma-policy-extraction).
 
