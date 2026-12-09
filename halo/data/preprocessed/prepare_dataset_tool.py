@@ -26,7 +26,7 @@ from halo.data.collators.collator_rules import reject_unpackable_family
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS
 from halo.data.pipeline.bpe_engine import ByteLevelBpe, load_byte_level_bpe
 from halo.data.pipeline.coordinated_map import dataset_num_proc_override, ensure_cache_dir, scratch_dataset_maps
-from halo.data.pipeline.gigatoken_arrow import start_gigatoken_load
+from halo.data.pipeline.gigatoken_arrow import begin_gigatoken_early, start_gigatoken_load
 from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.preparation import preprocess_dataset
 from halo.data.preprocessed.text_tokenizer import LocalTextTokenizer
@@ -192,6 +192,14 @@ def load_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer | LocalTe
     tokenizer = _load_local_text_tokenizer(config)
     if tokenizer is None:
         return _load_hf_tokenizer(config)
+    if config.pack_sequences and config.append_eos and config.mode == "text" and config.tokenizer_backend == "hf":
+        begin_gigatoken_early(
+            config.model_name_or_path,
+            lambda: tokenizer.eos_token_id,
+            lambda: True,
+            available_cpu_count(),
+            config.text_field,
+        )
     logger.info("Local native tokenizer scheduled in %.6f s", perf_counter() - began)
     return tokenizer
 
