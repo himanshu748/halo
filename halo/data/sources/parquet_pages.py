@@ -566,11 +566,17 @@ def _decode_whole_column_native(path: str, plan: dict, workers: int) -> pa.Chunk
     if not specs:
         return None
     fd = os.open(path, os.O_RDONLY)
-    mm = mmap.mmap(fd, 0, access=mmap.ACCESS_READ)
+    if hasattr(mmap, "MAP_POPULATE"):
+        try:
+            mm = mmap.mmap(fd, 0, flags=mmap.MAP_SHARED | mmap.MAP_POPULATE, prot=mmap.PROT_READ)
+        except (OSError, ValueError):
+            mm = mmap.mmap(fd, 0, access=mmap.ACCESS_READ)
+    else:
+        mm = mmap.mmap(fd, 0, access=mmap.ACCESS_READ)
     try:
         data = np.frombuffer(mm, dtype=np.uint8)
         page_specs = np.array(specs, dtype=np.int64).ravel()
-        built = decode(data, page_specs, codec_id, True, max(1, workers))
+        built = decode(data, page_specs, codec_id, True, 0)
         del data
     except (OSError, TypeError, ValueError, OverflowError):
         return None
