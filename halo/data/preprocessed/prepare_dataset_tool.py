@@ -140,6 +140,16 @@ def _load_lazy_text_tokenizer(config: PreprocessingConfig):
         added = metadata.get("added_tokens_decoder", {})
         ids = {item.get("content"): int(key) for key, item in added.items() if isinstance(item, dict)}
         if eos not in ids:
+            try:
+                token_metadata = json.loads((path / "tokenizer.json").read_text(encoding="utf-8"))
+                ids.update(
+                    (item.get("content"), int(item.get("id")))
+                    for item in token_metadata.get("added_tokens", [])
+                    if isinstance(item, dict) and item.get("content") is not None and item.get("id") is not None
+                )
+            except (OSError, TypeError, ValueError):
+                pass
+        if eos not in ids:
             return None
 
         def load_hf():
