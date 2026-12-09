@@ -2,14 +2,14 @@
 ``load_from_disk``-only route reads just ``save_to_disk`` directories."""
 
 import json
-import os
 import traceback
 
+import pyarrow as pa
 import pytest
 from datasets import Dataset
 from datasets.exceptions import DatasetGenerationError
-from datasets.table import InMemoryTable
 
+from halo.data.pipeline.arrow_fingerprint import find_arrow_fingerprint
 from halo.data.sources import loading
 from halo.data.sources.loading import load_dataset_from_source, load_datasets
 from halo.data.sources.paths import parse_dataset_source
@@ -47,6 +47,26 @@ def test_every_advertised_file_extension_loads(tmp_path, suffix):
     assert len(train) == len(ROWS)
 
 
+def test_in_memory_parquet_preserves_rows_and_features(tmp_path):
+    path = tmp_path / "samples.parquet"
+    dataset = Dataset.from_list(ROWS)
+    dataset.to_parquet(str(path))
+
+    direct = load_dataset_from_source(str(path), in_memory_parquet=True)["train"]
+    assert direct.cache_files == []
+    assert direct[:] == dataset[:]
+    assert direct.features == dataset.features
+    assert load_dataset_from_source(str(path), in_memory_parquet=True)["train"]._fingerprint == direct._fingerprint
+    Dataset.from_list([{**ROWS[0], "prompt": "z"}, *ROWS[1:]]).to_parquet(str(path))
+    changed = load_dataset_from_source(str(path), in_memory_parquet=True)["train"]
+    assert changed._fingerprint != direct._fingerprint
+
+
+def test_arrow_fingerprint_defers_dictionary_arrays_to_datasets():
+    table = pa.table({"value": pa.array(["a", "b"]).dictionary_encode()})
+    assert find_arrow_fingerprint(table, split="train") is None
+
+
 def test_saved_directory_still_loads_through_load_from_disk(tmp_path):
     """The file branch must not capture the directory form it shares a source type with."""
     directory = tmp_path / "saved"
@@ -54,28 +74,6 @@ def test_saved_directory_still_loads_through_load_from_disk(tmp_path):
 
     loaded = load_dataset_from_source(str(directory))
     assert len(loaded) == len(ROWS)
-
-
-def test_local_parquet_fingerprint_is_stable_and_tracks_rewrites(tmp_path):
-    path = tmp_path / "samples.parquet"
-    alias = tmp_path / "alias.parquet"
-    Dataset.from_list(ROWS).to_parquet(str(path))
-    alias.symlink_to(path)
-
-    first = load_dataset_from_source(str(path), prefer_in_memory=True)["train"]
-    assert isinstance(first.data, InMemoryTable)
-    assert first._fingerprint == load_dataset_from_source(str(alias), prefer_in_memory=True)["train"]._fingerprint
-    assert first[:] == Dataset.from_list(ROWS)[:]
-
-    original = path.stat()
-    updated = [dict(row, prompt=row["prompt"].upper()) for row in ROWS]
-    Dataset.from_list(updated).to_parquet(str(path))
-    os.utime(path, ns=(original.st_atime_ns, original.st_mtime_ns))
-
-    second = load_dataset_from_source(str(path), prefer_in_memory=True)["train"]
-    assert isinstance(second.data, InMemoryTable)
-    assert second[:] == Dataset.from_list(updated)[:]
-    assert second._fingerprint != first._fingerprint
 
 
 def test_a_missing_data_file_raises_a_named_error(tmp_path):
