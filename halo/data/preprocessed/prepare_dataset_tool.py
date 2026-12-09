@@ -37,6 +37,7 @@ from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.preparation import preprocess_dataset
 from halo.data.render_columns import reject_missing_render_column
 from halo.data.sources.loading import load_dataset_from_source, split_train_test
+from halo.data.sources.parquet_pages import read_simple_string_parquet
 from halo.data.sources.paths import EVAL_SPLIT_NAMES, METADATA_FILE, parse_dataset_destination, parse_s3_uri
 from halo.data.sources.s3_client import S3Client
 from halo.data.vlm_render import apply_image_pixel_bounds
@@ -221,7 +222,10 @@ def _load_simple_local_parquet(path: str) -> Dataset | None:
                 with TemporaryDirectory(dir=cache_dir) as temporary:
                     staged = os.path.join(temporary, "data.arrow")
                     with pa.OSFile(staged, "wb") as output, pa.ipc.new_stream(output, schema) as writer:
-                        writer.write_table(parquet.read(use_threads=True))
+                        table = read_simple_string_parquet(path, max(1, available_cpu_count() - 1))
+                        if table is None:
+                            table = parquet.read(use_threads=True)
+                        writer.write_table(table)
                     os.replace(staged, arrow_path)
         return Dataset(MemoryMappedTable.from_file(arrow_path), fingerprint=fingerprint)
 
