@@ -27,6 +27,7 @@ from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.preparation import preprocess_dataset
 from halo.data.render_columns import reject_missing_render_column
 from halo.data.sources.loading import load_dataset_from_source, split_train_test
+from halo.data.sources.parquet_pages import read_simple_string_parquet
 from halo.data.sources.paths import (
     EVAL_SPLIT_NAMES,
     METADATA_FILE,
@@ -157,7 +158,9 @@ def _read_local_parquet(source: str) -> Dataset | None:
             size = sum(parquet.metadata.row_group(i).total_byte_size for i in range(parquet.num_row_groups))
             if size > budget:
                 return None
-            table = parquet.read()
+            table = read_simple_string_parquet(path, max(1, available_cpu_count() - 1))
+            if table is None:
+                table = parquet.read()
         if _local_file_identity(path) != identity:
             return None
         fingerprint = Hasher.hash(("parquet", os.path.realpath(path), identity))
