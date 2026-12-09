@@ -84,7 +84,7 @@ finetune:
   dataset_code: "competition/ft_nemotron/build_datasets.py"
   generated_with:
     - "baseten: nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B"
-  eval_command: "python competition/ft_nemotron/eval_sql.py --model <MODEL_ID> --eval-data competition/ft_nemotron/data/eval_tasks.jsonl --output /tmp/eval.json --seeds 101 202 303"
+  eval_command: "python competition/ft_nemotron/eval_sql.py --model nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 --eval-data competition/ft_nemotron/data/eval_tasks.jsonl --output /tmp/nemotron-base-eval.json --seeds 101 202 303 && python competition/ft_nemotron/eval_sql.py --model HIMANSHUKUMARJHA/nemotron-3.5-lightning-sql-trap-sft --eval-data competition/ft_nemotron/data/eval_tasks.jsonl --output /tmp/nemotron-trained-eval.json --seeds 101 202 303"
   eval_data: "https://huggingface.co/datasets/HIMANSHUKUMARJHA/nemotron-sql-trap-sft"
   post: ""
 

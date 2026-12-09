@@ -9,6 +9,7 @@
 - Best-use tracks: `modal`, `baseten`
 - Team lead: @himanshu748
 - Branch of the public fork that holds the final code: `ft-nemotron`
+- [Public writeup](https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-ft-nemotron-writeup)
 
 ## What changed and why
 
