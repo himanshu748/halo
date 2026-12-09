@@ -1,0 +1,83 @@
+{
+  "base_model": "Qwen/Qwen3-1.7B",
+  "base_revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "trained_model": "/tmp/ft_hf_ifeval/r2_best",
+  "ifeval_rows": 541,
+  "arc_rows": 64,
+  "seeds": [
+    42,
+    1337,
+    2026
+  ],
+  "elapsed_s": 633.25,
+  "summary": {
+    "base": {
+      "prompt_strict": 0.6549599507085644,
+      "inst_strict": 0.7398081534772182,
+      "prompt_loose": 0.6937769562538509,
+      "inst_loose": 0.7745803357314148,
+      "arc_accuracy": 0.6666666666666666
+    },
+    "trained": {
+      "prompt_strict": 0.6796056685150955,
+      "inst_strict": 0.7645883293365308,
+      "prompt_loose": 0.7165742452248922,
+      "inst_loose": 0.7941646682653877,
+      "arc_accuracy": 0.7447916666666666
+    }
+  },
+  "runs": {
+    "base": {
+      "42": {
+        "prompt_strict": 0.6451016635859519,
+        "inst_strict": 0.7302158273381295,
+        "prompt_loose": 0.6857670979667283,
+        "inst_loose": 0.7661870503597122,
+        "arc_accuracy": 0.671875,
+        "output_sha256": "9a2bbc09ea373a14e4b21fb455e900266b9fd5c6b51e8a4d96042803e0293c26"
+      },
+      "1337": {
+        "prompt_strict": 0.6691312384473198,
+        "inst_strict": 0.749400479616307,
+        "prompt_loose": 0.7060998151571165,
+        "inst_loose": 0.7865707434052758,
+        "arc_accuracy": 0.671875,
+        "output_sha256": "3e75357021a004ba053480361087282f8c6f0993aebd0c0ce8ca090688ec8bb2"
+      },
+      "2026": {
+        "prompt_strict": 0.6506469500924215,
+        "inst_strict": 0.7398081534772182,
+        "prompt_loose": 0.6894639556377079,
+        "inst_loose": 0.7709832134292566,
+        "arc_accuracy": 0.65625,
+        "output_sha256": "68e504868d28317a1db1872316268000aa9bf3a3a4bf3f336039e3c26f47700f"
+      }
+    },
+    "trained": {
+      "42": {
+        "prompt_strict": 0.6876155268022182,
+        "inst_strict": 0.7697841726618705,
+        "prompt_loose": 0.7208872458410351,
+        "inst_loose": 0.7973621103117506,
+        "arc_accuracy": 0.75,
+        "output_sha256": "3778f2d6f047fafc9d33184344dff80a933907f97074ed6be161b3cc62c42ba3"
+      },
+      "1337": {
+        "prompt_strict": 0.6894639556377079,
+        "inst_strict": 0.7697841726618705,
+        "prompt_loose": 0.7245841035120147,
+        "inst_loose": 0.7973621103117506,
+        "arc_accuracy": 0.75,
+        "output_sha256": "2d6cb16f5873442387174f4d36bb460d8596dec13304f7b456602ad20022b4e6"
+      },
+      "2026": {
+        "prompt_strict": 0.6617375231053605,
+        "inst_strict": 0.7541966426858513,
+        "prompt_loose": 0.7042513863216266,
+        "inst_loose": 0.7877697841726619,
+        "arc_accuracy": 0.734375,
+        "output_sha256": "de0b627d566480c54a4e6b7fcc5e1b6b4853671465c82ba0ceebf979bff29e17"
+      }
+    }
+  }
+}

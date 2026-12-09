@@ -1,0 +1,46 @@
+# Round 1: Halo Offline GRPO (full BF16) on Qwen/Qwen3-1.7B with deterministic RLVR-IFeval rewards.
+
+model_name_or_path: Qwen/Qwen3-1.7B
+model_revision: 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e
+bf16: true
+
+dataset:
+  - /tmp/ft_hf_ifeval/r1_scored.jsonl
+test_size: null
+generate_eval_examples: false
+
+use_peft: false
+loss_type: dapo
+advantage_method: z_norm
+best_completion_emphasis: 2.0
+drop_degenerate_groups: true
+kl_beta: 0.02
+initial_min_log_prob: -0.5
+
+seed: 42
+data_seed: 42
+per_device_train_batch_size: 4
+gradient_accumulation_steps: 4
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 1.0e-05
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 10
+num_train_epochs: 2.0
+
+max_prompt_length: 1024
+max_completion_length: 768
+dataloader_num_workers: 4
+remove_unused_columns: false
+dataloader_drop_last: false
+
+output_dir: /tmp/ft_hf_ifeval/r1_ckpt
+eval_strategy: "no"
+save_strategy: epoch
+save_total_limit: 1
+save_only_model: true
+logging_steps: 10
+logging_first_step: true
+report_to: none

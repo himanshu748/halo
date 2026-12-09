@@ -1,0 +1,7 @@
+{
+  "prompts": 588,
+  "total_completions": 3528,
+  "pass_rate": 0.5232,
+  "non_degenerate_groups": 228,
+  "elapsed_s": 504.1
+}
