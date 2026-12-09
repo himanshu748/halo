@@ -19,6 +19,8 @@ import pyarrow as pa
 from tokenizers import Regex, pre_tokenizers
 from transformers.models.auto.tokenization_auto import TOKENIZER_MAPPING_NAMES
 
+from halo.data.pipeline.gigatoken_arrow import start_gigatoken_load
+
 logger = logging.getLogger(__name__)
 
 _SOURCE = Path(__file__).with_suffix(".c")
@@ -310,6 +312,7 @@ def load_local_byte_bpe(directory: str, load_hf: Callable) -> LocalByteBPETokeni
         added = {item["content"]: item["id"] for item in state["added_tokens"] if item.get("special") is True}
         if any(token not in added or vocab.get(token) != added[token] for token in [*tokens, *extras]):
             return None
+        start_gigatoken_load(str(root))
         tokenizer = LocalByteBPETokenizer((serialized, state), added.get(config.get("eos_token")), load_hf)
         tokenizer.name_or_path = str(root)
         return tokenizer

@@ -7,6 +7,23 @@ import gigatoken
 import numpy as np
 import pyarrow as pa
 
+_BUILD_POOL = ThreadPoolExecutor(max_workers=4, thread_name_prefix="gigatoken-load")
+_BUILDERS = {}
+
+
+def start_gigatoken_load(model_path: str) -> None:
+    """Start building the model's gigatoken encoder while the input dataset is decoded."""
+    key = str(model_path)
+    if key not in _BUILDERS:
+        _BUILDERS[key] = _BUILD_POOL.submit(gigatoken.Tokenizer, key)
+
+
+def _shared_native(model_path: str):
+    key = str(model_path)
+    if key not in _BUILDERS:
+        start_gigatoken_load(key)
+    return _BUILDERS[key].result()
+
 
 def _string_part(chunk: pa.Array) -> tuple[object, int] | None:
     if chunk.type != pa.string() or chunk.null_count:
@@ -51,7 +68,7 @@ def encode_gigatoken_texts(model_path: str, column: pa.ChunkedArray, eos: int, w
         if not parts:
             return None
         rows_total = sum(rows for _, rows in parts)
-        native = gigatoken.Tokenizer(model_path)
+        native = _shared_native(model_path)
         encoded = []
         for text, rows in parts:
             layout = awkward.to_layout(native.encode_batch(awkward.Array(text), parallel=True))
