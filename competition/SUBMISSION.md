@@ -35,7 +35,9 @@ White Circle Events API audit (`competition/ft_inkling/artifacts/whitecircle-aud
 
 Run `run.command` in the manifest from either clean checkout in the public Halo Hopper image. It fetches the pinned public harness and regenerates the same evaluation split in fresh scratch. From the submitted checkout, `finetune.eval_command` runs the same paired evaluation with local scripts.
 
-On one NVIDIA H100 (`public.ecr.aws/whitecircle/halo:hopper-1.3.0`), the historical checkout-local three-seed paired evaluation took 20.58 minutes. The public-harness wrapper has not been timed cold on H100. To retrain, first run `python -m competition.ft_inkling.data --output /tmp/halo-ft-inkling-data`, then `finetune.command`.
+On one NVIDIA H100 (`public.ecr.aws/whitecircle/halo:hopper-1.3.0`), the historical checkout-local three-seed paired evaluation took 20.58 minutes. To retrain, first run `python -m competition.ft_inkling.data --output /tmp/halo-ft-inkling-data`, then `finetune.command`.
+
+The exact wrapper reproduced both headline scores in **33.86 min** from the base checkout and an empty Hugging Face cache. See [rerun evidence](ft_inkling/artifacts/cold-judge-rerun.json).
 
 ## Platforms used
 

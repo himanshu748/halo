@@ -18,7 +18,7 @@ run:
   config: "competition/ft_inkling/sft.yaml"
   gpus: 1
   hardware: "H100"
-  minutes: null  # Public-harness wrapper not timed cold on H100
+  minutes: 33.86  # Cold-cache wall time from the exact base checkout
 
 result:
   metric: "Strict and lenient exact match on zero-overlap MCP policy-firewall batch auditing"
@@ -72,12 +72,13 @@ builds_on:
   - "White Circle Halo (https://github.com/whitecircle/halo/tree/competition)"
 writeup: "https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-inkling-mcp-credential-grpo"
 artifacts:
+  - "competition/ft_inkling/artifacts/cold-judge-rerun.json"
   - "competition/ft_inkling/artifacts/evaluation.json"
   - "competition/ft_inkling/artifacts/whitecircle-audit.json"
   - "competition/ft_inkling/nebius_frames.json"
 agents:
   - {name: "Lor", model: "google/gemini-4-neon"}
-notes: "Trained 140 steps (18.24 min, loss 0.548 -> 0.0446) and evaluated across 3 paired seeds (20.58 min) on 1x NVIDIA H100 80GB in public.ecr.aws/whitecircle/halo:hopper-1.3.0. run.command fetches the pinned evaluator and generates the same holdout in fresh scratch; its cold H100 runtime has not been measured. Earlier MCPHunt offline-GRPO exploration scripts remain under scripts/benchmarks/halo_inkling/ for history; the submitted model, dataset, and evaluation are under competition/ft_inkling/."
+notes: "Trained 140 steps (18.24 min, loss 0.548 -> 0.0446) and evaluated across 3 paired seeds (20.58 min) on 1x NVIDIA H100 80GB in public.ecr.aws/whitecircle/halo:hopper-1.3.0. run.command fetches the pinned evaluator and generates the same holdout in fresh scratch; the verified cold-cache H100 wall time is 33.86 minutes, including public model and adapter downloads and paired evaluation. Earlier MCPHunt offline-GRPO exploration scripts remain under scripts/benchmarks/halo_inkling/ for history; the submitted model, dataset, and evaluation are under competition/ft_inkling/."
 limitations: "Evaluated on synthetic out-of-order MCP policy logs and 4-call batches at reasoning_effort=none; production MCP gateways may involve longer multi-turn histories, richer policy DSLs, and adversarial obfuscations outside our 8-flag taxonomy."
 extra:
   model: "thinkingmachines/Inkling-2-Mini"
