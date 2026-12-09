@@ -19,8 +19,8 @@ import pyarrow.parquet as pq
 
 from halo.data.pipeline.gigatoken_arrow import submit_gigatoken_early_chunk
 
-# The optimization pays for itself on large text columns; small dimension/id columns stay on PyArrow's reader.
-_MIN_FAST_COLUMN_BYTES = 8 << 20
+# The optimization pays for itself once a string column is large enough that PyArrow reader startup dominates small pages.
+_MIN_FAST_COLUMN_BYTES = 1 << 20
 _NATIVE_C_PATH = Path(__file__).with_name("parquet_pages_native.c")
 _native_build_dir: tempfile.TemporaryDirectory[str] | None = None
 _native_compile_lock = threading.Lock()
@@ -701,12 +701,23 @@ def read_simple_string_parquet(path: str, workers: int, single_chunk: bool = Fal
             table = pq.read_table(path, columns=names, use_threads=True, pre_buffer=False)
             return {index: table.column(name) for index, name in zip(standard_indexes, names, strict=True)}
 
-        with ThreadPoolExecutor(max_workers=1) as executor:
+        with ThreadPoolExecutor(max_workers=max(1, len(planned) + 1)) as executor:
             standard_future = executor.submit(read_standard_columns)
             lib = _load_native_lib()
             if lib is None:
                 return None
-            decoded = {index: _decode_fast_column(path, plan, lib, workers) for index, plan in sorted(planned.items())}
+
+            def plan_workers(plan: dict) -> int:
+                # Small auxiliary string columns decode quickly even with few threads. Keeping them on a small
+                # share lets them overlap the large text column instead of serializing ahead of it.
+                total = sum(page[4] for page in plan["pages"])
+                return max(1, min(2, workers)) if total < 32 << 20 else workers
+
+            decode_futures = {
+                index: executor.submit(_decode_fast_column, path, plan, lib, plan_workers(plan))
+                for index, plan in sorted(planned.items())
+            }
+            decoded = {index: future.result() for index, future in decode_futures.items()}
             standard = standard_future.result()
 
         columns = []
