@@ -20,6 +20,7 @@ from halo.data.render_columns import (
     resolve_declared_render_columns,
 )
 from halo.data.sources.corpus import build_corpus, placeholder_test_split, resolve_dataset_ratios, subset_dataset_dict
+from halo.data.sources.parquet_pages import read_simple_string_parquet
 from halo.data.sources.paths import (
     DATA_FILE_BUILDERS,
     METADATA_FILE,
@@ -36,6 +37,7 @@ from halo.data.sources.paths import (
 from halo.data.sources.replica_identity import reject_divergent_replicas
 from halo.data.sources.s3_dataset_store import load_dataset_from_s3_uri, share_control_files
 from halo.data.sources.sharded_dataset import ShardedDatasetLoader
+from halo.hardware import available_cpu_count
 from halo.log import info_logger
 from halo.runtime.collectives import combine_across_ranks
 from halo.runtime.consensus import (
@@ -114,7 +116,9 @@ def load_dataset_from_source(path: str) -> Dataset | DatasetDict:
             ):
                 st = os.stat(key)
                 fingerprint = _local_parquet_fingerprint(key, st.st_size, st.st_mtime_ns)
-                table = pq.read_table(key, use_threads=True, pre_buffer=False)
+                table = read_simple_string_parquet(key, max(1, available_cpu_count() - 1))
+                if table is None:
+                    table = pq.read_table(key, use_threads=True, pre_buffer=False)
                 return DatasetDict({"train": Dataset(InMemoryTable(table), fingerprint=fingerprint)})
             if builder is not None:
                 return load_dataset(builder, data_files=key, keep_in_memory=False)
