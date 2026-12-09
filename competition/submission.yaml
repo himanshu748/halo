@@ -62,6 +62,8 @@ trajectories:
 builds_on:
 - Oniguruma Unicode property ranges (onig_sys 69.9.3), used in halo/data/pipeline/bpe_categories.h; upstream copyright and
   license are retained in that file.
+- raunak2007's published one-pass Parquet string-page decoder and populated read-only file mapping,
+  reused in the patched input decoder
 writeup: https://halo-tokenizer-track-record.lovable.app
 artifacts:
 - competition/artifacts/muse-glimmer-30b-tokenization-cpu16/report.txt
