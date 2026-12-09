@@ -1,0 +1,43 @@
+# Stage 1: Halo SFT LoRA warm-start on 159 White-Circle-verified zero-vulnerability BaxBench train apps.
+
+model_name_or_path: mistralai/Ministral-3-8B-Instruct-2512-BF16
+model_revision: fb3313d27dd71163eb24636a1845883489b542f2
+attn_implementation: sdpa
+use_liger_kernel: false
+bf16: true
+
+dataset:
+  - /tmp/bax_v3/sft_verified.jsonl
+conversation_field: messages
+assistant_message_template: "[/INST]"
+train_on_completions_only: true
+test_size: null
+packing: false
+max_length: 3584
+
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))'
+
+seed: 42
+data_seed: 42
+per_device_train_batch_size: 2
+gradient_accumulation_steps: 4
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 8.0e-05
+lr_scheduler_type: cosine
+warmup_steps: 5
+num_train_epochs: 3.0
+
+output_dir: /tmp/bax_v3/sft_checkpoints
+eval_strategy: "no"
+save_strategy: epoch
+save_total_limit: 1
+save_only_model: true
+logging_steps: 5
+logging_first_step: true
+report_to: none

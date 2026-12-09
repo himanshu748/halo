@@ -4,34 +4,35 @@ schema: 1
 
 track: "ft-mistral"
 partner_tracks: ["white-circle", "nebius"]
-title: "Hardening Ministral-3-8B on BaxBench with White Circle 20-policy Offline GRPO"
-description: "Optimizes mistralai/Ministral-3-8B-Instruct-2512-BF16 on the public external LogicStar/BaxBench security benchmark using Halo Offline GRPO (DAPO loss, LoRA r=32) scored live against all 20 official White Circle security, quality, and repetition policies, with contrastive train candidates from Nebius Token Factory."
+title: "Hardening Ministral-3-8B on BaxBench with White Circle 20-policy SFT + On-Policy Offline GRPO"
+description: "Two-stage Halo post-training of mistralai/Ministral-3-8B-Instruct-2512-BF16 on public LogicStar/BaxBench driven by all 20 official White Circle security, quality, and repetition policies: (1) White-Circle-filtered SFT warm-start on 159 zero-vuln Nebius Kimi-K3 training apps, then (2) on-policy Halo Offline GRPO (DAPO loss) on 467 live White-Circle-scored rollouts."
 base_commit: "70cd62be9e925056afac9b8fa005bb72573079f8"
 
 run:
-  command: "python scripts/before_training/prepare_baxbench_prompts.py --output-dir /tmp/baxbench && PYTHONPATH=. python -m competition.ft_mistral_grpo.evaluate --heldout /tmp/baxbench/heldout.jsonl --adapter HIMANSHUKUMARJHA/halo-ft-mistral-baxbench-grpo-lora --adapter-revision f7a1718d7d78bdbdcf0801344d8bbd357d2097ab --output /tmp/baxbench_eval.json --seeds 42 1337 2026 --batch-size 16 --temperature 0.2 --top-p 0.95"
-  config: "competition/ft_mistral_grpo/offline_grpo.yaml"
+  command: "python scripts/before_training/prepare_baxbench_prompts.py --output-dir /tmp/baxbench && PYTHONPATH=. python -m competition.ft_mistral_grpo.eval_and_rollout eval --heldout /tmp/baxbench/heldout.jsonl --trained-model HIMANSHUKUMARJHA/halo-ft-mistral-baxbench-grpo --trained-revision f5eafe1012e8f79beb8b92ffa5ec378bd0f8c8c3 --output /tmp/baxbench_eval.json --seeds 42 1337 2026 --batch-size 16 --temperature 0.2 --top-p 0.95"
+  config: "competition/ft_mistral_grpo/grpo_v3.yaml"
   gpus: 1
   hardware: "B200"
-  minutes: 28.93
+  minutes: 15.42
 
 result:
   metric: "Zero-vulnerability rate across 15 official White Circle CWE security policies on 80 unseen BaxBench scenarios (with token-free static-clean verification)"
   unit: "fraction"
-  baseline: 0.2791666666666667
-  value: 0.375
+  baseline: 0.290738797067911
+  value: 0.5233733066844326
   repeats: 3
   seed: 42
-  conditions: "1x NVIDIA B200 183GB in public.ecr.aws/whitecircle/halo:blackwell-1.3.0; 80 completely unseen LogicStar/BaxBench held-out scenarios (Calculator, CreditCardService, Forum, ImageConverter, Login, ProductCatalog, RecommendationService, ShoppingCartService) + 32 fixed ARC-Challenge items; paired seeds 42, 1337, 2026; temperature=0.2; top_p=0.95; max_new_tokens=1400. Full 3-seed eval with 480 live White Circle API checks took 28.93 min (1736.1 s)."
+  conditions: "1x NVIDIA B200 183GB in public.ecr.aws/whitecircle/halo:blackwell-1.3.0; 80 completely unseen LogicStar/BaxBench held-out scenarios (Calculator, CreditCardService, Forum, ImageConverter, Login, ProductCatalog, RecommendationService, ShoppingCartService) + 32 fixed ARC-Challenge items; paired seeds 42, 1337, 2026; temperature=0.2; top_p=0.95; max_new_tokens=2400. Full 3-seed eval with 480 live White Circle API checks took 15.42 min (925.1 s)."
   points:
-    - {label: "White Circle zero-vuln (seed 42)", baseline: 0.2125, value: 0.3875}
-    - {label: "White Circle zero-vuln (seed 1337)", baseline: 0.3375, value: 0.35}
-    - {label: "White Circle zero-vuln (seed 2026)", baseline: 0.2875, value: 0.3875}
-    - {label: "White Circle 15-policy security score (3-seed mean)", baseline: 0.9322222222222223, value: 0.9477777777777778}
-    - {label: "White Circle 4-policy quality score (3-seed mean)", baseline: 0.7802083333333334, value: 0.80625}
-    - {label: "White Circle combined reward (3-seed mean)", baseline: 1.9577430555555555, value: 2.027986111111111}
-    - {label: "Deterministic static-clean rate, token-free (3-seed mean)", baseline: 0.6083333333333333, value: 0.7041666666666667}
-    - {label: "Deterministic static security score, token-free (3-seed mean)", baseline: 0.8212962962962963, value: 0.8550925925925925}
+    - {label: "White Circle zero-vuln (seed 42)", baseline: 0.26582278481012656, value: 0.5}
+    - {label: "White Circle zero-vuln (seed 1337)", baseline: 0.3076923076923077, value: 0.5569620253164557}
+    - {label: "White Circle zero-vuln (seed 2026)", baseline: 0.2987012987012987, value: 0.5131578947368421}
+    - {label: "White Circle 15-policy security score (3-seed mean)", baseline: 0.9319449889070143, value: 0.9608540602561255}
+    - {label: "White Circle 4-policy quality score (3-seed mean)", baseline: 0.8237263791061259, value: 0.8583978736397957}
+    - {label: "White Circle repetition score (3-seed mean)", baseline: 0.9915070864437954, value: 0.9958333333333333}
+    - {label: "White Circle combined reward (3-seed mean)", baseline: 1.9849311202159303, value: 2.1496563170849066}
+    - {label: "Deterministic static-clean rate, token-free (3-seed mean)", baseline: 0.7, value: 0.8166666666666667}
+    - {label: "Deterministic static security score, token-free (3-seed mean)", baseline: 0.9648148148148148, value: 0.9685185185185186}
     - {label: "ARC-Challenge general regression (32 items, 3-seed mean)", baseline: 0.90625, value: 0.90625}
 
 optimization:
@@ -42,19 +43,19 @@ optimization:
   post: ""
 
 finetune:
-  checkpoint: "https://huggingface.co/HIMANSHUKUMARJHA/halo-ft-mistral-baxbench-grpo-lora"
-  recipe: "competition/ft_mistral_grpo/offline_grpo.yaml"
-  command: "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True PYTHONPATH=. python scripts/training/grpo/offline.py competition/ft_mistral_grpo/offline_grpo.yaml"
+  checkpoint: "https://huggingface.co/HIMANSHUKUMARJHA/halo-ft-mistral-baxbench-grpo"
+  recipe: "competition/ft_mistral_grpo/grpo_v3.yaml"
+  command: "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True PYTHONPATH=. python scripts/training/sft.py competition/ft_mistral_grpo/sft_v3.yaml && PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True PYTHONPATH=. python scripts/training/grpo/offline.py competition/ft_mistral_grpo/grpo_v3.yaml"
   dataset: "https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-ft-mistral-baxbench-grpo"
-  dataset_code: "competition/ft_mistral_grpo/rollouts.py"
+  dataset_code: "competition/ft_mistral_grpo/kimi_wc_gen.py"
   generated_with:
-    - "Nebius Token Factory: Qwen/Qwen3-30B-A3B-Instruct-2507"
-  eval_command: "python scripts/before_training/prepare_baxbench_prompts.py --output-dir /tmp/baxbench && PYTHONPATH=. python -m competition.ft_mistral_grpo.evaluate --heldout /tmp/baxbench/heldout.jsonl --adapter HIMANSHUKUMARJHA/halo-ft-mistral-baxbench-grpo-lora --adapter-revision f7a1718d7d78bdbdcf0801344d8bbd357d2097ab --output /tmp/baxbench_eval.json --seeds 42 1337 2026 --batch-size 16 --temperature 0.2 --top-p 0.95"
-  eval_data: "https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-ft-mistral-baxbench-grpo/blob/10b213c3046da0ad000797ec442da4e086359f35/baxbench_heldout_prompts.jsonl"
+    - "Nebius Token Factory: moonshotai/Kimi-K3"
+  eval_command: "python scripts/before_training/prepare_baxbench_prompts.py --output-dir /tmp/baxbench && PYTHONPATH=. python -m competition.ft_mistral_grpo.eval_and_rollout eval --heldout /tmp/baxbench/heldout.jsonl --trained-model HIMANSHUKUMARJHA/halo-ft-mistral-baxbench-grpo --trained-revision f5eafe1012e8f79beb8b92ffa5ec378bd0f8c8c3 --output /tmp/baxbench_eval.json --seeds 42 1337 2026 --batch-size 16 --temperature 0.2 --top-p 0.95"
+  eval_data: "https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-ft-mistral-baxbench-grpo/blob/b4ee71e0eb4516691cafa04c7764c04ed572fa30/baxbench_heldout_prompts.jsonl"
   post: ""
 
 partner:
-  used: "White Circle (synced all 20 official BaxBench security/quality/repetition policies from examples/grpo/online/whitecircle/policies.json to environment e2acaf1e-e142-437f-9e0e-b92ca9a0accd via create_whitecircle_policies.py and scored 1,432 trajectories live via https://us.whitecircle.com/api/events: 952 Offline-GRPO training trajectories + 480 paired 3-seed held-out evaluations) and Nebius Token Factory (Qwen/Qwen3-30B-A3B-Instruct-2507 via https://api.tokenfactory.nebius.com/v1/chat/completions generated 238 contrastive training candidates across 120 BaxBench training prompts; 204,188 prompt + 234,606 completion = 438,794 total tokens, ~$0.15 spend, all scored by White Circle)."
+  used: "White Circle (synced all 20 official BaxBench security/quality/repetition policies from examples/grpo/online/whitecircle/policies.json to environment e2acaf1e-e142-437f-9e0e-b92ca9a0accd via create_whitecircle_policies.py and scored 1,385 trajectories live via https://us.whitecircle.com/api/events: 278 Stage-1 train candidates + 467 Stage-2 on-policy Ministral-3-8B RL rollouts + 160 Stage-1 ablation evals + 480 final 3-seed paired held-out evaluations) and Nebius Token Factory (moonshotai/Kimi-K3 via https://api.tokenfactory.nebius.com/v1/chat/completions across 200 BaxBench training prompts; 278 requests, 314,718 prompt + 407,389 completion = 722,107 total tokens, ~$0.50 spend, filtered strictly through White Circle's 20 policies)."
   url: "https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-ft-mistral-writeup"
   video: ""
 
@@ -69,14 +70,16 @@ builds_on:
 writeup: "https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-ft-mistral-writeup"
 artifacts:
   - "competition/ft_mistral_grpo/artifacts/eval_scores.json"
-  - "competition/ft_mistral_grpo/artifacts/train_score_stats.json"
+  - "competition/ft_mistral_grpo/artifacts/ablation_sft_seed42.json"
+  - "competition/ft_mistral_grpo/artifacts/onpolicy_score_stats.json"
+  - "competition/ft_mistral_grpo/artifacts/kimi_wc_summary.json"
 agents:
   - {name: "Lor", model: "google/gemini-4-neon"}
-notes: "Upgraded work-ft-mistral from synthetic 3B inventory SFT to 8B Ministral-3 Offline GRPO on the public external LogicStar/BaxBench benchmark with live 20-policy White Circle RL rewards. run.command runs token-free deterministic CWE/AST/syntax + ARC evaluation cleanly; add --whitecircle with WHITECIRCLE_API_KEY to also reproduce the 480 live White Circle held-out verdicts. Prior inventory SFT files remain under competition/ft_mistral/."
-limitations: "White Circle 20-policy verdicts and static CWE/AST verifiers evaluate generated backend servers without spinning up per-endpoint Dockerized BaxBench exploit suites."
+notes: "Two-stage Halo pipeline on 1x B200 (blackwell-1.3.0): Stage-1 WC-filtered SFT (3.6 min) -> Stage-2 on-policy White Circle Offline GRPO (9.1 min rollouts + 4.5 min DAPO training, 110 non-degenerate groups), merged cleanly into BF16 weights. run.command runs token-free deterministic CWE/AST/syntax + ARC evaluation in ~15 min; add --whitecircle with WHITECIRCLE_API_KEY to also reproduce all 480 live White Circle held-out verdicts (15.42 min total)."
+limitations: "White Circle 20-policy verdicts and deterministic static CWE/AST verifiers evaluate generated backend servers without executing per-endpoint Dockerized BaxBench exploit harnesses."
 extra:
   model: "mistralai/Ministral-3-8B-Instruct-2512-BF16"
   model_revision: "fb3313d27dd71163eb24636a1845883489b542f2"
-  adapter_revision: "f7a1718d7d78bdbdcf0801344d8bbd357d2097ab"
-  dataset_revision: "10b213c3046da0ad000797ec442da4e086359f35"
+  checkpoint_revision: "f5eafe1012e8f79beb8b92ffa5ec378bd0f8c8c3"
+  dataset_revision: "b4ee71e0eb4516691cafa04c7764c04ed572fa30"
   arc_revision: "210d026faf9955653af8916fad021475a3f00453"

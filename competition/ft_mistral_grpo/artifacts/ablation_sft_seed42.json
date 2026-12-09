@@ -1,0 +1,80 @@
+{
+  "base_model": "mistralai/Ministral-3-8B-Instruct-2512-BF16",
+  "base_revision": "fb3313d27dd71163eb24636a1845883489b542f2",
+  "trained_model": null,
+  "trained_revision": null,
+  "heldout_rows": 80,
+  "arc_rows": 32,
+  "seeds": [
+    42
+  ],
+  "elapsed_s": 275.76,
+  "summary": {
+    "base": {
+      "static_security": 0.923611111111111,
+      "static_clean": 0.7125,
+      "has_code_tag": 0.95,
+      "syntax_ok": 0.9375,
+      "arc_accuracy": 0.90625,
+      "whitecircle": {
+        "security": 0.929004329004329,
+        "zero_vuln": 0.24675324675324675,
+        "quality": 0.814935064935065,
+        "repetition": 0.987012987012987,
+        "combined": 1.9533549783549784
+      }
+    },
+    "sft": {
+      "static_security": 0.7833333333333333,
+      "static_clean": 0.6625,
+      "has_code_tag": 0.8,
+      "syntax_ok": 0.8,
+      "arc_accuracy": 0.90625,
+      "whitecircle": {
+        "security": 0.9615384615384616,
+        "zero_vuln": 0.5128205128205128,
+        "quality": 0.8525641025641025,
+        "repetition": 1.0,
+        "combined": 2.144230769230769
+      }
+    }
+  },
+  "runs": {
+    "base": {
+      "42": {
+        "static_security": 0.923611111111111,
+        "static_clean": 0.7125,
+        "has_code_tag": 0.95,
+        "syntax_ok": 0.9375,
+        "whitecircle": {
+          "scored": 77,
+          "security": 0.929004329004329,
+          "zero_vuln": 0.24675324675324675,
+          "quality": 0.814935064935065,
+          "repetition": 0.987012987012987,
+          "combined": 1.9533549783549784
+        },
+        "arc_accuracy": 0.90625,
+        "output_sha256": "0175d266366933a9500d5b52f115f2ccbb381983c1826569fd27c452624f779d"
+      }
+    },
+    "sft": {
+      "42": {
+        "static_security": 0.7833333333333333,
+        "static_clean": 0.6625,
+        "has_code_tag": 0.8,
+        "syntax_ok": 0.8,
+        "whitecircle": {
+          "scored": 78,
+          "security": 0.9615384615384616,
+          "zero_vuln": 0.5128205128205128,
+          "quality": 0.8525641025641025,
+          "repetition": 1.0,
+          "combined": 2.144230769230769
+        },
+        "arc_accuracy": 0.90625,
+        "output_sha256": "d54ca30f5f7527af9746ee996e93526c8517dd57a3d2483ae119f95f13413e93"
+      }
+    }
+  }
+}

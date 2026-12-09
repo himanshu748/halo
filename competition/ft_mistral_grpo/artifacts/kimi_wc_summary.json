@@ -1,0 +1,13 @@
+{
+  "model": "moonshotai/Kimi-K3",
+  "totals": {
+    "requests": 278,
+    "prompt_tokens": 314718,
+    "completion_tokens": 407389,
+    "total_tokens": 722107,
+    "wc_ok": 200,
+    "zero_vuln": 179,
+    "perfect": 146
+  },
+  "sft_kept": 159
+}

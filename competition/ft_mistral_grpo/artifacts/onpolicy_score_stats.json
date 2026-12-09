@@ -1,0 +1,12 @@
+{
+  "total_completions": 480,
+  "wc_scored": 467,
+  "dropped": 13,
+  "non_degenerate_groups": 110,
+  "elapsed_s": 52.58,
+  "mean_wc_security": 0.9777301927194861,
+  "mean_wc_zero_vuln": 0.7044967880085653,
+  "mean_wc_quality": 0.816916488222698,
+  "mean_wc_repetition": 0.9978586723768736,
+  "mean_static_clean": 0.734475374732334
+}

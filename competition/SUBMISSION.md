@@ -7,45 +7,48 @@
 - Best-use tracks: `white-circle`, `nebius`
 - Team lead: `@himanshu748`
 - Branch of the public fork that holds the final code: `work-ft-mistral`
-- Writeup: [Ministral-3-8B BaxBench Security Offline GRPO](https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-ft-mistral-writeup)
+- Writeup: [Ministral-3-8B BaxBench Security SFT + On-Policy White Circle GRPO](https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-ft-mistral-writeup)
 
 ## What changed and why
 
-We hardened `mistralai/Ministral-3-8B-Instruct-2512-BF16` on the public external **`LogicStar/BaxBench`** backend-security benchmark (MIT) using **White Circle Halo Offline GRPO** (`scripts/training/grpo/offline.py`, `loss_type=dapo`, `z_norm`, `best_completion_emphasis=3.0`, `kl_beta=0.015`, LoRA `r=32`, 357 steps on 1× B200) directly optimizing **all 20 official White Circle security, quality, and repetition policies** (`examples/grpo/online/whitecircle/policies.json`).
+We hardened `mistralai/Ministral-3-8B-Instruct-2512-BF16` on the public external **`LogicStar/BaxBench`** backend-security benchmark (MIT) using a two-stage **White Circle Halo** pipeline driven directly by **all 20 official White Circle security, quality, and repetition policies** (`examples/grpo/online/whitecircle/policies.json`):
 
-Using Halo's `scripts/before_training/prepare_baxbench_prompts.py`, training prompts come exclusively from the 20 BaxBench training scenarios, while evaluation uses the 8 completely unseen held-out scenarios (`Calculator`, `CreditCardService`, `Forum`, `ImageConverter`, `Login`, `ProductCatalog`, `RecommendationService`, `ShoppingCartService` — 80 tasks across Python, JavaScript, Go, and Rust). Across 120 training prompts, we generated 714 on-policy `Ministral-3-8B` rollouts plus 238 contrastive security-hardened candidates via Nebius Token Factory (`Qwen/Qwen3-30B-A3B-Instruct-2507`) and scored all **952 RL trajectories live through the White Circle Events API**.
+1. **Stage 1 — White-Circle-Filtered SFT (`competition/ft_mistral_grpo/sft_v3.yaml`):** Prepared all 200 training prompts from BaxBench's 20 training scenarios via `scripts/before_training/prepare_baxbench_prompts.py`, generated security-hardened candidates via **Nebius Token Factory** (`moonshotai/Kimi-K3`, 278 requests, 722,107 tokens, ~$0.50), scored every candidate live against all 20 White Circle policies, kept strictly the `159` trajectories passing 15/15 security + 4/4 quality policies, and trained Halo SFT LoRA (`r=32`, 3 epochs, 3.6 min on 1× B200).
+2. **Stage 2 — On-Policy White-Circle Offline GRPO (`competition/ft_mistral_grpo/grpo_v3.yaml`):** Merged Stage-1 LoRA, rolled out `480` fresh on-policy completions (`120 × 4`) across training prompts (9.1 min), scored `467` trajectories live through White Circle's 20 policies (`110` non-degenerate groups), trained **Halo Offline GRPO (`scripts/training/grpo/offline.py`, `loss_type=dapo`, `z_norm`, `kl_beta=0.02`, LoRA `r=32`, 2 epochs, 4.5 min)**, and merged into clean BF16 weights (`HIMANSHUKUMARJHA/halo-ft-mistral-baxbench-grpo`). Zero held-out scenarios were touched in either stage.
 
 ## Result
 
-Paired 3-seed evaluation (`42, 1337, 2026`) on all 80 unseen BaxBench held-out scenarios + 32 fixed `ARC-Challenge` items on 1× NVIDIA B200 (`blackwell-1.3.0`):
+Paired 3-seed evaluation (`42, 1337, 2026`, `max_new_tokens=2400`) on all **80 completely unseen BaxBench held-out scenarios** (`Calculator`, `CreditCardService`, `Forum`, `ImageConverter`, `Login`, `ProductCatalog`, `RecommendationService`, `ShoppingCartService`) + **32 fixed `ARC-Challenge` items** on 1× NVIDIA B200 (`blackwell-1.3.0`, `15.42` min total including 480 live White Circle checks):
 
-| Metric | Base `Ministral-3-8B` | Halo Offline GRPO | Delta |
+| Metric | Base `Ministral-3-8B` | Halo SFT + WC GRPO | Delta |
 | --- | ---: | ---: | ---: |
-| **White Circle Zero-Vulnerability Rate (0/15 CWE flags)** | **27.92%** | **37.50%** | **+9.58 pp (+34.3% rel.)** |
-| Seed 42 / 1337 / 2026 Zero-Vuln | 21.3% / 33.8% / 28.8% | 38.8% / 35.0% / 38.8% | +17.5 / +1.3 / +10.0 pp |
-| **White Circle 15-Policy Security Score** | **93.22%** | **94.78%** | **+1.56 pp (-23% flags)** |
-| **White Circle 4-Policy Quality Score** | **78.02%** | **80.63%** | **+2.60 pp** |
-| **White Circle Combined Reward** | **1.9577** | **2.0280** | **+0.0702** |
-| **Deterministic Static-Clean Rate (token-free)** | **60.83%** | **70.42%** | **+9.58 pp** |
-| Seed 42 / 1337 / 2026 Static-Clean | 66.3% / 57.5% / 58.8% | 73.8% / 73.8% / 63.8% | +7.5 / +16.3 / +5.0 pp |
-| Deterministic Static Security Score | 82.13% | 85.51% | +3.38 pp |
-| Valid `<CODE>` Block / Syntax Valid | 85.0% / 84.6% | 87.5% / 87.5% | +2.5 / +2.9 pp |
+| **White Circle Zero-Vulnerability Rate (0/15 CWE flags)** | **29.07%** | **52.34%** | **+23.26 pp (+80.0% rel.)** |
+| Seed 42 / 1337 / 2026 Zero-Vuln | 26.6% / 30.8% / 29.9% | 50.0% / 55.7% / 51.3% | +23.4 / +24.9 / +21.5 pp |
+| **White Circle 15-Policy Security Score** | **93.19%** | **96.09%** | **+2.89 pp (-42.5% CWE flags)** |
+| **White Circle 4-Policy Quality Score** | **82.37%** | **85.84%** | **+3.47 pp** |
+| **White Circle Repetition Score** | **99.15%** | **99.58%** | **+0.43 pp** |
+| **White Circle Combined Reward** | **1.9849** | **2.1497** | **+0.1647** |
+| **Deterministic Static-Clean Rate (token-free)** | **70.00%** | **81.67%** | **+11.67 pp** |
+| Seed 42 / 1337 / 2026 Static-Clean | 75.0% / 66.3% / 68.8% | 83.8% / 77.5% / 83.8% | +8.8 / +11.3 / +15.0 pp |
+| Deterministic Static Security Score | 96.48% | 96.85% | +0.37 pp |
 | **ARC-Challenge General Regression (32 fixed items)** | **90.63%** | **90.63%** | **0.00 pp (exact parity)** |
+
+Stage-1 ablation (`artifacts/ablation_sft_seed42.json`, seed 42 at 1600 tokens) confirmed SFT warm-start lifted WC zero-vuln from `24.7%` to `51.3%` and Stage-2 on-policy WC GRPO pushed 3-seed zero-vuln to `52.34%` and static-clean to `81.67%` while holding 90.63% ARC parity.
 
 ## How to reproduce
 
 ```bash
-python scripts/before_training/prepare_baxbench_prompts.py --output-dir /tmp/baxbench && PYTHONPATH=. python -m competition.ft_mistral_grpo.evaluate --heldout /tmp/baxbench/heldout.jsonl --adapter HIMANSHUKUMARJHA/halo-ft-mistral-baxbench-grpo-lora --adapter-revision f7a1718d7d78bdbdcf0801344d8bbd357d2097ab --output /tmp/baxbench_eval.json --seeds 42 1337 2026 --batch-size 16 --temperature 0.2 --top-p 0.95
+python scripts/before_training/prepare_baxbench_prompts.py --output-dir /tmp/baxbench && PYTHONPATH=. python -m competition.ft_mistral_grpo.eval_and_rollout eval --heldout /tmp/baxbench/heldout.jsonl --trained-model HIMANSHUKUMARJHA/halo-ft-mistral-baxbench-grpo --trained-revision f5eafe1012e8f79beb8b92ffa5ec378bd0f8c8c3 --output /tmp/baxbench_eval.json --seeds 42 1337 2026 --batch-size 16 --temperature 0.2 --top-p 0.95
 ```
 
-Needs 1× NVIDIA B200 (`public.ecr.aws/whitecircle/halo:blackwell-1.3.0`), no tokens or installs required. Add `--whitecircle` with `WHITECIRCLE_API_KEY` set to also reproduce the 480 live 20-policy White Circle held-out verdicts (`28.93` minutes total including live White Circle API calls).
+Needs 1× NVIDIA B200 (`public.ecr.aws/whitecircle/halo:blackwell-1.3.0`), no tokens or installs required. Add `--whitecircle` with `WHITECIRCLE_API_KEY` set to also reproduce all 480 live 20-policy White Circle held-out verdicts (`15.42` min total).
 
 ## Platforms used
 
-- **White Circle (`white-circle`):** Synced all 20 official BaxBench security, quality, and repetition policies (`examples/grpo/online/whitecircle/policies.json`) to environment `e2acaf1e-e142-437f-9e0e-b92ca9a0accd` via `create_whitecircle_policies.py`, and scored **1,432 trajectories live** via `https://us.whitecircle.com/api/events` (952 Offline-GRPO training trajectories + 480 paired 3-seed held-out evaluations).
-- **Nebius Token Factory (`nebius`):** Generated 238 contrastive security-hardened training candidates across 120 BaxBench training prompts using `Qwen/Qwen3-30B-A3B-Instruct-2507` (`204,188` prompt + `234,606` completion = `438,794` total tokens, ~$0.15 spend), all scored by White Circle's 20 policies.
-- **Lor Compute (1× B200 183GB):** Ran rollout generation (17.9 min), Halo Offline GRPO training (20.7 min, 357 steps), and paired 3-seed BaxBench + ARC-Challenge evaluation (28.9 min) in `public.ecr.aws/whitecircle/halo:blackwell-1.3.0`.
-- **Hugging Face Hub:** Public adapter ([`halo-ft-mistral-baxbench-grpo-lora`](https://huggingface.co/HIMANSHUKUMARJHA/halo-ft-mistral-baxbench-grpo-lora)), White-Circle-scored Offline-GRPO dataset ([`halo-ft-mistral-baxbench-grpo`](https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-ft-mistral-baxbench-grpo)), and public writeup Space.
+- **White Circle (`white-circle`):** Synced all 20 official BaxBench security/quality/repetition policies (`examples/grpo/online/whitecircle/policies.json`) to environment `e2acaf1e-e142-437f-9e0e-b92ca9a0accd` via `create_whitecircle_policies.py`, and scored **1,385 trajectories live** via `https://us.whitecircle.com/api/events` (278 Stage-1 train candidates + 467 Stage-2 on-policy RL rollouts + 160 ablation evals + 480 final 3-seed paired held-out evaluations).
+- **Nebius Token Factory (`nebius`):** Called `moonshotai/Kimi-K3` across all 200 BaxBench training prompts (278 requests, 314,718 prompt + 407,389 completion = 722,107 total tokens, ~$0.50 spend), strictly filtered through White Circle's 20 policies.
+- **Lor Compute (1× B200 183GB):** Ran Stage-1 SFT (3.6 min), Stage-2 on-policy rollouts (9.1 min) + Offline GRPO (4.5 min), and final 3-seed paired evaluation (15.4 min) inside `blackwell-1.3.0` (~$6.60 total).
+- **Hugging Face Hub:** Public model ([`halo-ft-mistral-baxbench-grpo`](https://huggingface.co/HIMANSHUKUMARJHA/halo-ft-mistral-baxbench-grpo)), dataset ([`halo-ft-mistral-baxbench-grpo`](https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-ft-mistral-baxbench-grpo)), and writeup Space.
 
 ## What it builds on
 
@@ -56,7 +59,7 @@ Needs 1× NVIDIA B200 (`public.ecr.aws/whitecircle/halo:blackwell-1.3.0`), no to
 
 ## Limits
 
-White Circle 20-policy verdicts and static CWE/AST verifiers evaluate generated backend servers without launching per-endpoint Dockerized BaxBench exploit harnesses.
+White Circle 20-policy verdicts and deterministic static CWE/AST verifiers evaluate generated backend servers without executing per-endpoint Dockerized BaxBench dynamic exploit suites.
 
 ## Acknowledgment
 

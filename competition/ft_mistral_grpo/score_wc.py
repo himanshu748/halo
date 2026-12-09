@@ -216,7 +216,7 @@ def main() -> None:
                 dropped += 1
                 continue
             # Combined RL reward: White Circle security/quality/repetition + small deterministic <CODE>/static bonus
-            reward = wc["combined"] + (0.25 if det["static_clean"] else 0.0)
+            reward = 1.0 * wc["security"] + 2.0 * wc["zero_vuln"] + 0.5 * wc["quality"] + 0.5 * wc["repetition"] + (0.25 if det["static_clean"] else 0.0)
             kept_comps.append(comp)
             kept_rewards.append(round(reward, 6))
             all_wc.append(wc)
