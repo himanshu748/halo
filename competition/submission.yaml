@@ -85,5 +85,5 @@ notes: Measured code 8839116fbe29899df7ccf0578edefc7766ade91f. The result block 
 limitations: Native tokenization is limited to compatible byte-level BPE configurations on raw-text Arrow strings. The measured
   result covers one CPU tokenization row, not GPU training throughput.
 extra:
-  model: mistralai/Mistral-Small-4-119B-2603
-  reference_row: mistral-small-4-tokenization-cpu16
+  model: "mistralai/Mistral-Small-4-119B-2603"
+  reference_row: "mistral-small-4-tokenization-cpu16"
