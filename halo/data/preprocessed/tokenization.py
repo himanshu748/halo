@@ -25,6 +25,7 @@ from halo.data.completion_spans import (
 )
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS, reject_unsupported_media_parts, resolve_json_value
 from halo.data.pipeline.coordinated_map import coordinated_filter, coordinated_map, resolve_map_num_proc
+from halo.data.pipeline.gigatoken_arrow import encode_gigatoken_texts
 from halo.data.pipeline.map_cache_key import rank_stable_dataset_id
 from halo.data.pipeline.rejected_rows import is_valid_example, report_rejected_rows
 from halo.data.pipeline.text_rows import (
@@ -166,6 +167,30 @@ def _drop_rejected_rows(
         max_length=config.max_length,
     )
     return filtered
+
+
+def _direct_gigatoken_text_map(dataset: Dataset, tokenizer, config: PreprocessingConfig) -> Dataset | None:
+    if (
+        not config.pack_sequences
+        or not config.append_eos
+        or dataset.format["type"] is not None
+        or dataset._indices is not None
+        or dataset.features.get(config.text_field) != Value("string")
+    ):
+        return None
+    column = dataset.data.column(config.text_field)
+    workers = max(1, resolve_map_num_proc(config.num_proc))
+    table = encode_gigatoken_texts(str(tokenizer.name_or_path), column, tokenizer.eos_token_id, workers)
+    if table is None:
+        return None
+    identity = (rank_stable_dataset_id(dataset), "gigatoken", config.text_field, tokenizer.eos_token_id)
+    tokenized = Dataset(
+        InMemoryTable(table),
+        info=DatasetInfo(features=_TEXT_OUTPUT_FEATURES),
+        fingerprint=hashlib.sha256(repr(identity).encode()).hexdigest(),
+    )
+    tokenized._halo_all_rows_valid = True
+    return tokenized
 
 
 def _encode_native_text_rows(
@@ -331,8 +356,10 @@ def tokenize_dataset(
 
     logger.info(f"Tokenizing {split_name} split ({len(dataset)} examples)...")
     if config.mode == "text" and config.tokenizer_backend == "hf":
-        # The batched map leaves the rejected rows out itself, so nothing filters them afterwards.
-        tokenized = _map_text_rows(dataset, tokenizer, config, split_name)
+        tokenized = _direct_gigatoken_text_map(dataset, tokenizer, config)
+        if tokenized is None:
+            # The batched map leaves the rejected rows out itself, so nothing filters them afterwards.
+            tokenized = _map_text_rows(dataset, tokenizer, config, split_name)
     else:
         tokenized = coordinated_map(
             dataset,
