@@ -134,11 +134,19 @@ def _raw_part(chunk: pa.Array) -> tuple[tuple[int, int, np.ndarray], int] | None
 
 
 def _encode_raw_parts(native, raw_parts, eos: int):
+    parts = [part for part, _ in raw_parts]
+    rows_total = sum(rows for _, rows in raw_parts)
+    encode_chunked = getattr(native, "encode_arrow_parts_chunked_with_eos", None)
+    if encode_chunked is not None:
+        encoded_blocks = encode_chunked(parts, eos, parallel=True)
+        if sum(len(offsets) - 1 for _, offsets in encoded_blocks) != rows_total:
+            raise ValueError("gigatoken row count changed")
+        return [(pa.array(offsets), pa.py_buffer(values)) for values, offsets in encoded_blocks]
     encode = getattr(native, "encode_arrow_parts_with_eos", None)
     if encode is None:
         return None
-    values, offsets = encode([part for part, _ in raw_parts], eos, parallel=True)
-    if len(offsets) != sum(rows for _, rows in raw_parts) + 1:
+    values, offsets = encode(parts, eos, parallel=True)
+    if len(offsets) != rows_total + 1:
         raise ValueError("gigatoken row count changed")
     return [(pa.array(offsets), pa.py_buffer(values))]
 
@@ -234,7 +242,7 @@ class _EarlyGigatokenEncode:
                 blocks = _encode_raw_parts(_shared_native(self.model_path), [part], eos)
                 if blocks is None:
                     raise ValueError("fast tokenizer does not support Arrow parts")
-                return blocks[0]
+                return blocks
 
             with self.lock:
                 self.owners.append(chunk)
@@ -267,7 +275,7 @@ class _EarlyGigatokenEncode:
             return None
         try:
             if self.batch_fast:
-                blocks = [future.result() for _, future in parts]
+                blocks = [block for _, future in parts for block in future.result()]
                 self.owners.clear()
                 return _table_from_blocks(blocks)
             blocks = [piece.result() for _, future in parts for piece in future.result()]
