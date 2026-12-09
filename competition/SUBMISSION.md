@@ -12,18 +12,18 @@
 
 ## What changed and why
 
-Compatible local Parquet text columns are decoded directly into contiguous Arrow buffers. Plain pages are decoded in parallel, dictionary-encoded prefixes are read without a text copy, and each decoded chunk starts gigatoken encoding while later chunks are still decoding. Output token columns are assembled in parallel without a full-table copy. Inputs or tokenizers outside that shape use the existing Halo path. The reference comparison verified identical inputs and batch digests on every repeat.
+Compatible local Parquet text columns are decoded in one pass directly into contiguous Arrow offsets and values. Tokenizer construction starts while the input is read. The validated Arrow buffers then pass to a patched gigatoken encoder without Python strings, intermediate batch objects or a full-table output copy, and token IDs with EOS are written in parallel into chunk output buffers. Inputs or tokenizers outside that shape use the existing Halo path. The reference comparison verified identical inputs and batch digests on every repeat.
 
 ## Result
 
-Measured head: `4e05183d07657daf9ed587e51b77b0b475914d56`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. The final branch has the same benchmarked `halo/` tree as the measured head.
+Measured head: `7147d206f4fe533dcba8eab9926b85a8824df9a0`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. The final branch has the same benchmarked `halo/` tree as the measured head.
 
-**Tokenization throughput rose from 2,744,695.0 to 89,012,903.9 text-tokens/s, a 32.4309× speedup**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text on 16 CPUs. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/muse-glimmer-30b-tokenization-cpu16/report.txt) records the full conditions, and the [raw evidence](artifacts/muse-glimmer-30b-tokenization-cpu16/launches.tar.gz) holds the launch records.
+**Tokenization throughput rose from 2,841,647.2 to 115,140,098.7 text-tokens/s, a 40.5188× speedup**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text on 16 CPUs. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/muse-glimmer-30b-tokenization-cpu16/report.txt) records the full conditions, and the [raw evidence](artifacts/muse-glimmer-30b-tokenization-cpu16/launches.tar.gz) holds the launch records.
 
 ## How to reproduce
 
 ```bash
-HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure muse-glimmer-30b-tokenization-cpu16 --root "/tmp/halo-reference-$(git rev-parse HEAD)"
+HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HALO_RAW_TEXT_GIGATOKEN=1 python scripts/benchmarks/reference/compare.py measure muse-glimmer-30b-tokenization-cpu16 --root "/tmp/halo-reference-$(git rev-parse HEAD)"
 ```
 
 ## Platforms used
