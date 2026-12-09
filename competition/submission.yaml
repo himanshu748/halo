@@ -149,7 +149,7 @@ finetune:
         --task sql --cap 4096 --followup --adapter "$adapter" --name paired-followup
     '
   eval_data: "Frozen SQL test split in competition/ft_meta/pivot-freeze.json; ARC-Challenge test at allenai/ai2_arc revision 210d026faf9955653af8916fad021475a3f00453 (32 fixed IDs)."
-  post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
+  post: "https://x.com/jhahimanshu653/status/2130592424875458829"              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
 # ------------------------------------------------------------------------------------------------------------
