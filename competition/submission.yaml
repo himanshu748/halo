@@ -1,14 +1,15 @@
 schema: 1
 track: opt-hf
-partner_tracks: [modal, lovable]
+partner_tracks:
+- modal
+- lovable
 title: Native bulk tokenization for raw-text preparation
-description: Uses gigatoken's Rust tokenizer core with Arrow UTF-8 buffers and builds single-rank output as an
-  in-memory Arrow dataset without temporary map shards or full-table serialization for ephemeral fingerprints.
-base_commit: "f872dce7b4711790923f7981f4140d48be60b4d3"
+description: Uses gigatoken's Rust tokenizer core with Arrow UTF-8 buffers and builds single-rank output as an in-memory Arrow
+  dataset without temporary map shards or full-table serialization for ephemeral fingerprints.
+base_commit: f872dce7b4711790923f7981f4140d48be60b4d3
 run:
-  command: HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HALO_RAW_TEXT_GIGATOKEN=1
-    python scripts/benchmarks/reference/compare.py measure qwen3-4b-tokenization-cpu16
-    --root "/tmp/halo-reference-$(git rev-parse HEAD)"
+  command: HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HALO_RAW_TEXT_GIGATOKEN=1 python scripts/benchmarks/reference/compare.py
+    measure qwen3-4b-tokenization-cpu16 --root "/tmp/halo-reference-$(git rev-parse HEAD)"
   config: scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml
   gpus: 1
   hardware: H100
@@ -49,17 +50,19 @@ finetune:
   eval_data: ''
   post: ''
 partner:
-  used: 'Modal hosted the unmodified Hopper judge image with one H100 80GB, 16 reserved and capped CPUs, and 32 GiB RAM. Lovable: hosts the public writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).'
-  url: 'https://halo-tokenizer-track-record.lovable.app'
+  used: 'Modal hosted the unmodified Hopper judge image with one H100 80GB, 16 reserved and capped CPUs, and 32 GiB RAM. Lovable:
+    hosts the public writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).'
+  url: https://halo-tokenizer-track-record.lovable.app
   video: ''
 final_review: false
-trajectories: []
+trajectories:
+- trajectories.tar.gz
 builds_on:
 - Halo's existing Hugging Face tokenizer and Apache Arrow APIs
 - gigatoken 0.9.0 and Halo's existing gigatoken compatibility backend
 - 'Halo opt-gpt-oss (c4e09d9) and opt-mistral (ca404c2): direct Arrow dataset and local Parquet loading patterns'
 - 'Halo opt-nemotron (8de5d15): bypass full-table serialization for in-memory Dataset fingerprints'
-writeup: 'https://halo-tokenizer-track-record.lovable.app'
+writeup: https://halo-tokenizer-track-record.lovable.app
 artifacts:
 - competition/artifacts/qwen3-4b-tokenization-cpu16/report.txt
 - competition/artifacts/qwen3-4b-tokenization-cpu16/result.json
@@ -70,12 +73,15 @@ agents:
   model: not disclosed
 - name: Devin (Cognition AI)
   model: not disclosed
-notes: 'Source head 179a66e2ebdf47925cd8037fc77e90130f0833d7. The comparison used
-  public.ecr.aws/whitecircle/halo:hopper-1.3.0. The H100 was allocated but tokenization ran on CPU.
-  run.minutes rounds up the full comparison, including setup and all eight launches; it is not the time for one measure launch.'
-limitations: 'The gigatoken fast path applies to raw-text preparation and requires a compatible tokenizer.
-  Direct Arrow tokenization is single-rank and holds the output in memory. Chat and VLM tokenization and runtime training
-  are unchanged. GPU training throughput and other datasets were not measured.'
+- name: Lor
+  model: google/gemini-4-neon
+notes: Source head 179a66e2ebdf47925cd8037fc77e90130f0833d7. The comparison used public.ecr.aws/whitecircle/halo:hopper-1.3.0.
+  The H100 was allocated but tokenization ran on CPU. run.minutes rounds up the full comparison, including setup and all eight
+  launches; it is not the time for one measure launch. trajectories.tar.gz contains the redacted Lor verification and packaging
+  session logs.
+limitations: The gigatoken fast path applies to raw-text preparation and requires a compatible tokenizer. Direct Arrow tokenization
+  is single-rank and holds the output in memory. Chat and VLM tokenization and runtime training are unchanged. GPU training
+  throughput and other datasets were not measured.
 extra:
-  model: "Qwen/Qwen3-4B-Instruct-2507"
-  reference_row: "qwen3-4b-tokenization-cpu16"
+  model: Qwen/Qwen3-4B-Instruct-2507
+  reference_row: qwen3-4b-tokenization-cpu16
