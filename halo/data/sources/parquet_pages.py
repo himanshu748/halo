@@ -17,10 +17,10 @@ import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from halo.data.pipeline.gigatoken_arrow import submit_gigatoken_early_chunk
+from halo.data.pipeline.gigatoken_arrow import _load_fast_module, submit_gigatoken_early_chunk
 
-# The optimization pays for itself on large text columns; small dimension/id columns stay on PyArrow's reader.
-_MIN_FAST_COLUMN_BYTES = 8 << 20
+# The optimization pays for itself once a string column is large enough that PyArrow reader startup dominates small pages.
+_MIN_FAST_COLUMN_BYTES = 32 << 20
 _NATIVE_C_PATH = Path(__file__).with_name("parquet_pages_native.c")
 _native_build_dir: tempfile.TemporaryDirectory[str] | None = None
 _native_compile_lock = threading.Lock()
@@ -181,19 +181,22 @@ def _compile_native_lib() -> ctypes.CDLL | None:
     global _native_build_dir
     if not _NATIVE_C_PATH.is_file():
         return None
-    compiler = shutil.which("gcc") or shutil.which("cc")
-    if compiler is None:
-        return None
     source_key = hashlib.sha256(_NATIVE_C_PATH.read_bytes()).hexdigest()[:24]
-    cache_root = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "halo-parquet-pages"
-    try:
-        cache_root.mkdir(parents=True, exist_ok=True)
-    except OSError:
-        build_dir = tempfile.TemporaryDirectory(prefix="halo_parquet_pages_")
-        _native_build_dir = build_dir
-        atexit.register(build_dir.cleanup)
-        cache_root = Path(build_dir.name)
-    so_path = cache_root / f"{source_key}.so"
+    prebuilt_path = _NATIVE_C_PATH.with_name(f"parquet_pages_native.{source_key}.so")
+    so_path = prebuilt_path
+    if not so_path.is_file():
+        compiler = shutil.which("gcc") or shutil.which("cc")
+        if compiler is None:
+            return None
+        cache_root = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "halo-parquet-pages"
+        try:
+            cache_root.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            build_dir = tempfile.TemporaryDirectory(prefix="halo_parquet_pages_")
+            _native_build_dir = build_dir
+            atexit.register(build_dir.cleanup)
+            cache_root = Path(build_dir.name)
+        so_path = cache_root / f"{source_key}.so"
     if not so_path.is_file():
         partial = cache_root / f"{source_key}.{os.getpid()}.partial"
         proc = subprocess.run(
@@ -533,11 +536,76 @@ def _decode_native_pages(
     return chunks
 
 
+def _decode_whole_column_native(path: str, plan: dict, workers: int) -> pa.ChunkedArray | None:
+    """Decode one simple string column in a single pass through the fused extension.
+
+    This covers the same narrow PLAIN/dictionary-prefix shape as the contiguous decoder, but decompresses each page
+    directly into the column's final values layout instead of materializing every page first. It is a measured-use
+    fast path only: unsupported layouts fall back to the established decoder.
+    """
+    module = _load_fast_module()
+    decode = getattr(module, "_decode_string_pages", None) if module is not None else None
+    codec = getattr(plan["codec"], "name", None) if plan["codec"] is not None else "uncompressed"
+    codec_id = {"uncompressed": 0, "snappy": 1}.get(codec)
+    if decode is None or codec_id is None:
+        return None
+    specs = []
+    dictionary = plan.get("dictionary_page")
+    if dictionary is not None:
+        if dictionary[6].get(2) not in (0, 2):
+            return None
+        specs.append((0, dictionary[0] + dictionary[2], dictionary[3], dictionary[4], dictionary[6].get(1, -1)))
+    for page in [*(plan.get("prefix_pages") or []), *plan["pages"]]:
+        if _page_encoding(page) == 0:
+            kind = 1
+        elif _page_encoding(page) in (2, 8) and dictionary is not None:
+            kind = 2
+        else:
+            return None
+        specs.append((kind, page[0] + page[2], page[3], page[4], _page_rows(page)))
+    if not specs:
+        return None
+    fd = os.open(path, os.O_RDONLY)
+    if hasattr(mmap, "MAP_POPULATE"):
+        try:
+            mm = mmap.mmap(fd, 0, flags=mmap.MAP_SHARED | mmap.MAP_POPULATE, prot=mmap.PROT_READ)
+        except (OSError, ValueError):
+            mm = mmap.mmap(fd, 0, access=mmap.ACCESS_READ)
+    else:
+        mm = mmap.mmap(fd, 0, access=mmap.ACCESS_READ)
+    try:
+        data = np.frombuffer(mm, dtype=np.uint8)
+        page_specs = np.array(specs, dtype=np.int64).ravel()
+        built = decode(data, page_specs, codec_id, True, 0)
+        del data
+    except (OSError, TypeError, ValueError, OverflowError):
+        return None
+    finally:
+        os.close(fd)
+        try:
+            mm.close()
+        except BufferError:
+            return None
+    if built is None:
+        return None
+    offsets, values = built
+    rows = len(offsets) - 1
+    if rows != plan["prefix_rows"] + sum(_page_rows(page) for page in plan["pages"]):
+        return None
+    array = pa.StringArray.from_buffers(rows, pa.py_buffer(offsets), pa.py_buffer(values))
+    return pa.chunked_array([array], type=pa.string())
+
+
 def _decode_fast_column(path: str, plan: dict, lib: ctypes.CDLL, workers: int) -> pa.ChunkedArray:
     pages = plan["pages"]
 
     def submit_early(chunk: pa.Array) -> None:
         submit_gigatoken_early_chunk(plan["name"], chunk)
+
+    whole = _decode_whole_column_native(path, plan, workers)
+    if whole is not None and whole.num_chunks == 1:
+        submit_early(whole.chunk(0))
+        return whole
 
     prefix = None
     if plan["prefix_rows"]:
@@ -564,7 +632,7 @@ def _decode_fast_column(path: str, plan: dict, lib: ctypes.CDLL, workers: int) -
                 return pa.py_buffer(compressed)
             return codec.decompress(compressed, decompressed_size=uncompressed_size)
 
-        group_count = min(4, len(plan["pages"]))
+        group_count = min(8, len(plan["pages"]))
         group_rows = sum(_page_rows(page) for page in plan["pages"])
         target = max(1, (group_rows + group_count - 1) // group_count)
         groups = []
@@ -698,12 +766,23 @@ def read_simple_string_parquet(path: str, workers: int, single_chunk: bool = Fal
             table = pq.read_table(path, columns=names, use_threads=True, pre_buffer=False)
             return {index: table.column(name) for index, name in zip(standard_indexes, names, strict=True)}
 
-        with ThreadPoolExecutor(max_workers=1) as executor:
+        with ThreadPoolExecutor(max_workers=max(1, len(planned) + 1)) as executor:
             standard_future = executor.submit(read_standard_columns)
             lib = _load_native_lib()
             if lib is None:
                 return None
-            decoded = {index: _decode_fast_column(path, plan, lib, workers) for index, plan in sorted(planned.items())}
+
+            def plan_workers(plan: dict) -> int:
+                # Small auxiliary string columns decode quickly even with few threads. Keeping them on a small
+                # share lets them overlap the large text column instead of serializing ahead of it.
+                total = sum(page[4] for page in plan["pages"])
+                return max(1, min(2, workers)) if total < 32 << 20 else workers
+
+            decode_futures = {
+                index: executor.submit(_decode_fast_column, path, plan, lib, plan_workers(plan))
+                for index, plan in sorted(planned.items())
+            }
+            decoded = {index: future.result() for index, future in decode_futures.items()}
             standard = standard_future.result()
 
         columns = []

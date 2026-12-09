@@ -6,8 +6,6 @@
 import pyarrow as pa
 import pytest
 from datasets import Dataset
-from tokenizers import Tokenizer, models, pre_tokenizers
-from transformers import PreTrainedTokenizerFast
 
 from halo.configs.grpo_online import OnlineGRPOScriptArguments
 from halo.data.pipeline.coordinated_map import coordinated_map_and_filter
@@ -242,35 +240,6 @@ def test_tokenize_dataset_all_rejected_still_fails_loud():
     config = PreprocessingConfig(model_name_or_path="fake/model", mode="text", max_length=16, num_proc=1)
     with pytest.raises(ValueError, match="Every example in the 'train' split was dropped"):
         tokenize_dataset(dataset, _WordTokenizer(), config)
-
-
-@pytest.mark.parametrize("pack_sequences", [False, True])
-@pytest.mark.parametrize("append_eos", [False, True])
-def test_fast_text_batch_preserves_raw_rows(pack_sequences, append_eos):
-    backend = Tokenizer(models.WordLevel({"<unk>": 0, "<eos>": 1, "a": 2, "b": 3}, unk_token="<unk>"))
-    backend.pre_tokenizer = pre_tokenizers.WhitespaceSplit()
-    tokenizer = PreTrainedTokenizerFast(tokenizer_object=backend, eos_token="<eos>")
-    dataset = Dataset.from_dict({"body": ["", None, " ", "a b a b", "b"], "labels": [0, 1, 2, 3, 4]})
-    config = PreprocessingConfig(
-        model_name_or_path="fake/model",
-        mode="text",
-        text_field="body",
-        max_length=3,
-        num_proc=1,
-        pack_sequences=pack_sequences,
-        append_eos=append_eos,
-    )
-
-    tokenized = tokenize_dataset(dataset, tokenizer, config)
-
-    ids = [2, 3, 2, 3]
-    if not pack_sequences:
-        ids = ids[: 3 - append_eos]
-    eos = [1] if append_eos else []
-    expected = ([eos] if append_eos else []) + [ids + eos, [3] + eos]
-    assert tokenized.to_dict() == {"input_ids": expected, "attention_mask": [[1] * len(row) for row in expected]}
-    assert tokenized.data.schema.field("input_ids").type == pa.list_(pa.int32())
-    assert tokenized.data.schema.field("attention_mask").type == pa.list_(pa.int8())
 
 
 def test_map_and_filter_survives_all_rejected_string_writer_batch():

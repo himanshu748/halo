@@ -3,16 +3,17 @@ arguments, input, staging and the publish to a local path, S3 or the Hub."""
 
 import contextlib
 import hashlib
+import json
 import logging
 import os
 import shutil
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from pathlib import Path
 
-import pyarrow.parquet as pq
 from accelerate import PartialState
 from datasets import Dataset, DatasetDict
-from datasets.fingerprint import Hasher
 from filelock import FileLock, Timeout
 from huggingface_hub import HfApi, upload_folder
 from huggingface_hub.errors import EntryNotFoundError, RepositoryNotFoundError
@@ -21,14 +22,12 @@ from transformers import AutoConfig, AutoProcessor, AutoTokenizer, PreTrainedTok
 from halo.checkpoint.atomic import DISPLACED_SUFFIX, clear_staging_path
 from halo.data.collators.collator_rules import reject_unpackable_family
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS
-from halo.data.pipeline.byte_bpe import LocalByteBPETokenizer, load_local_byte_bpe
 from halo.data.pipeline.coordinated_map import dataset_num_proc_override, ensure_cache_dir, scratch_dataset_maps
-from halo.data.pipeline.gigatoken_arrow import begin_gigatoken_early
+from halo.data.pipeline.gigatoken_arrow import begin_gigatoken_early, start_gigatoken_load
 from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.preparation import preprocess_dataset
 from halo.data.render_columns import reject_missing_render_column
 from halo.data.sources.loading import load_dataset_from_source, split_train_test
-from halo.data.sources.parquet_pages import read_simple_string_parquet
 from halo.data.sources.paths import (
     EVAL_SPLIT_NAMES,
     METADATA_FILE,
@@ -39,20 +38,13 @@ from halo.data.sources.paths import (
 )
 from halo.data.sources.s3_client import S3Client
 from halo.data.vlm_render import apply_image_pixel_bounds
-from halo.hardware import available_cpu_count, available_host_ram_bytes
+from halo.hardware import available_cpu_count
 from halo.model_loading.tokenizer_setup import adopt_tokenizer_chat_template, resolve_tokenizer, set_run_chat_template
-from halo.runtime.ranks import is_multi_rank_run
 
 logger = logging.getLogger(__name__)
 
 # CPUs the bake's default worker count leaves to the tool's own process and the host.
 _BAKE_RESERVED_CPUS = 2
-_MAX_IN_MEMORY_PARQUET_BYTES = 512 * 1024**2
-
-
-def _local_file_identity(path: str) -> tuple[int, ...]:
-    stat = os.stat(path)
-    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
 
 
 @dataclass
@@ -100,35 +92,86 @@ def apply_tokenizer_overrides(tokenizer, config: PreprocessingConfig) -> None:
         tokenizer.pad_token = tokenizer.eos_token
 
 
-def load_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer | LocalByteBPETokenizer:
-    if (
-        config.mode == "text"
-        and config.tokenizer_backend == "hf"
-        and not config.is_vlm
-        and not config.trust_remote_code
-        and not config.train_on_completions_only
-        and not config.pad_token
-        and not config.eos_token
-        and not config.bos_token
-        and not config.chat_template
-        and not is_multi_rank_run()
+class LazyTextTokenizer:
+    """Metadata for a local raw-text tokenizer, materializing the HF tokenizer only when a fallback needs it."""
+
+    halo_lazy_text_tokenizer = True
+
+    def __init__(
+        self, path: Path, eos_token: str, eos_token_id: int, pad_token: str | None, pad_token_id: int | None, load_hf
     ):
-        native = load_local_byte_bpe(config.model_name_or_path, lambda: _load_hf_tokenizer(config))
-        if native is not None:
-            if config.pack_sequences and config.append_eos:
-                begin_gigatoken_early(
-                    config.model_name_or_path,
-                    lambda: native.eos_token_id,
-                    lambda: native.halo_native_valid,
-                    available_cpu_count(),
-                    config.text_field,
+        self.name_or_path = str(path)
+        self.eos_token = eos_token
+        self.eos_token_id = eos_token_id
+        self.pad_token = pad_token
+        self.pad_token_id = pad_token_id
+        self._load_hf = load_hf
+        self._hf = None
+
+    def materialize(self):
+        if self._hf is None:
+            self._hf = self._load_hf()
+        return self._hf
+
+    def __call__(self, *args, **kwargs):
+        return self.materialize()(*args, **kwargs)
+
+    def __len__(self):
+        return len(self.materialize())
+
+    def __getattr__(self, name):
+        if name.startswith("_"):
+            raise AttributeError(name)
+        return getattr(self.materialize(), name)
+
+
+def _load_lazy_text_tokenizer(config: PreprocessingConfig):
+    if config.mode != "text" or config.tokenizer_backend != "hf" or config.trust_remote_code or config.chat_template:
+        return None
+    path = Path(config.model_name_or_path)
+    try:
+        if not (path / "tokenizer.json").is_file():
+            return None
+        metadata = json.loads((path / "tokenizer_config.json").read_text(encoding="utf-8"))
+        eos = metadata.get("eos_token")
+        pad = metadata.get("pad_token")
+        if not isinstance(eos, str) or not eos:
+            return None
+        added = metadata.get("added_tokens_decoder", {})
+        ids = {item.get("content"): int(key) for key, item in added.items() if isinstance(item, dict)}
+        if eos not in ids:
+            try:
+                token_metadata = json.loads((path / "tokenizer.json").read_text(encoding="utf-8"))
+                ids.update(
+                    (item.get("content"), int(item.get("id")))
+                    for item in token_metadata.get("added_tokens", [])
+                    if isinstance(item, dict) and item.get("content") is not None and item.get("id") is not None
                 )
-            return native
-    return _load_hf_tokenizer(config)
+            except (OSError, TypeError, ValueError):
+                pass
+        if eos not in ids:
+            return None
+
+        def load_hf():
+            tokenizer = AutoTokenizer.from_pretrained(
+                config.model_name_or_path, trust_remote_code=config.trust_remote_code
+            )
+            apply_tokenizer_overrides(tokenizer, config)
+            return tokenizer
+
+        start_gigatoken_load(str(path))
+        if config.pack_sequences and config.append_eos and config.mode == "text" and config.tokenizer_backend == "hf":
+            begin_gigatoken_early(str(path), ids[eos], lambda: True, available_cpu_count(), config.text_field)
+        return LazyTextTokenizer(path, eos, ids[eos], pad, ids.get(pad), load_hf)
+    except (OSError, TypeError, ValueError, KeyError):
+        return None
 
 
-def _load_hf_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer:
+def load_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer:
     logger.info(f"Loading tokenizer from {config.model_name_or_path}")
+    lazy = _load_lazy_text_tokenizer(config)
+    if lazy is not None:
+        return lazy
     tokenizer = AutoTokenizer.from_pretrained(config.model_name_or_path, trust_remote_code=config.trust_remote_code)
     apply_tokenizer_overrides(tokenizer, config)
 
@@ -153,38 +196,11 @@ def load_vlm_processor(config: PreprocessingConfig):
     return processor
 
 
-def _read_local_parquet(source: str) -> Dataset | None:
-    kind, _, path = parse_dataset_source(source)
-    if kind != "local" or data_file_builder(path) != "parquet" or not os.path.isfile(path):
-        return None
-    try:
-        identity = _local_file_identity(path)
-        with pq.ParquetFile(path, memory_map=True) as parquet:
-            if not parquet.metadata.num_rows:
-                return None
-            available = available_host_ram_bytes()
-            budget = min(_MAX_IN_MEMORY_PARQUET_BYTES, available // 8) if available is not None else 0
-            size = sum(parquet.metadata.row_group(i).total_byte_size for i in range(parquet.num_row_groups))
-            if size > budget:
-                return None
-            table = read_simple_string_parquet(path, max(1, available_cpu_count() - 1))
-            if table is None:
-                table = parquet.read()
-        if _local_file_identity(path) != identity:
-            return None
-        fingerprint = Hasher.hash(("parquet", os.path.realpath(path), identity))
-        return Dataset(table, fingerprint=fingerprint)
-    except (OSError, ValueError, TypeError) as error:
-        logger.info("Direct Parquet read unavailable for %s (%s); using the dataset builder", source, error)
-        return None
-
-
 def load_input_dataset(args: PrepareDatasetArguments) -> DatasetDict:
     """A DatasetDict with a ``train`` split, its test split cut by ``test_size`` when set."""
     logger.info(f"Loading dataset from {args.input}")
 
-    direct = _read_local_parquet(args.input)
-    dataset = DatasetDict(train=direct) if direct is not None else load_dataset_from_source(args.input)
+    dataset = load_dataset_from_source(args.input, in_memory_parquet=True, persist_fingerprint=bool(args.test_size))
 
     if isinstance(dataset, Dataset):
         if args.test_size:
@@ -417,8 +433,15 @@ def run_dataset_preparation(args: PrepareDatasetArguments, config: Preprocessing
             staged = stage_local_output(destination, args.overwrite)
         else:
             staged = stage_remote_output(output_type, output_key, scratch, args)
-        tokenizer_or_processor = load_vlm_processor(config) if config.is_vlm else load_tokenizer(config)
-        dataset = load_input_dataset(args)
+        input_type, _, input_key = parse_dataset_source(args.input)
+        if input_type == "local" and data_file_builder(input_key) == "parquet" and not config.is_vlm:
+            with ThreadPoolExecutor(max_workers=1) as loader:
+                input_load = loader.submit(load_input_dataset, args)
+                tokenizer_or_processor = load_tokenizer(config)
+                dataset = input_load.result()
+        else:
+            tokenizer_or_processor = load_vlm_processor(config) if config.is_vlm else load_tokenizer(config)
+            dataset = load_input_dataset(args)
         require_declared_columns(dataset, config, args.input)
         try:
             bake(dataset, tokenizer_or_processor, config, staged, scratch)

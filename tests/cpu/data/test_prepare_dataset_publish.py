@@ -369,23 +369,6 @@ def test_test_size_writes_nothing_into_the_input_directory(tmp_path, monkeypatch
     assert sorted(os.listdir(source)) == before
 
 
-def test_small_local_parquet_uses_direct_loader_and_preserves_rows(tmp_path, monkeypatch):
-    source = tmp_path / "input.parquet"
-    original = Dataset.from_dict({"text": ["first", None, "", "世界"], "rank": [1, 2, 3, 4]})
-    original.to_parquet(source)
-    args = prepare_dataset_tool.PrepareDatasetArguments(input=str(source), output=str(tmp_path / "output"))
-    monkeypatch.setattr(prepare_dataset_tool, "available_host_ram_bytes", lambda: 1024**3)
-    monkeypatch.setattr(
-        prepare_dataset_tool, "load_dataset_from_source", lambda _: pytest.fail("used dataset builder")
-    )
-
-    loaded = prepare_dataset_tool.load_input_dataset(args)["train"]
-
-    assert loaded.to_dict() == original.to_dict()
-    assert loaded.features == original.features
-    assert not loaded.cache_files
-
-
 def test_a_token_is_refused_on_the_command_line(capsys):
     """argv is world-readable through ``ps``; the Hub client reads ``HF_TOKEN`` or the stored login itself."""
     with pytest.raises(SystemExit):

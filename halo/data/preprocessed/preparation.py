@@ -123,13 +123,18 @@ def _tokenize_splits(
     tokenizer_or_processor: Any,
     config: PreprocessingConfig,
     eos_token_ids: frozenset[int] | None,
+    *,
+    persist_fingerprint: bool,
 ) -> dict[str, Dataset]:
     tokenize = tokenize_vlm_dataset if config.is_vlm else tokenize_dataset
+    fingerprint_kwargs = {} if config.is_vlm else {"persist_fingerprint": persist_fingerprint or config.pack_sequences}
     tokenized = {}
     for split, split_data in splits.items():
         if split_data is None:
             continue
-        rows = tokenize(split_data, tokenizer_or_processor, config, split, eos_token_ids=eos_token_ids)
+        rows = tokenize(
+            split_data, tokenizer_or_processor, config, split, eos_token_ids=eos_token_ids, **fingerprint_kwargs
+        )
         if config.pack_sequences:
             rows = coordinated_pack(
                 rows,
@@ -208,7 +213,9 @@ def preprocess_dataset(
         resolve_label_eos_token_ids(config, tokenizer) if is_chat_bake(config.mode, config.is_vlm) else None
     )
     splits = {"train": train_data, "test": test_data}
-    tokenized = _tokenize_splits(splits, tokenizer_or_processor, config, eos_token_ids)
+    tokenized = _tokenize_splits(
+        splits, tokenizer_or_processor, config, eos_token_ids, persist_fingerprint=output_dir is not None
+    )
     metadata = PreprocessedDatasetMetadata(
         model_name=config.model_name_or_path,
         tokenizer_vocab_size=len(tokenizer),

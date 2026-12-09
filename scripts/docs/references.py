@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import ast
 import re
+from importlib.machinery import EXTENSION_SUFFIXES
 from pathlib import Path
 from typing import Literal, NamedTuple
 
@@ -384,9 +385,13 @@ class RepoIndex:
         """The file defining ``module``, or its directory for a namespace package; None when there is none."""
         if module not in self._sources:
             path = self.root.joinpath(*module.split("."))
-            files = [file for file in (path.with_name(f"{path.name}.py"), path / "__init__.py") if file.is_file()]
+            candidates = (
+                path / "__init__.py",
+                *(path.with_name(f"{path.name}{suffix}") for suffix in EXTENSION_SUFFIXES),
+                path.with_name(f"{path.name}.py"),
+            )
             namespace = path if path.is_dir() and _has_content(path) else None
-            self._sources[module] = files[0] if files else namespace
+            self._sources[module] = next((file for file in candidates if file.is_file()), namespace)
         return self._sources[module]
 
     def package_of(self, file: Path) -> str:
@@ -475,6 +480,9 @@ class RepoIndex:
             source = self.module_source(module)
             if source.is_dir():
                 self._scopes[module] = _Scope({}, False)
+                return self._scopes[module]
+            if source.suffix != ".py":
+                self._scopes[module] = _Scope({}, True)
                 return self._scopes[module]
             tree = ast.parse(source.read_text(encoding="utf-8"), filename=str(source))
             scope = _scope(tree.body, module, self.package_of(source))

@@ -77,27 +77,23 @@ Over-length rows are dropped in `chat` and `--is_vlm` mode. `--mode text` instea
 truncates each document to `--max_length` (reserving the last slot for the appended EOS), unless
 `--pack_sequences` is set.
 
-For raw text, the HF fast-tokenizer path reads only the configured text column and builds both token columns in
-Arrow batches. Tokenizers without an unpadded, untruncated fast backend use the per-document path.
-Compatible byte-level BPEs can read Arrow string buffers directly. The encoder is compiled when the map starts,
-using the loaded tokenizer's vocabulary and merge ranks. The splitter recognizes a specific byte-level BPE pattern
-and looks up Unicode categories from the installed Hugging Face Tokenizers regex engine as needed. Each worker can
-reuse recent short-piece encodings keyed by the exact bytes. If the build or tokenizer is unsupported, the map uses
-Hugging Face. Literal added tokens use leftmost-longest matching before the split; rows that might match
-an added token with normalization, whitespace stripping, or a word boundary go through Hugging Face.
-For a single-rank bake, bounded Arrow inputs without row indices use threads and return an in-memory token table.
-For compatible local tokenizer snapshots in this path, the vocabulary, merge ranks and EOS ID come from the
-tokenizer files. After native encoding, only deferred rows need the Hugging Face tokenizer. Other tokenizer
-operations can still load it on first use, including access to full tokenizer metadata.
-Larger, indexed or multi-rank inputs keep the coordinated map. Small local Parquet inputs to the offline tool can be
-read through a memory map without staging an intermediate Arrow file.
-
 If dropping empties a split the script raises and names the usual cause: a wrong
 `--conversation_field`, or an `--assistant_message_template` that does not match the rendered
 assistant turn. The same two causes are caught again after the label bake, where a probe of the first
 and last 64 rows raises when every label is `-100`.
 
 `--tokenizer_backend gigatoken`, from the optional extra `halo[gigatoken]`, encodes text to ids with the [gigatoken](https://github.com/marcelroed/gigatoken) Rust encoder, while chat templating and decoding stay on the model's tokenizer (`halo/model_loading/tokenizer_backend.py`). Tokenization ran about 6× faster on UltraChat 200K with Qwen3-0.6B. Token IDs are verified against the HF tokenizer at startup, and any divergence raises. VLM mode swaps the processor's inner tokenizer the same way, but image processing dominates there, so the gain is small. Training takes the same choice through its own `tokenizer_backend` field ([Configuration Reference](../reference/configuration-reference.md#commonscriptarguments)).
+
+Raw-text preparation batches gigatoken encodes. Plain Arrow string columns pass their UTF-8 buffers to gigatoken
+without materializing Python strings, and token IDs come back as native array buffers. On one rank, those columns
+produce an in-memory Arrow dataset without temporary map shards. Other inputs and multi-rank jobs keep the map path. Set
+`HALO_RAW_TEXT_GIGATOKEN=1` to opt into this backend for raw text when an existing config specifies `hf`.
+This does not change the backend for chat, VLM, or runtime training.
+
+The offline tool can read small local Parquet files directly into Arrow without building an intermediate dataset cache.
+For non-VLM local Parquet inputs, it loads the tokenizer and dataset concurrently.
+Temporary Arrow datasets fingerprint supported schemas directly from their buffers, without serializing the table.
+Unsupported types, split-index caches, and saved tokenized artifacts keep the standard datasets fingerprint.
 
 With `--train_on_completions_only` the completion-only `labels` are baked into the saved dataset under the span policy the artifact's own runtime collator applies (`mask_batch_to_completion_spans`): marker tokens trained, each turn's terminator bounded by the next marker start and the next turn of another role, and a span restarting after a block the template writes into the model's own turn (Gemma 4's tool reply, [Collators](collators.md#eos-pad-and-the-response-template)).
 

@@ -5,7 +5,9 @@ import os
 import pickle
 from collections.abc import Mapping
 
+import pyarrow.parquet as pq
 from datasets import Dataset, DatasetDict, concatenate_datasets, load_dataset, load_from_disk
+from datasets.table import InMemoryTable
 
 from halo.data.pipeline.coordinated_map import datasets_cache_dir, run_load_rank_first
 from halo.data.pipeline.map_cache_key import stamp_cache_key
@@ -18,6 +20,7 @@ from halo.data.render_columns import (
     resolve_declared_render_columns,
 )
 from halo.data.sources.corpus import build_corpus, placeholder_test_split, resolve_dataset_ratios, subset_dataset_dict
+from halo.data.sources.parquet_pages import read_simple_string_parquet
 from halo.data.sources.paths import (
     DATA_FILE_BUILDERS,
     METADATA_FILE,
@@ -34,6 +37,7 @@ from halo.data.sources.paths import (
 from halo.data.sources.replica_identity import reject_divergent_replicas
 from halo.data.sources.s3_dataset_store import load_dataset_from_s3_uri, share_control_files
 from halo.data.sources.sharded_dataset import ShardedDatasetLoader
+from halo.hardware import available_cpu_count
 from halo.log import info_logger
 from halo.runtime.collectives import combine_across_ranks
 from halo.runtime.consensus import (
@@ -44,7 +48,7 @@ from halo.runtime.consensus import (
     store_join_recorded_failure,
 )
 from halo.runtime.filesystem import agree_input_probe_across_ranks, is_fs_load_rank, is_input_shared_filesystem
-from halo.runtime.ranks import get_node_rank, is_global_main_process
+from halo.runtime.ranks import get_node_rank, is_global_main_process, launcher_global_world_size
 
 # INFO: this module's lines are the run's only record of what data actually loaded.
 logger = info_logger(__name__)
@@ -53,12 +57,27 @@ logger = info_logger(__name__)
 _TRAIN_TEST_SPLIT_SEED = 42
 
 _DEFAULT_DATA_SEED = 42
+_IN_MEMORY_PARQUET_MAX_BYTES = 1 << 30
+# Tail bytes hashed into the in-memory Parquet fingerprint to include the Parquet footer metadata.
+_PARQUET_FINGERPRINT_TAIL_BYTES = 4096
+
+
+def _local_parquet_fingerprint(path: str, size: int, mtime_ns: int) -> str:
+    hasher = hashlib.blake2b(digest_size=8)
+    hasher.update(f"{os.path.realpath(path)}:{size}:{mtime_ns}:".encode())
+    with open(path, "rb") as fh:
+        fh.seek(max(0, size - _PARQUET_FINGERPRINT_TAIL_BYTES))
+        hasher.update(fh.read(_PARQUET_FINGERPRINT_TAIL_BYTES))
+    return hasher.hexdigest()
+
 
 # Separates the ``conversation`` fallback from a declared column, the only one worth failing on.
 _UNDECLARED = object()
 
 
-def load_dataset_from_source(path: str) -> Dataset | DatasetDict:
+def load_dataset_from_source(
+    path: str, *, in_memory_parquet: bool = False, persist_fingerprint: bool = False
+) -> Dataset | DatasetDict:
     """S3 URI, Hub (``id:config`` suffix) or local path, auto-detected."""
     source_type, _bucket, key = parse_dataset_source(path)
 
@@ -90,6 +109,21 @@ def load_dataset_from_source(path: str) -> Dataset | DatasetDict:
         if is_global_main_process():
             logger.info(f"Loading dataset from local {'file' if builder else 'path'}: {key}")
         try:
+            if (
+                in_memory_parquet
+                and builder == "parquet"
+                and launcher_global_world_size() == 1
+                and os.path.isfile(key)
+                and os.path.getsize(key) <= _IN_MEMORY_PARQUET_MAX_BYTES
+            ):
+                st = os.stat(key)
+                table = read_simple_string_parquet(key, max(1, available_cpu_count() - 1))
+                if table is None:
+                    table = pq.read_table(key, use_threads=True, pre_buffer=False)
+                fingerprint = (
+                    None if persist_fingerprint else _local_parquet_fingerprint(key, st.st_size, st.st_mtime_ns)
+                )
+                return DatasetDict({"train": Dataset(InMemoryTable(table), split="train", fingerprint=fingerprint)})
             if builder is not None:
                 return load_dataset(builder, data_files=key, keep_in_memory=False)
             return load_from_disk(key, keep_in_memory=False)
