@@ -93,5 +93,5 @@ limitations: 'Applies only to raw-text datasets with tokenizer_backend: hf. Chat
   threaded fast path requires a single rank and no Arrow index indirection. Only the listed CPU reference row was measured;
   GPU training throughput and other datasets were not tested.'
 extra:
-  model: google/gemma-4-26B-A4B-it
-  reference_row: gemma4-26b-a4b-tokenization-cpu16
+  model: "google/gemma-4-26B-A4B-it"
+  reference_row: "gemma4-26b-a4b-tokenization-cpu16"
