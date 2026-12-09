@@ -28,6 +28,7 @@ from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.preparation import preprocess_dataset
 from halo.data.render_columns import reject_missing_render_column
 from halo.data.sources.loading import load_dataset_from_source, split_train_test
+from halo.data.sources.parquet_pages import read_simple_string_parquet
 from halo.data.sources.paths import (
     EVAL_SPLIT_NAMES,
     METADATA_FILE,
@@ -157,12 +158,12 @@ def _load_local_parquet_for_text(path: str, text_field: str) -> Dataset | None:
     meta = pf.metadata
     fingerprint = hashlib.blake2b(
         (
-            f"{os.path.abspath(key)}:{st.st_size}:{st.st_mtime_ns}:"
-            f"{text_field}:{meta.num_rows}:{meta.num_row_groups}"
+            f"{os.path.abspath(key)}:{st.st_size}:{st.st_mtime_ns}:{text_field}:{meta.num_rows}:{meta.num_row_groups}"
         ).encode(),
         digest_size=8,
     ).hexdigest()
-    table = pf.read(columns=[text_field], use_threads=True)
+    table = read_simple_string_parquet(key, max(1, available_cpu_count() - 1))
+    table = table.select([text_field]) if table is not None else pf.read(columns=[text_field], use_threads=True)
     return Dataset(InMemoryTable(table), fingerprint=fingerprint)
 
 
@@ -174,11 +175,7 @@ def load_input_dataset(args: PrepareDatasetArguments) -> DatasetDict:
 def _load_input_dataset_projected(args: PrepareDatasetArguments, *, text_column_only: str | None) -> DatasetDict:
     logger.info(f"Loading dataset from {args.input}")
 
-    dataset = (
-        _load_local_parquet_for_text(args.input, text_column_only)
-        if text_column_only is not None
-        else None
-    )
+    dataset = _load_local_parquet_for_text(args.input, text_column_only) if text_column_only is not None else None
     if dataset is None:
         dataset = load_dataset_from_source(args.input)
 
