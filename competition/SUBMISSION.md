@@ -40,7 +40,7 @@ Headline metric: **exact SQLite execution match** improved from **43.00%** (std 
 From the root of either the declared base checkout or the submission checkout,
 run `run.command` from `competition/submission.yaml` on one B200 inside
 `public.ecr.aws/whitecircle/halo:blackwell-1.3.0`. It evaluates the pinned merged
-checkpoint (historically ~16 minutes) and writes `/tmp/trained_eval.json`.
+checkpoint (17.25 minutes from an empty Hugging Face cache on the exact base checkout) and writes `/tmp/trained_eval.json`.
 `finetune.eval_command` scores both pinned checkpoints on the same frozen rows
 with the recorded settings and writes the paired reports under `/tmp`.
 `finetune.command` reruns the LoRA recipe (~5 minutes in the original training run)
@@ -50,6 +50,8 @@ harness outside the checkout; none regenerates the teacher trajectories.
 ## What it builds on
 
 - `https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16`
+
+The paired token-free replay reproduced both headline scores in **31.19 minutes**. See [rerun evidence](ft_nemotron/results/cold-judge-rerun.json).
 
 ## Platforms used
 

@@ -47,7 +47,7 @@ run:
   config: "competition/ft_nemotron/recipe.yaml"
   gpus: 1
   hardware: "B200"
-  minutes: 16
+  minutes: 17.25  # Cold standalone trained-model replay
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -148,12 +148,13 @@ builds_on:
   - "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
 writeup: "https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-ft-nemotron-writeup"
 artifacts:
+  - "competition/ft_nemotron/results/cold-judge-rerun.json"
   - "competition/ft_nemotron/results/base_eval.json"
   - "competition/ft_nemotron/results/nemotron_sql_trap_v1_eval.json"
   - "competition/ft_nemotron/data/generation_meta.json"
 agents:
   - {name: "Devin", model: "Devin"}
-notes: "Standalone merged BF16 checkpoint produced via Halo scripts/after_training/merge_peft_adapters.py --streaming. Base model revision: a9904d24bcc1d289a1950fa9d2b978c47cf903b9. Keep final_review: false until owner review and X post URL is added."
+notes: "Standalone merged BF16 checkpoint produced via Halo scripts/after_training/merge_peft_adapters.py --streaming. Base model revision: a9904d24bcc1d289a1950fa9d2b978c47cf903b9. The standalone cold-cache B200 run took 17.25 minutes and reproduced the trained score; the separate paired run reproduced both scores in 31.19 minutes."
 limitations: "Evaluated on synthetic 4-table SQLite analytical schemas across 10 unseen domains; PostgreSQL/BigQuery dialects, wide >50-table schemas, and non-SQL general benchmarks were not tested. left_join_group_activity improved modestly (15.00% -> 23.33%) and remains a strong candidate for follow-up RLVR/GRPO."
 extra:
   model: "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
