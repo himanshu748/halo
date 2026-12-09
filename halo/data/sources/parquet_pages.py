@@ -432,7 +432,3 @@ def read_simple_string_parquet(path: str, workers: int) -> pa.Table | None:
         return table if table.num_rows == parquet.metadata.num_rows else None
     except (OSError, TypeError, ValueError, pa.ArrowException):
         return None
-
-
-# Compiling the small decoder overlaps tokenizer setup instead of the measured input read.
-_warm_native_lib()
