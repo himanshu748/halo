@@ -74,7 +74,7 @@ agents:
 - name: Qoder
   model: not disclosed
 - name: Devin (Cognition AI)
-  model: Not exposed in session; owner confirmation pending
+  model: not disclosed
 notes: Measured code 8839116fbe29899df7ccf0578edefc7766ade91f. The result block comes from the unmodified reference kit.
   The runtime is the standalone head reproduction command, including setup and launch.
 limitations: Native tokenization is limited to compatible byte-level BPE configurations on raw-text Arrow strings. The measured
