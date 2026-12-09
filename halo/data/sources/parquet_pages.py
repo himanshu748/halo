@@ -17,8 +17,6 @@ import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from halo.data.pipeline.gigatoken_arrow import submit_gigatoken_early_chunk
-
 # The optimization pays for itself on large text columns; small dimension/id columns stay on PyArrow's reader.
 _MIN_FAST_COLUMN_BYTES = 8 << 20
 _NATIVE_C_PATH = Path(__file__).with_name("parquet_pages_native.c")
@@ -535,18 +533,6 @@ def _decode_native_pages(
 
 def _decode_fast_column(path: str, plan: dict, lib: ctypes.CDLL, workers: int) -> pa.ChunkedArray:
     pages = plan["pages"]
-
-    def submit_early(chunk: pa.Array) -> None:
-        submit_gigatoken_early_chunk(plan["name"], chunk)
-
-    prefix = None
-    if plan["prefix_rows"]:
-        prefix = _decode_dictionary_prefix(path, plan)
-        if prefix is None:
-            prefix = _read_prefix(path, plan["name"], plan["prefix_rows"])
-        if prefix is not None:
-            submit_early(prefix)
-
     fd = os.open(path, os.O_RDONLY)
     mm = mmap.mmap(fd, 0, access=mmap.ACCESS_READ)
     try:
@@ -564,41 +550,9 @@ def _decode_fast_column(path: str, plan: dict, lib: ctypes.CDLL, workers: int) -
                 return pa.py_buffer(compressed)
             return codec.decompress(compressed, decompressed_size=uncompressed_size)
 
-        group_count = min(4, len(plan["pages"]))
-        group_rows = sum(_page_rows(page) for page in plan["pages"])
-        target = max(1, (group_rows + group_count - 1) // group_count)
-        groups = []
-        page_index = 0
-        while page_index < len(plan["pages"]):
-            rows = 0
-            stop = page_index
-            while stop < len(plan["pages"]) and (rows < target or stop == page_index):
-                rows += _page_rows(plan["pages"][stop])
-                stop += 1
-            groups.append((page_index, stop))
-            page_index = stop
-
-        contiguous = []
-        decompressed = []
-        contiguous_failed = False
         try:
-            with ThreadPoolExecutor(max_workers=workers) as executor:
-                decompressing = iter(executor.map(decompress, payloads))
-                for first, stop in groups:
-                    group_buffers = [next(decompressing) for _ in range(first, stop)]
-                    if any(not isinstance(buffer, pa.Buffer) or not buffer.is_cpu for buffer in group_buffers):
-                        raise ValueError("PyArrow codec did not return CPU buffers")
-                    decompressed.extend(group_buffers)
-                    if contiguous_failed:
-                        continue
-                    group_plan = {**plan, "pages": plan["pages"][first:stop]}
-                    group = _decode_native_pages_contiguous(group_plan, group_buffers, lib, workers)
-                    if group is None:
-                        contiguous = []
-                        contiguous_failed = True
-                        continue
-                    submit_early(group)
-                    contiguous.append(group)
+            with ThreadPoolExecutor(max_workers=min(workers, len(payloads))) as executor:
+                decompressed = list(executor.map(decompress, payloads))
         finally:
             for compressed, _ in payloads:
                 compressed.release()
@@ -607,6 +561,32 @@ def _decode_fast_column(path: str, plan: dict, lib: ctypes.CDLL, workers: int) -
         mm.close()
         os.close(fd)
 
+    if any(not isinstance(buffer, pa.Buffer) or not buffer.is_cpu for buffer in decompressed):
+        raise ValueError("PyArrow codec did not return CPU buffers")
+    prefix = None
+    if plan["prefix_rows"]:
+        prefix = _decode_dictionary_prefix(path, plan)
+        if prefix is None:
+            prefix = _read_prefix(path, plan["name"], plan["prefix_rows"])
+    contiguous = []
+    group_count = min(4, len(plan["pages"]))
+    if group_count:
+        group_rows = sum(_page_rows(page) for page in plan["pages"])
+        target = max(1, (group_rows + group_count - 1) // group_count)
+        page_index = 0
+        while page_index < len(plan["pages"]):
+            rows = 0
+            stop = page_index
+            while stop < len(plan["pages"]) and (rows < target or stop == page_index):
+                rows += _page_rows(plan["pages"][stop])
+                stop += 1
+            group_plan = {**plan, "pages": plan["pages"][page_index:stop]}
+            group = _decode_native_pages_contiguous(group_plan, decompressed[page_index:stop], lib, workers)
+            if group is None:
+                contiguous = []
+                break
+            contiguous.append(group)
+            page_index = stop
     if contiguous:
         chunks = contiguous if prefix is None else [prefix, *contiguous]
         return chunks[0] if len(chunks) == 1 else pa.chunked_array(chunks, type=pa.string())

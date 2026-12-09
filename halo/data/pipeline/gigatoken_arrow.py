@@ -1,6 +1,5 @@
 """Zero-copy Arrow text encoding through gigatoken for simple packed text bakes."""
 
-import threading
 from concurrent.futures import ThreadPoolExecutor
 
 import awkward
@@ -47,144 +46,6 @@ def _string_part(chunk: pa.Array) -> tuple[object, int] | None:
         return text, len(chunk)
     except (TypeError, ValueError, OverflowError):
         return None
-
-
-def _table_from_blocks(blocks) -> pa.Table:
-    count = max(values.size // 4 for _, values in blocks)
-    ones = pa.Array.from_buffers(pa.int8(), count, [None, pa.py_buffer(b"\x01" * count)])
-    ids_column = []
-    masks = []
-    for offsets, values in blocks:
-        tokens = values.size // 4
-        ids_column.append(pa.ListArray.from_arrays(offsets, pa.Array.from_buffers(pa.int32(), tokens, [None, values])))
-        masks.append(pa.ListArray.from_arrays(offsets, ones.slice(0, tokens)))
-    return pa.table({"input_ids": pa.chunked_array(ids_column), "attention_mask": pa.chunked_array(masks)})
-
-
-def _encode_part(native, part, eos: int):
-    text, rows = part
-    layout = awkward.to_layout(native.encode_batch(awkward.Array(text), parallel=True))
-    ids_offsets = np.asarray(layout.offsets.data, dtype=np.int64)
-    ids = np.asarray(layout.content.data)
-    if len(ids_offsets) != rows + 1:
-        raise ValueError("gigatoken row count changed")
-    offsets = ids_offsets - ids_offsets[0] + np.arange(rows + 1, dtype=np.int64)
-    values = np.empty(int(offsets[-1]), dtype=np.int32)
-    keep = np.ones(len(values), dtype=bool)
-    keep[offsets[1:] - 1] = False
-    values[keep] = ids[ids_offsets[0] : ids_offsets[-1]]
-    values[offsets[1:] - 1] = eos
-    return pa.array(offsets.astype(np.int32)), pa.py_buffer(values)
-
-
-def _encode_rows(native, part):
-    text, rows = part
-    layout = awkward.to_layout(native.encode_batch(awkward.Array(text), parallel=True))
-    ids_offsets = np.asarray(layout.offsets.data, dtype=np.int64)
-    ids = np.asarray(layout.content.data)
-    if len(ids_offsets) != rows + 1:
-        raise ValueError("gigatoken row count changed")
-    return ids_offsets, ids, rows
-
-
-def _assemble_rows(ids_offsets, ids, start: int, stop: int, eos: int):
-    local = ids_offsets[start : stop + 1]
-    offsets = local - local[0] + np.arange(stop - start + 1, dtype=np.int64)
-    values = np.empty(int(offsets[-1]), dtype=np.int32)
-    keep = np.ones(len(values), dtype=bool)
-    keep[offsets[1:] - 1] = False
-    values[keep] = ids[local[0] : local[-1]]
-    values[offsets[1:] - 1] = eos
-    return pa.array(offsets.astype(np.int32)), pa.py_buffer(values)
-
-
-class _EarlyGigatokenEncode:
-    """Encode decoded Parquet text chunks while later chunks are still being decoded."""
-
-    def __init__(self, model_path: str, eos, valid, workers: int, text_field: str):
-        self.model_path = str(model_path)
-        self.eos = eos
-        self.valid = valid
-        self.text_field = text_field
-        self.pool = ThreadPoolExecutor(max_workers=max(1, min(1, workers)), thread_name_prefix="gigatoken-early")
-        self.assembly_pool = ThreadPoolExecutor(
-            max_workers=max(1, min(4, workers)), thread_name_prefix="gigatoken-assemble"
-        )
-        self.parts = []
-        self.poisoned = False
-        self.lock = threading.Lock()
-
-    def _key(self, chunk: pa.Array):
-        try:
-            _, offsets, values = chunk.buffers()
-            return (len(chunk), chunk.offset, offsets.address if offsets else 0, values.address if values else 0)
-        except (TypeError, ValueError):
-            return None
-
-    def submit(self, chunk: pa.Array) -> None:
-        part = _string_part(chunk)
-        key = self._key(chunk)
-        if part is None or key is None:
-            self.poisoned = True
-            return
-
-        def run():
-            if not self.valid():
-                raise ValueError("tokenizer is not valid for direct encoding")
-            eos = int(self.eos() if callable(self.eos) else self.eos)
-            ids_offsets, ids, rows = _encode_rows(_shared_native(self.model_path), part)
-            pieces = max(1, min(4, rows))
-            bounds = np.linspace(0, rows, pieces + 1).astype(np.int64)
-            return [
-                self.assembly_pool.submit(_assemble_rows, ids_offsets, ids, int(start), int(stop), eos)
-                for start, stop in zip(bounds[:-1], bounds[1:], strict=True)
-            ]
-
-        with self.lock:
-            self.parts.append((key, self.pool.submit(run)))
-
-    def finish(self, column: pa.ChunkedArray) -> pa.Table | None:
-        with self.lock:
-            parts = self.parts
-        if self.poisoned or len(parts) != len(column.chunks):
-            return None
-        if len(parts) != len({key for key, _ in parts}) or any(
-            key != self._key(chunk) for (key, _), chunk in zip(parts, column.chunks, strict=True)
-        ):
-            return None
-        try:
-            blocks = [piece.result() for _, future in parts for piece in future.result()]
-            return _table_from_blocks(blocks)
-        except (OSError, TypeError, ValueError, OverflowError, pa.ArrowException):
-            return None
-
-
-_EARLY_LOCK = threading.Lock()
-_EARLY = None
-
-
-def begin_gigatoken_early(model_path: str, eos, valid, workers: int, text_field: str) -> None:
-    """Allow the local Parquet reader to submit ``text_field`` chunks as it decodes them."""
-    global _EARLY
-    with _EARLY_LOCK:
-        _EARLY = _EarlyGigatokenEncode(model_path, eos, valid, workers, text_field)
-
-
-def submit_gigatoken_early_chunk(text_field: str, chunk: pa.Array) -> None:
-    with _EARLY_LOCK:
-        early = _EARLY
-    if early is not None and text_field == early.text_field:
-        early.submit(chunk)
-
-
-def finish_gigatoken_early(model_path: str, column: pa.ChunkedArray) -> pa.Table | None:
-    global _EARLY
-    with _EARLY_LOCK:
-        early = _EARLY
-        _EARLY = None
-    if early is None or str(model_path) != early.model_path:
-        return None
-    return early.finish(column)
 
 
 def encode_gigatoken_texts(model_path: str, column: pa.ChunkedArray, eos: int, workers: int) -> pa.Table | None:
@@ -242,6 +103,16 @@ def encode_gigatoken_texts(model_path: str, column: pa.ChunkedArray, eos: int, w
 
         with ThreadPoolExecutor(max_workers=max(1, min(workers, len(tasks)))) as pool:
             blocks = list(pool.map(encode_chunk, tasks))
-        return _table_from_blocks(blocks)
+        count = max(values.size // 4 for _, values in blocks)
+        ones = pa.Array.from_buffers(pa.int8(), count, [None, pa.py_buffer(b"\x01" * count)])
+        ids_column = []
+        masks = []
+        for offsets, values in blocks:
+            tokens = values.size // 4
+            ids_column.append(
+                pa.ListArray.from_arrays(offsets, pa.Array.from_buffers(pa.int32(), tokens, [None, values]))
+            )
+            masks.append(pa.ListArray.from_arrays(offsets, ones.slice(0, tokens)))
+        return pa.table({"input_ids": pa.chunked_array(ids_column), "attention_mask": pa.chunked_array(masks)})
     except (OSError, TypeError, ValueError, OverflowError, pa.ArrowException):
         return None
