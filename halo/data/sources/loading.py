@@ -7,8 +7,8 @@ from collections.abc import Mapping
 
 import pyarrow.parquet as pq
 from datasets import Dataset, DatasetDict, concatenate_datasets, load_dataset, load_from_disk
+from datasets.table import InMemoryTable
 
-from halo.data.pipeline.arrow_fingerprint import find_arrow_fingerprint
 from halo.data.pipeline.coordinated_map import datasets_cache_dir, run_load_rank_first
 from halo.data.pipeline.map_cache_key import stamp_cache_key
 from halo.data.preprocessed.metadata import is_preprocessed_dataset, load_preprocessed_metadata
@@ -58,6 +58,18 @@ _TRAIN_TEST_SPLIT_SEED = 42
 
 _DEFAULT_DATA_SEED = 42
 _IN_MEMORY_PARQUET_MAX_BYTES = 1 << 30
+# Tail bytes hashed into the in-memory Parquet fingerprint to include the Parquet footer metadata.
+_PARQUET_FINGERPRINT_TAIL_BYTES = 4096
+
+
+def _local_parquet_fingerprint(path: str, size: int, mtime_ns: int) -> str:
+    hasher = hashlib.blake2b(digest_size=8)
+    hasher.update(f"{os.path.realpath(path)}:{size}:{mtime_ns}:".encode())
+    with open(path, "rb") as fh:
+        fh.seek(max(0, size - _PARQUET_FINGERPRINT_TAIL_BYTES))
+        hasher.update(fh.read(_PARQUET_FINGERPRINT_TAIL_BYTES))
+    return hasher.hexdigest()
+
 
 # Separates the ``conversation`` fallback from a declared column, the only one worth failing on.
 _UNDECLARED = object()
@@ -104,11 +116,14 @@ def load_dataset_from_source(
                 and os.path.isfile(key)
                 and os.path.getsize(key) <= _IN_MEMORY_PARQUET_MAX_BYTES
             ):
+                st = os.stat(key)
                 table = read_simple_string_parquet(key, max(1, available_cpu_count() - 1))
                 if table is None:
                     table = pq.read_table(key, use_threads=True, pre_buffer=False)
-                fingerprint = None if persist_fingerprint else find_arrow_fingerprint(table, split="train")
-                return DatasetDict({"train": Dataset(table, split="train", fingerprint=fingerprint)})
+                fingerprint = (
+                    None if persist_fingerprint else _local_parquet_fingerprint(key, st.st_size, st.st_mtime_ns)
+                )
+                return DatasetDict({"train": Dataset(InMemoryTable(table), split="train", fingerprint=fingerprint)})
             if builder is not None:
                 return load_dataset(builder, data_files=key, keep_in_memory=False)
             return load_from_disk(key, keep_in_memory=False)

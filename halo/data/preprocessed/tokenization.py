@@ -1,6 +1,7 @@
 """Offline tokenization of a corpus: text and VLM rows to input_ids, attention_mask and baked labels."""
 
 import functools
+import hashlib
 import logging
 from collections.abc import Callable
 from typing import Any
@@ -174,7 +175,9 @@ def _drop_rejected_rows(
     return filtered
 
 
-def _direct_gigatoken_text_map(dataset: Dataset, tokenizer, config: PreprocessingConfig, split: str) -> Dataset | None:
+def _direct_gigatoken_text_map(
+    dataset: Dataset, tokenizer, config: PreprocessingConfig, split: str, persist_fingerprint: bool
+) -> Dataset | None:
     if (
         not config.pack_sequences
         or not config.append_eos
@@ -193,11 +196,21 @@ def _direct_gigatoken_text_map(dataset: Dataset, tokenizer, config: Preprocessin
         return None
     info = dataset.info.copy()
     info.features = _TEXT_OUTPUT_FEATURES
+    fingerprint = None
+    if not persist_fingerprint:
+        fingerprint = hashlib.blake2b(
+            (
+                f"{dataset._fingerprint}:{getattr(tokenizer, 'name_or_path', '')}:{config.text_field}:"
+                f"{getattr(tokenizer, 'eos_token_id', -1)}:{config.max_length}:{config.append_eos}:"
+                f"{config.pack_sequences}:{table.num_rows}:{table.get_total_buffer_size()}"
+            ).encode(),
+            digest_size=8,
+        ).hexdigest()
     return Dataset(
         InMemoryTable(table),
         info=info,
         split=dataset.split,
-        fingerprint=find_arrow_fingerprint(table, split=split, info=info),
+        fingerprint=fingerprint,
     )
 
 
@@ -374,7 +387,9 @@ def tokenize_dataset(
     logger.info(f"Tokenizing {split_name} split ({len(dataset)} examples)...")
     tokenized = None
     if config.mode == "text" and config.tokenizer_backend == "hf":
-        tokenized = _direct_gigatoken_text_map(dataset, tokenizer, config, split_name)
+        tokenized = _direct_gigatoken_text_map(
+            dataset, tokenizer, config, split_name, persist_fingerprint or config.train_on_completions_only
+        )
     if tokenized is not None:
         pass
     elif config.mode == "text" and (
