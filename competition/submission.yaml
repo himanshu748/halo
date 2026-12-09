@@ -137,7 +137,7 @@ finetune:
     --adapter HIMANSHUKUMARJHA/halo-ft-hf-qwen3-06b-invoice-lora
     --adapter-revision ed21edef046448ebe2730b5e1d4cdf87960dbde5
   eval_data: "https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-ft-hf-invoice-extraction/tree/b6e8730162150ee307b750468fa13c97a09cff6d"
-  post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
+  post: "https://x.com/jhahimanshu653/status/2130590977962435039"              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
 # ------------------------------------------------------------------------------------------------------------
