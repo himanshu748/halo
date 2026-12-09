@@ -314,11 +314,14 @@ def _analyse_column(mm: mmap.mmap, parquet: pq.ParquetFile, column_index: int) -
         codec = pa.Codec(codec_name)
     except (TypeError, ValueError, pa.ArrowInvalid):
         return None
+    dictionary_pages = [page for page in pages if page[1] == 2]
     return {
         "index": column_index,
         "name": field.name,
         "pages": plain_pages,
         "prefix_rows": prefix_rows,
+        "prefix_pages": data_pages[:index],
+        "dictionary_page": dictionary_pages[0] if len(dictionary_pages) == 1 else None,
         "codec": codec,
     }
 
@@ -331,6 +334,139 @@ def _read_prefix(path: str, name: str, rows: int) -> pa.Array | None:
     if batch is None or batch.num_rows != rows:
         raise ValueError(f"could not read {rows} dictionary-encoded rows of {name}")
     return batch.column(0)
+
+
+def _decode_hybrid_ints(data: bytes, pos: int, bit_width: int, count: int) -> list[int] | None:
+    """Decode the RLE/bit-packed hybrid integer representation used by Parquet levels and dictionary indices."""
+    values = []
+    mask = (1 << bit_width) - 1
+    value_bytes = (bit_width + 7) // 8
+    while len(values) < count and pos < len(data):
+        try:
+            header, pos = _uvarint(data, pos)
+        except ValueError:
+            return None
+        if header & 1:
+            run_values = (header >> 1) * 8
+            byte_count = (run_values * bit_width + 7) // 8
+            if pos + byte_count > len(data):
+                return None
+            packed = data[pos : pos + byte_count]
+            pos += byte_count
+            accumulator = 0
+            bits = 0
+            decoded = []
+            for byte in packed:
+                accumulator |= byte << bits
+                bits += 8
+                while bits >= bit_width and len(decoded) < run_values:
+                    decoded.append(accumulator & mask)
+                    accumulator >>= bit_width
+                    bits -= bit_width
+            values.extend(decoded)
+        else:
+            run_values = header >> 1
+            if pos + value_bytes > len(data):
+                return None
+            value = int.from_bytes(data[pos : pos + value_bytes], "little")
+            pos += value_bytes
+            values.extend([value] * run_values)
+    return values[:count] if len(values) >= count else None
+
+
+def _plain_strings_array(data: bytes, rows: int, order: list[int] | None = None) -> pa.StringArray | None:
+    """Build a string array from concatenated PLAIN length-prefixed byte strings, preserving dictionary order."""
+    try:
+        spans = []
+        pos = 0
+        for _ in range(rows):
+            if pos + 4 > len(data):
+                return None
+            width = struct.unpack_from("<i", data, pos)[0]
+            pos += 4
+            if width < 0 or pos + width > len(data):
+                return None
+            spans.append((pos, width))
+            pos += width
+        if pos != len(data) or any(width == 0 for _, width in spans):
+            return None
+        output_order = order if order is not None else list(range(rows))
+        if len(output_order) != rows or any(index < 0 or index >= rows for index in output_order):
+            return None
+        total = sum(spans[index][1] for index in output_order)
+        if total > np.iinfo(np.int32).max:
+            return None
+        offsets = np.empty(rows + 1, dtype=np.int32)
+        values = ctypes.create_string_buffer(total)
+        source = memoryview(data)
+        destination = memoryview(values).cast("B")
+        value_pos = 0
+        for row, index in enumerate(output_order):
+            start, width = spans[index]
+            offsets[row] = value_pos
+            destination[value_pos : value_pos + width] = source[start : start + width]
+            value_pos += width
+        destination.release()
+        source.release()
+        offsets[rows] = total
+        offset_buffer = pa.foreign_buffer(offsets.ctypes.data, offsets.nbytes, base=offsets)
+        value_buffer = pa.foreign_buffer(ctypes.addressof(values), total, base=values)
+        return pa.Array.from_buffers(pa.string(), rows, [None, offset_buffer, value_buffer], null_count=0)
+    except (TypeError, ValueError, OverflowError, AttributeError):
+        return None
+
+
+def _decode_dictionary_prefix(path: str, plan: dict) -> pa.StringArray | None:
+    """Decode the common identity-index dictionary prefix without PyArrow's row-group reader."""
+    rows = plan["prefix_rows"]
+    dictionary_page = plan.get("dictionary_page")
+    prefix_pages = plan.get("prefix_pages") or []
+    if not rows or dictionary_page is None or sum(_page_rows(page) for page in prefix_pages) != rows:
+        return None
+    dictionary_header = dictionary_page[6]
+    if dictionary_header.get(1) != rows or dictionary_header.get(2) != 0:
+        return None
+    fd = os.open(path, os.O_RDONLY)
+    try:
+        with mmap.mmap(fd, 0, access=mmap.ACCESS_READ) as mm:
+
+            def payload(page):
+                compressed = mm[page[0] + page[2] : page[0] + page[2] + page[3]]
+                return bytes(plan["codec"].decompress(compressed, decompressed_size=page[4]))
+
+            dictionary_data = payload(dictionary_page)
+            if len(dictionary_data) != dictionary_page[4]:
+                return None
+            dictionary = _plain_strings_array(dictionary_data, rows)
+            if dictionary is None:
+                return None
+            indices = []
+            for page in prefix_pages:
+                data = payload(page)
+                if len(data) != page[4] or len(data) < 5:
+                    return None
+                level_len = struct.unpack_from("<I", data, 0)[0]
+                if level_len < 0 or 4 + level_len >= len(data):
+                    return None
+                count = _page_rows(page)
+                levels = _decode_hybrid_ints(data[4 : 4 + level_len], 0, 1, count)
+                if levels is None or any(level != 1 for level in levels):
+                    return None
+                pos = 4 + level_len
+                bit_width = data[pos]
+                if bit_width < 1 or bit_width > 32:
+                    return None
+                page_indices = _decode_hybrid_ints(data, pos + 1, bit_width, count)
+                if page_indices is None:
+                    return None
+                indices.extend(page_indices)
+            if len(indices) != rows:
+                return None
+            if indices == list(range(rows)):
+                return dictionary
+            return _plain_strings_array(dictionary_data, rows, indices)
+    except (OSError, TypeError, ValueError, pa.ArrowException):
+        return None
 
 
 class _NativeContiguousOwner:
@@ -427,7 +563,11 @@ def _decode_fast_column(path: str, plan: dict, lib: ctypes.CDLL, workers: int) -
 
     if any(not isinstance(buffer, pa.Buffer) or not buffer.is_cpu for buffer in decompressed):
         raise ValueError("PyArrow codec did not return CPU buffers")
-    prefix = _read_prefix(path, plan["name"], plan["prefix_rows"])
+    prefix = None
+    if plan["prefix_rows"]:
+        prefix = _decode_dictionary_prefix(path, plan)
+        if prefix is None:
+            prefix = _read_prefix(path, plan["name"], plan["prefix_rows"])
     contiguous = _decode_native_pages_contiguous(plan, decompressed, lib, workers)
     if contiguous is not None:
         if prefix is None:
