@@ -56,7 +56,7 @@ def encode_gigatoken_texts(model_path: str, column: pa.ChunkedArray, eos: int, w
     encoded chunk by chunk, which lets the Parquet reader keep one contiguous large page suffix plus its small
     dictionary-encoded prefix without copying the whole text column.
     """
-    if column.type != pa.string() or column.null_count or eos < 0 or column.num_chunks > 4:
+    if column.type != pa.string() or column.null_count or eos < 0 or column.num_chunks > 8:
         return None
     try:
         parts = []
@@ -69,14 +69,18 @@ def encode_gigatoken_texts(model_path: str, column: pa.ChunkedArray, eos: int, w
             return None
         rows_total = sum(rows for _, rows in parts)
         native = _shared_native(model_path)
-        encoded = []
-        for text, rows in parts:
+
+        def encode_part(part):
+            text, rows = part
             layout = awkward.to_layout(native.encode_batch(awkward.Array(text), parallel=True))
             ids_offsets = np.asarray(layout.offsets.data, dtype=np.int64)
             ids = np.asarray(layout.content.data)
             if len(ids_offsets) != rows + 1:
-                return None
-            encoded.append((ids_offsets, ids, rows))
+                raise ValueError("gigatoken row count changed")
+            return ids_offsets, ids, rows
+
+        with ThreadPoolExecutor(max_workers=max(1, min(workers, len(parts)))) as pool:
+            encoded = list(pool.map(encode_part, parts))
 
         tasks = []
         for ids_offsets, ids, rows in encoded:
