@@ -140,7 +140,7 @@ finetune:
   generated_with: []
   eval_command: "python -m competition.ft_gemma.evaluate --adapter HIMANSHUKUMARJHA/halo-gemma-4-e2b-regulatory-lora --adapter-revision 99d6b248f7e79cd4a19792e740e95a6d309217be --dataset-revision 7995afd53e84a39512b3f68bcb0d3e7569900c53 --output /tmp/halo-ft-gemma-scores.json"
   eval_data: "https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-gemma-policy-extraction/blob/7995afd53e84a39512b3f68bcb0d3e7569900c53/test.jsonl"
-  post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
+  post: "https://x.com/jhahimanshu653/status/2130593781414330686"              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
 # ------------------------------------------------------------------------------------------------------------
