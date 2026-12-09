@@ -40,10 +40,7 @@ See [eval.json](ft_hf/artifacts/eval.json) for per-seed scores and example outpu
 
 ## How to reproduce
 
-Run `run.command` in the manifest on the public Halo Hopper image. From this checkout,
-`finetune.command` generates the same training bytes locally and runs the same Halo config.
-Use `finetune.eval_command` to score the base and the published adapter together, or pass
-a local adapter checkpoint to the eval script. Training took about two minutes on one Modal H100.
+Run `run.command` in the manifest from either clean checkout on the public Halo Hopper image. It fetches the pinned public recipe and evaluator, trains with the checkout’s Halo, and prints the paired headline scores as `base.mean.exact_match` and `trained.mean.exact_match`. From the submitted checkout, `finetune.command` retrains and `finetune.eval_command` evaluates the base and published adapter together. Training alone took about two minutes on one Modal H100; the combined wrapper has not been timed cold on H100.
 The date-aware evaluation rerun cost $0.07945405, bringing total Modal metered cost to $0.43920195.
 
 ## Platforms used

@@ -55,14 +55,18 @@ base_commit: "70cd62be9e925056afac9b8fa005bb72573079f8"
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
   command: >-
-    bash -c 'set -e; mkdir -p /tmp/halo-ft-hf/data;
-    curl -fsSL https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-ft-hf-invoice-extraction/resolve/b6e8730162150ee307b750468fa13c97a09cff6d/train.jsonl -o /tmp/halo-ft-hf/data/train.jsonl;
-    curl -fsSL https://raw.githubusercontent.com/himanshu748/halo/ft-hf/competition/ft_hf/lora.yaml -o /tmp/halo-ft-hf/lora.yaml;
-    PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}" python scripts/training/sft.py /tmp/halo-ft-hf/lora.yaml'
+    bash -eu -c 'd=$(mktemp -d /tmp/halo-ft-hf.XXXXXXXX); trap "rm -rf -- \"$d\"" EXIT;
+    repo=$PWD; p="$d/competition/ft_hf"; mkdir -p "$p" "$d/data";
+    src=https://raw.githubusercontent.com/himanshu748/halo/26dd4bd628eaf55b983fe6bc429dd53e47bfcdb2/competition/ft_hf;
+    for f in lora.yaml data.py evaluate.py scoring.py; do curl -fsSL "$src/$f" -o "$p/$f"; done;
+    curl -fsSL https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-ft-hf-invoice-extraction/resolve/b6e8730162150ee307b750468fa13c97a09cff6d/train.jsonl -o "$d/data/train.jsonl";
+    sed -e "s|/tmp/halo-ft-hf/data/|$d/data/|g" -e "s|/tmp/halo-ft-hf/adapter|$d/adapter|g" "$p/lora.yaml" > "$d/lora.yaml";
+    PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$repo" python scripts/training/sft.py "$d/lora.yaml";
+    python "$p/evaluate.py" --adapter "$d/adapter/checkpoint-120" --data-dir "$d/data" --output /tmp/halo-ft-hf-eval.json'
   config: "competition/ft_hf/lora.yaml"
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: "H100"
-  minutes: 2
+  minutes: null  # Train-and-eval wrapper not timed cold on H100
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -183,7 +187,7 @@ artifacts:
   - "competition/ft_hf/artifacts/"
 agents:
   - {name: "Devin Sidekick", model: "Not exposed by the runtime"}
-notes: "Every base output was fenced JSON, and neither model emitted a leading thinking block. After fence removal, both had 100% standalone JSON. The date-aware rerun credited both ISO interpretations on 10 ambiguous test records without changing any scores or split hashes. Per-seed results, sample completions, and cost are under artifacts. Latest evaluation-only rerun: https://modal.com/apps/jhahimanshu653/main/ap-9qdipBujdkDk6RXMYinf85"
+notes: "Training alone historically took about two minutes on one Modal H100. run.command fetches the pinned training and eval harnesses, evaluates the newly trained checkpoint alongside the base, and prints both mean record exact matches as `base.mean.exact_match` and `trained.mean.exact_match`; the combined cold runtime has not been measured on H100. Every base output was fenced JSON, and neither model emitted a leading thinking block. After fence removal, both had 100% standalone JSON. The date-aware rerun credited both ISO interpretations on 10 ambiguous test records without changing any scores or split hashes. Per-seed results, sample completions, and cost are under artifacts. Latest evaluation-only rerun: https://modal.com/apps/jhahimanshu653/main/ap-9qdipBujdkDk6RXMYinf85"
 limitations: "Field scores require exact values, including date and amount formatting. English synthetic text only; no OCR or real invoices. The unrelated short-answer check is limited."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
