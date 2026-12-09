@@ -41,7 +41,8 @@ synthetic schema and its conventions, not general SQL. In particular, the
 net-units prompts do not specify the literal database status for a return.
 The base used `'return'` throughout that family; substituting the fixture's
 `'returned'` in saved queries made every answer in that family pass.
-The adapter still improved on the other two families. The seeds repeat the same
+Across the other two families, the unmodified paired scores were 150/192 for
+the base and 192/192 for the adapter. The seeds repeat the same
 test rows, and the small ARC screen does not establish general parity.
 The [earlier handoff work](ft_meta/PIVOT.md) is archived as a negative result.
 

@@ -234,7 +234,7 @@ artifacts:
 agents:
   - {name: "Devin Sidekick", model: "not disclosed to this session"}
 notes: "The handoff experiment remains archived in competition/ft_meta/PIVOT.md. run.command reproduces the training recipe and then evaluates the pinned published adapter, not the newly trained checkpoint; the paired SQL and ARC means are printed at the end."
-limitations: "One synthetic sales schema and held-out combinations of known reporting operations, not unseen schemas or real databases. Seeds repeat the same rows; the small ARC screen is not a general capability result. Full fresh-checkout GPU reproduction has not been verified."
+limitations: "One synthetic sales schema and held-out combinations of known reporting operations, not unseen schemas or real databases. The net-units prompts do not pin the literal database status for a return; 32 of 96 test rows turn on that schema convention. Across the other two families, the unmodified paired scores were 150/192 base and 192/192 adapter. Seeds repeat the same rows; the small ARC screen is not a general capability result."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
