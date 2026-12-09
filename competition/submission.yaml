@@ -3,36 +3,38 @@ track: opt-hf
 partner_tracks:
 - modal
 - lovable
-title: Native bulk tokenization for raw-text preparation
-description: Uses gigatoken's Rust tokenizer core with Arrow UTF-8 buffers and builds single-rank output as an in-memory Arrow
-  dataset without temporary map shards or full-table serialization for ephemeral fingerprints.
+title: Parallel Parquet decoding with direct gigatoken encoding
+description: Decodes compatible local Parquet text pages into contiguous Arrow buffers in parallel, reads dictionary-encoded
+  prefixes directly, and encodes Arrow text chunks in parallel with gigatoken. The token output is assembled without a full-table
+  copy; unsupported input or tokenizer shapes use the existing path.
 base_commit: f872dce7b4711790923f7981f4140d48be60b4d3
 run:
   command: HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HALO_RAW_TEXT_GIGATOKEN=1 python scripts/benchmarks/reference/compare.py
     measure qwen3-4b-tokenization-cpu16 --root "/tmp/halo-reference-$(git rev-parse HEAD)"
   config: scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml
   gpus: 1
-  hardware: H100
-  minutes: 1.11  # Cold standalone wall time on the submission checkout
+  hardware: H200
+  minutes: 1.11
 result:
   metric: text-tokens per second over the whole pinned text sample, on 16 pinned CPUs
   unit: text-tokens/s
+  baseline: 2608859.4
+  value: 119902527.1
   repeats: 3
-  baseline: 3352892.0
-  value: 35313167.9
+  seed: null
   conditions: 'reference row qwen3-4b-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map workers
     on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved repeats
-    per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 10.5322 (+953.22%): the geometric mean of the speedups of
-    the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every repeat:
-    inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the head''s
-    warm-up launch: whole sample 55.4/28.3, 27.0. Seconds the head''s median saves in the clock and from launch to exit: whole
-    sample 28.1/27.1. The head''s warm-up launch in the clock over its measured median: whole sample 1.03. CPU seconds in
-    the clock per pinned CPU and second, the median base/head: whole sample 0.72/0.12 by process tree, -/- by cgroup.'
-  seed: null
+    per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 45.9598 (+4495.98%): the geometric mean of the speedups
+    of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
+    repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
+    head''s warm-up launch: whole sample 56.6/18.2, 18.1. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 39.0/38.4. The head''s warm-up launch in the clock over its measured median: whole sample 1.16. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.53/0.37 by process tree, 0.53/0.37
+    by cgroup.'
   points:
   - label: whole sample
-    baseline: 3352892.0
-    value: 35313167.9
+    baseline: 2608859.4
+    value: 119902527.1
 optimization:
   category: tokenization
   dataset: HuggingFaceFW/fineweb-edu
@@ -50,8 +52,9 @@ finetune:
   eval_data: ''
   post: ''
 partner:
-  used: 'Modal hosted the unmodified Hopper judge image with one H100 80GB, 16 reserved and capped CPUs, and 32 GiB RAM. Lovable:
-    hosts the public writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).'
+  used: Modal sandboxes ran earlier profiling and comparisons. Hugging Face Jobs ran the final three-repeat reference comparison
+    in the unmodified Hopper image on one H200 with 16 CPUs. Lovable hosts the public writeup, a published Lovable app, for
+    the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).
   url: https://halo-tokenizer-track-record.lovable.app
   video: ''
 final_review: true
@@ -67,7 +70,6 @@ artifacts:
 - competition/artifacts/qwen3-4b-tokenization-cpu16/report.txt
 - competition/artifacts/qwen3-4b-tokenization-cpu16/result.json
 - competition/artifacts/qwen3-4b-tokenization-cpu16/launches.tar.gz
-- competition/artifacts/qwen3-4b-tokenization-cpu16/public-head-comparison.tar.gz
 agents:
 - name: Qoder
   model: not disclosed
@@ -75,10 +77,11 @@ agents:
   model: not disclosed
 - name: Lor
   model: google/gemini-4-neon
-notes: "Historical paired comparison measured source head 179a66e2ebdf47925cd8037fc77e90130f0833d7 on Modal; its eight-launch wall time is separate. Standalone replay on 2026-12-09: one NVIDIA H100 80GB HBM3, 16 pinned CPUs, 32 GiB RAM, and the unmodified Halo Hopper 1.3.0 image. The exact command took 101.038 s at the declared base and 66.558 s at the submission checkout, each with an empty scratch root and Hugging Face cache. Ordered token digests matched the historical result. Tokenization used the CPUs. trajectories.tar.gz contains the redacted Lor verification and packaging session logs."
-limitations: The gigatoken fast path applies to raw-text preparation and requires a compatible tokenizer. Direct Arrow tokenization
-  is single-rank and holds the output in memory. Chat and VLM tokenization and runtime training are unchanged. GPU training
-  throughput and other datasets were not measured.
+notes: Measured code 9631b27b9294a50b962363cb59d3235b3fc23415. The result block is the unmodified reference kit report from
+  one Hugging Face H200 job; base and head ran together with three interleaved repeats per side. Input, batch digest, cold-launch
+  and whole-launch checks passed on every repeat. run.minutes is the standalone reproduction time on the same H200 shape.
+limitations: Applies to compatible raw-text Arrow and Parquet inputs whose tokenizer gigatoken can load. Other input shapes
+  use the existing path. The result covers one CPU tokenization row; packing time and GPU training throughput were not measured.
 extra:
-  model: "Qwen/Qwen3-4B-Instruct-2507"
-  reference_row: "qwen3-4b-tokenization-cpu16"
+  model: Qwen/Qwen3-4B-Instruct-2507
+  reference_row: qwen3-4b-tokenization-cpu16

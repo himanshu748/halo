@@ -12,13 +12,13 @@
 
 ## What changed and why
 
-Batches raw-text preparation with the judge image's gigatoken Rust encoder. On one rank, Arrow string columns pass UTF-8 buffers directly to gigatoken, and the output is assembled in memory without temporary map shards. Eligible local Parquet reads and ephemeral tokenized outputs fingerprint Arrow buffers directly rather than serializing the tables. Unsupported schemas and persisted fingerprints keep the standard path. The reference comparison verified identical batch digests across the sample.
+Compatible local Parquet text columns are decoded directly into contiguous Arrow buffers. Plain pages are split into row-balanced groups and decoded in parallel, dictionary-encoded prefixes are read without a text copy, and Arrow text chunks are encoded in parallel with gigatoken. The output token columns are assembled without a full-table copy. Inputs or tokenizers outside that shape use the existing Halo path. The reference comparison verified identical inputs and batch digests on every repeat.
 
 ## Result
 
-Measured head: `179a66e2ebdf47925cd8037fc77e90130f0833d7`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. `final_review` remains false.
+Measured head: `9631b27b9294a50b962363cb59d3235b3fc23415`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`.
 
-**3,352,892.0 → 35,313,167.9 text-tokens/s (10.5322×)**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text on 16 CPUs. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/qwen3-4b-tokenization-cpu16/report.txt) records the full conditions; the [raw evidence](artifacts/qwen3-4b-tokenization-cpu16/launches.tar.gz) includes the dataset and tokenizer revisions. The [prior public head comparison](artifacts/qwen3-4b-tokenization-cpu16/public-head-comparison.tar.gz) is separate from the result against the competition base.
+**2,608,859.4 → 119,902,527.1 text-tokens/s (45.9598×)**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text on 16 CPUs. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/qwen3-4b-tokenization-cpu16/report.txt) records the full conditions, and the [raw evidence](artifacts/qwen3-4b-tokenization-cpu16/launches.tar.gz) holds the launch records.
 
 ## How to reproduce
 
@@ -28,20 +28,18 @@ HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HAL
 
 ## Platforms used
 
-Modal ran the comparison on the unmodified `public.ecr.aws/whitecircle/halo:hopper-1.3.0` judge image with one H100 80GB, 16 reserved and capped CPUs, and 32 GiB RAM. The GPU was allocated for the judge host; tokenization ran on CPU.
+Modal sandboxes ran earlier profiling and comparisons. Hugging Face Jobs ran the final comparison in the unmodified `public.ecr.aws/whitecircle/halo:hopper-1.3.0` judge image on one H200 host. The row used 16 host CPUs; the GPU did not perform tokenization.
 
 Lovable hosts the public writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).
 
 ## What it builds on
 
-- Halo's existing Hugging Face tokenizer and Apache Arrow APIs
+- Halo's existing data pipeline, Hugging Face tokenizer integration and Apache Arrow APIs
 - gigatoken 0.9.0 and Halo's existing gigatoken compatibility backend
-- [Halo opt-gpt-oss](https://github.com/himanshu748/halo/tree/c4e09d9cef9f7f0d58da6062a3b5c750145a4e0e) and [Halo opt-mistral](https://github.com/himanshu748/halo/tree/ca404c2045d6bbb13755b6220bccf94518993599): direct Arrow dataset construction and local Parquet loading patterns
-- [Halo opt-nemotron](https://github.com/himanshu748/halo/commit/8de5d154): in-memory Dataset fingerprint optimization
 
 ## Limits
 
-The gigatoken path requires a compatible tokenizer and applies only to raw-text preparation. Direct Arrow tokenization holds the output in memory; other input formats and multi-rank jobs keep the map path. Chat and VLM tokenization and runtime training are unchanged. GPU training throughput and other datasets were not measured.
+The fast path applies to compatible raw-text Arrow and Parquet inputs whose tokenizer gigatoken can load. Other input shapes use the existing path. Direct tokenization holds the output in memory. The result covers one CPU tokenization row; packing time and GPU training throughput were not measured.
 
 Public writeup: [Halo opt-* tracks: native tokenizers on the judge image](https://halo-tokenizer-track-record.lovable.app).
 
