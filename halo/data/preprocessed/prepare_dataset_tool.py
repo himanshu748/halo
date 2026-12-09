@@ -26,6 +26,7 @@ from halo.data.collators.collator_rules import reject_unpackable_family
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS
 from halo.data.pipeline.bpe_engine import ByteLevelBpe, load_byte_level_bpe
 from halo.data.pipeline.coordinated_map import dataset_num_proc_override, ensure_cache_dir, scratch_dataset_maps
+from halo.data.pipeline.gigatoken_arrow import start_gigatoken_load
 from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.preparation import preprocess_dataset
 from halo.data.preprocessed.text_tokenizer import LocalTextTokenizer
@@ -178,6 +179,7 @@ def _load_local_text_tokenizer(config: PreprocessingConfig) -> LocalTextTokenize
         template_text = template.read_text(encoding="utf-8") if template.is_file() else metadata.get("chat_template")
     except (OSError, UnicodeError, ValueError):
         return None
+    start_gigatoken_load(str(path))
     executor = ThreadPoolExecutor(max_workers=1)
     pending = executor.submit(_load_native_tokenizer, path, metadata, config)
     executor.shutdown(wait=False)
