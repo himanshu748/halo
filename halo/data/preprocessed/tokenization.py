@@ -1,12 +1,15 @@
 """Offline tokenization of a corpus: text and VLM rows to input_ids, attention_mask and baked labels."""
 
 import functools
+import hashlib
 import logging
 from collections.abc import Callable
 from typing import Any
 
+import pyarrow as pa
 import torch
 from datasets import Dataset, Features, Value
+from datasets.table import InMemoryTable
 from jinja2 import TemplateError
 from PIL import UnidentifiedImageError
 from PIL.Image import DecompressionBombError
@@ -21,8 +24,9 @@ from halo.data.completion_spans import (
     resolve_span_bounds,
 )
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS, reject_unsupported_media_parts, resolve_json_value
+from halo.data.pipeline.arrow_fingerprint import find_arrow_fingerprint
 from halo.data.pipeline.coordinated_map import coordinated_filter, coordinated_map, resolve_map_num_proc
-from halo.data.pipeline.fast_bpe import NativeFastTokenizer, encode_arrow_text_dataset
+from halo.data.pipeline.gigatoken_arrow import encode_gigatoken_texts, finish_gigatoken_early
 from halo.data.pipeline.rejected_rows import is_valid_example, report_rejected_rows
 from halo.data.pipeline.text_rows import (
     build_chat_row_processor,
@@ -40,15 +44,20 @@ from halo.data.vlm_render import (
     resolve_image_token_ids,
     run_vlm_processor,
 )
+from halo.env import env_flag
 from halo.kernels.logprobs import LABEL_IGNORE_INDEX
 from halo.model_loading.model_preparation import find_generation_config
-from halo.model_loading.tokenizer_backend import install_processor_backend, resolve_tokenizer_backend
+from halo.model_loading.tokenizer_backend import (
+    GigatokenTokenizerProxy,
+    install_processor_backend,
+    resolve_tokenizer_backend,
+)
 from halo.model_loading.tokenizer_setup import (
     record_special_token_id,
     reject_unrendered_reasoning_effort,
     resolve_tokenizer,
 )
-from halo.runtime.ranks import get_global_world_size
+from halo.runtime.ranks import launcher_global_world_size
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +80,7 @@ _LABEL_PROBE_ROWS = 64
 _TEXT_OUTPUT_FEATURES = Features({"input_ids": [Value("int32")], "attention_mask": [Value("int8")]})
 # The rows a batched raw-text map encodes at once.
 _TEXT_MAP_BATCH_ROWS = 1000
+_GIGATOKEN_MAP_BATCH_ROWS = 4000
 
 
 def _completion_only_labels(
@@ -165,41 +175,95 @@ def _drop_rejected_rows(
     return filtered
 
 
-def _map_text_rows(
-    dataset: Dataset, tokenizer: PreTrainedTokenizer, config: PreprocessingConfig, split_name: str
-) -> Dataset:
-    """Raw-text rows through the native Arrow BPE or batched processor, leaving rejected rows out."""
-    num_threads = resolve_map_num_proc(config.num_proc)
-    tokenized = None
-    if get_global_world_size() == 1:
-        tokenized = encode_arrow_text_dataset(
-            dataset,
-            tokenizer,
-            text_field=config.text_field,
-            max_length=config.max_length,
-            append_eos=config.append_eos,
-            truncate=not config.pack_sequences,
-            num_threads=num_threads,
+def _direct_gigatoken_text_map(
+    dataset: Dataset, tokenizer, config: PreprocessingConfig, split: str, persist_fingerprint: bool
+) -> Dataset | None:
+    if (
+        not config.pack_sequences
+        or not config.append_eos
+        or dataset._indices is not None
+        or dataset.format["type"] is not None
+        or launcher_global_world_size() != 1
+    ):
+        return None
+    column = dataset.data.column(config.text_field)
+    table = finish_gigatoken_early(str(tokenizer.name_or_path), column)
+    if table is None:
+        table = encode_gigatoken_texts(
+            str(tokenizer.name_or_path), column, tokenizer.eos_token_id, resolve_map_num_proc(config.num_proc)
         )
-    if tokenized is None:
+    if table is None:
+        return None
+    info = dataset.info.copy()
+    info.features = _TEXT_OUTPUT_FEATURES
+    fingerprint = None
+    if not persist_fingerprint:
+        fingerprint = hashlib.blake2b(
+            (
+                f"{dataset._fingerprint}:{getattr(tokenizer, 'name_or_path', '')}:{config.text_field}:"
+                f"{getattr(tokenizer, 'eos_token_id', -1)}:{config.max_length}:{config.append_eos}:"
+                f"{config.pack_sequences}:{table.num_rows}:{table.get_total_buffer_size()}"
+            ).encode(),
+            digest_size=8,
+        ).hexdigest()
+    return Dataset(
+        InMemoryTable(table),
+        info=info,
+        split=dataset.split,
+        fingerprint=fingerprint,
+    )
+
+
+def _map_text_rows(
+    dataset: Dataset,
+    tokenizer: PreTrainedTokenizer,
+    config: PreprocessingConfig,
+    split_name: str,
+    *,
+    persist_fingerprint: bool,
+) -> Dataset:
+    """Raw-text rows through the batched processor, which leaves the rejected rows out itself."""
+    num_threads = resolve_map_num_proc(config.num_proc)
+    use_gigatoken = type(tokenizer) is GigatokenTokenizerProxy
+    feature = dataset.features.get(config.text_field)
+    input_format = dataset.format
+    use_arrow = (
+        use_gigatoken
+        and isinstance(feature, Value)
+        and feature.dtype in ("string", "large_string")
+        and input_format["type"] is None
+        and config.text_field in input_format["columns"]
+    )
+    process_batch = build_text_batch_processor(
+        tokenizer=tokenizer,
+        max_length=config.max_length,
+        text_field=config.text_field,
+        append_eos=config.append_eos,
+        truncate=not config.pack_sequences,
+        num_threads=num_threads,
+    )
+    batch_size = _GIGATOKEN_MAP_BATCH_ROWS if use_gigatoken else _TEXT_MAP_BATCH_ROWS
+    if use_arrow and len(dataset) and launcher_global_world_size() == 1:
+        arrow_rows = dataset.with_format("arrow", columns=[config.text_field])
+        table = pa.concat_tables([process_batch(batch) for batch in arrow_rows.iter(batch_size=batch_size)])
+        info = dataset.info.copy()
+        info.features = _TEXT_OUTPUT_FEATURES
+        fingerprint = None if persist_fingerprint else find_arrow_fingerprint(table, split=dataset.split, info=info)
+        tokenized = Dataset(InMemoryTable(table), info=info, split=dataset.split, fingerprint=fingerprint)
+    else:
         tokenized = coordinated_map(
-            dataset,
-            build_text_batch_processor(
-                tokenizer=tokenizer,
-                max_length=config.max_length,
-                text_field=config.text_field,
-                append_eos=config.append_eos,
-                truncate=not config.pack_sequences,
-                num_threads=num_threads,
-            ),
+            dataset.with_format("arrow") if use_arrow else dataset,
+            process_batch,
             desc=f"tokenizing {split_name}",
             num_proc=None,
             # Every source column goes, as at runtime: a source `labels` column would otherwise be baked as targets.
             remove_columns=list(dataset.column_names),
             batched=True,
-            batch_size=_TEXT_MAP_BATCH_ROWS,
+            batch_size=batch_size,
             features=_TEXT_OUTPUT_FEATURES,
         )
+        if use_arrow:
+            tokenized = tokenized.with_format(None)
     _report_dropped_rows(
         len(dataset),
         len(tokenized),
@@ -303,21 +367,42 @@ def tokenize_dataset(
     split_name: str = "train",
     *,
     eos_token_ids: frozenset[int] | None = None,
+    persist_fingerprint: bool = False,
 ) -> Dataset:
     """Input_ids and attention_mask, plus labels under ``train_on_completions_only``; resolves unset terminators.
     Refuses ``reasoning_effort_field`` under a template that renders no level, as run setup does, since a run training
     the baked rows renders none of them."""
     reject_unrendered_reasoning_effort(tokenizer, config.reasoning_effort_field)
-    tokenizer = resolve_tokenizer_backend(tokenizer, config.tokenizer_backend)
+    backend = config.tokenizer_backend
+    if (
+        config.mode == "text"
+        and env_flag("HALO_RAW_TEXT_GIGATOKEN")
+        and not getattr(tokenizer, "halo_lazy_text_tokenizer", False)
+    ):
+        backend = "gigatoken"
+    tokenizer = resolve_tokenizer_backend(tokenizer, backend)
     if config.mode != "text" and eos_token_ids is None:
         eos_token_ids = resolve_label_eos_token_ids(config, tokenizer)
 
     logger.info(f"Tokenizing {split_name} split ({len(dataset)} examples)...")
-    if config.mode == "text" and config.tokenizer_backend == "hf" and (
-        isinstance(tokenizer, NativeFastTokenizer) or hasattr(tokenizer, "backend_tokenizer")
+    tokenized = None
+    if config.mode == "text" and config.tokenizer_backend == "hf":
+        tokenized = _direct_gigatoken_text_map(
+            dataset, tokenizer, config, split_name, persist_fingerprint or config.train_on_completions_only
+        )
+    if tokenized is not None:
+        pass
+    elif config.mode == "text" and (
+        type(tokenizer) is GigatokenTokenizerProxy or getattr(tokenizer, "backend_tokenizer", None) is not None
     ):
         # The batched map leaves the rejected rows out itself, so nothing filters them afterwards.
-        tokenized = _map_text_rows(dataset, tokenizer, config, split_name)
+        tokenized = _map_text_rows(
+            dataset,
+            tokenizer,
+            config,
+            split_name,
+            persist_fingerprint=persist_fingerprint or config.train_on_completions_only,
+        )
     else:
         tokenized = coordinated_map(
             dataset,
