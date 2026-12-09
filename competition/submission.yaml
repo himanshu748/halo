@@ -14,7 +14,7 @@ run:
   config: scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml
   gpus: 1
   hardware: H200
-  minutes: 2
+  minutes: 0.9852564583503408
 result:
   metric: text-tokens per second over the whole pinned text sample, on 16 pinned CPUs
   unit: text-tokens/s
@@ -69,6 +69,7 @@ artifacts:
 - competition/artifacts/nemotron-3.5-lightning-tokenization-cpu16/report.txt
 - competition/artifacts/nemotron-3.5-lightning-tokenization-cpu16/result.json
 - competition/artifacts/nemotron-3.5-lightning-tokenization-cpu16/launches.tar.gz
+- competition/artifacts/nemotron-3.5-lightning-tokenization-cpu16/runtime.json
 agents:
 - name: Devin
   model: Devin (Cognition AI)
