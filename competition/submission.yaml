@@ -7,7 +7,7 @@ title: Native byte-level BPE for Mistral raw-text preparation
 description: Encodes Arrow text in parallel with native byte-level BPE and splits with an exact state machine for compatible
   pre-tokenizers. Eligible local tokenizers read the BPE model and EOS ID from disk and defer Hugging Face construction until
   needed. The C11 build uses gcc -O2 inside the clock.
-base_commit: "f872dce7b4711790923f7981f4140d48be60b4d3"
+base_commit: f872dce7b4711790923f7981f4140d48be60b4d3
 run:
   command: HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure mistral-small-4-tokenization-cpu16
     --root "/tmp/halo-reference-$(git rev-parse HEAD)"
@@ -52,11 +52,13 @@ finetune:
   post: ''
 partner:
   used: 'Modal ran the three-repeat comparisons and separate reproduction commands in the unmodified Hopper 1.3.0 judge image
-    with one H100 80 GB GPU, 16 reserved and capped CPUs and 32 GiB RAM. Tokenization ran on CPU. Lovable: hosts the public writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).'
-  url: 'https://halo-tokenizer-track-record.lovable.app'
+    with one H100 80 GB GPU, 16 reserved and capped CPUs and 32 GiB RAM. Tokenization ran on CPU. Lovable: hosts the public
+    writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).'
+  url: https://halo-tokenizer-track-record.lovable.app
   video: ''
 final_review: false
-trajectories: []
+trajectories:
+- trajectories.tar.gz
 builds_on:
 - Halo's raw-text pipeline, Apache Arrow and Hugging Face Tokenizers
 - The team's opt-nemotron and opt-inkling tracks' in-tree BPE and temporary-build approach, including the opt-inkling C11
@@ -65,7 +67,7 @@ builds_on:
   short-piece cache from work-opt-nemotron 8de5d15; no source copied
 - Modal sandbox harness supplied by the team's opt-gemma session
 - The lazy tokenizer design was inspired by opt-gpt-oss c4e09d9; opt-gemma c32c22f uses a related lazy wrapper
-writeup: 'https://halo-tokenizer-track-record.lovable.app'
+writeup: https://halo-tokenizer-track-record.lovable.app
 artifacts:
 - competition/artifacts/mistral-small-4-tokenization-cpu16/report.txt
 - competition/artifacts/mistral-small-4-tokenization-cpu16/result.json
@@ -75,10 +77,13 @@ agents:
   model: not disclosed
 - name: Devin (Cognition AI)
   model: not disclosed
-notes: Measured code 8839116fbe29899df7ccf0578edefc7766ade91f. The result block comes from the unmodified reference kit.
-  The runtime is the standalone head reproduction command, including setup and launch.
+- name: Lor
+  model: google/gemini-4-neon
+notes: Measured code 8839116fbe29899df7ccf0578edefc7766ade91f. The result block comes from the unmodified reference kit. The
+  runtime is the standalone head reproduction command, including setup and launch. trajectories.tar.gz contains the redacted
+  Lor verification and packaging session logs.
 limitations: Native tokenization is limited to compatible byte-level BPE configurations on raw-text Arrow strings. The measured
   result covers one CPU tokenization row, not GPU training throughput.
 extra:
-  model: "mistralai/Mistral-Small-4-119B-2603"
-  reference_row: "mistral-small-4-tokenization-cpu16"
+  model: mistralai/Mistral-Small-4-119B-2603
+  reference_row: mistral-small-4-tokenization-cpu16
