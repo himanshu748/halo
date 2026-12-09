@@ -64,6 +64,8 @@ builds_on:
 - HuggingFace tokenizers 0.23.1 Unicode category semantics (used to generate the compact C11 lookup table in halo/data/pipeline/_unicode_table.h)
 - Lazy NativeFastTokenizer proxy and InMemoryTable wrapping pattern adapted from our team's public work-opt-gpt-oss branch
   (commit c4e09d9)
+- raunak2007's published one-pass Parquet string-page decoder and populated read-only file mapping,
+  reused in the patched input decoder
 writeup: https://halo-tokenizer-track-record.lovable.app
 artifacts:
 - competition/artifacts/nemotron-3.5-lightning-tokenization-cpu16/report.txt
