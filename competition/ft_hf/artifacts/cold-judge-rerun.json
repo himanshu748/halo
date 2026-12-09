@@ -1,0 +1,17 @@
+{
+  "run": "token-free cold-cache train and paired eval",
+  "checkout": "70cd62be9e925056afac9b8fa005bb72573079f8",
+  "image": "public.ecr.aws/whitecircle/halo:hopper-1.3.0",
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "wall_seconds": 252.805,
+  "exit_code": 0,
+  "exact_match": {
+    "base": 0.17708333333333334,
+    "trained": 0.9895833333333334
+  },
+  "seeds": [
+    17,
+    31,
+    53
+  ]
+}

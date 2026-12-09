@@ -43,6 +43,8 @@ See [eval.json](ft_hf/artifacts/eval.json) for per-seed scores and example outpu
 Run `run.command` in the manifest from either clean checkout on the public Halo Hopper image. It fetches the pinned public recipe and evaluator, trains with the checkout’s Halo, and prints the paired headline scores as `base.mean.exact_match` and `trained.mean.exact_match`. From the submitted checkout, `finetune.command` retrains and `finetune.eval_command` evaluates the base and published adapter together. Training alone took about two minutes on one Modal H100; the combined wrapper has not been timed cold on H100.
 The date-aware evaluation rerun cost $0.07945405, bringing total Modal metered cost to $0.43920195.
 
+The token-free wrapper reproduced both headline scores from the exact base checkout in **4.21 minutes** on one H100 from an empty Hugging Face cache. See [rerun evidence](ft_hf/artifacts/cold-judge-rerun.json).
+
 ## Platforms used
 
 | Platform | What we used it for |
