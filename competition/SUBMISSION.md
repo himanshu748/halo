@@ -23,15 +23,15 @@
 
 ## Result
 
-Measured head: `a45c5d99d67a3159a84a0612aaca292e5cadf375`; base: `f872dce7b4711790923f7981f4140d48be60b4d3` on the unmodified `public.ecr.aws/whitecircle/halo:hopper-1.3.0` judge image (Modal H100 80GB HBM3, 16 pinned CPUs, 32 GiB RAM).
+Measured head: `61006ed21eb305e78bab1f40aa53a40b5a4bf17f`; base: `f872dce7b4711790923f7981f4140d48be60b4d3` on the unmodified `public.ecr.aws/whitecircle/halo:hopper-1.3.0` judge image on one Hugging Face H200 host.
 
-- Headline: **3,296.4 → 44,267.4 rows/s** (**13.4290×**, **+1,242.90%**), 3 interleaved repeats per side + 1 discarded warm-up per side.
-- Checks passed on every repeat: `inputs ok`, `batch_digests ok`, `cold_launches ok` (head warm-up/median ratio `1.02`), `whole_launch ok` (median base/head launch-to-exit `54.6 / 25.8 s`, saving `28.1 s` in clock and `28.8 s` launch-to-exit; CPU share `0.69 / 0.41`).
-- Artifacts: `competition/artifacts/inkling2-small-data-processing-cpu16/{result.json,report.txt,compare.log,preflight.log}`.
+- Headline: **3,944.8 → 66,622.3 rows/s** (**16.8887×**, **+1,588.87%**), 3 interleaved repeats per side + 1 discarded warm-up per side.
+- Checks passed on every repeat: `inputs ok`, `batch_digests ok`, `cold_launches ok` (head warm-up/median ratio `1.64`), `whole_launch ok` (median base/head launch-to-exit `39.1 / 15.2 s`, saving `23.9 s` in clock and launch-to-exit; CPU share `0.70 / 0.46`).
+- Artifacts: `competition/artifacts/inkling2-small-data-processing-cpu16/{result.json,report.txt,launches.tar.gz}`.
 
 ## Platforms used
 
-- **Modal (`partner_tracks: [modal]`):** Ran the official 3-repeat paired H100 comparison (8 launches, `public.ecr.aws/whitecircle/halo:hopper-1.3.0`, H100 80GB HBM3, 16 pinned CPUs, 32 GiB RAM) as well as in-image CPU tests and profiling in ephemeral Modal sandboxes.
+- **Modal (`partner_tracks: [modal]`):** Ran earlier profiling and comparisons in ephemeral Modal sandboxes. Hugging Face Jobs ran the final official 3-repeat paired comparison in `public.ecr.aws/whitecircle/halo:hopper-1.3.0` on one H200 host with 16 CPUs used by the row.
 - **Lovable (`partner_tracks: [lovable]`):** Hosts the public writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).
 
 ## How to reproduce
