@@ -12,37 +12,13 @@
 
 ## What changed and why
 
-The text bake encodes Arrow string buffers directly with an in-tree C11 BPE encoder. OpenMP workers write the token
-IDs and attention masks in parallel. Halo starts native initialization without blocking the input load. The image's
-GCC compiles the encoder on demand into the launch's `TMPDIR`, inside the benchmark clock. The build needs no
-installs or network access, carries no compiled cache across launches, and commits no binaries.
-Compilation and tokenizer initialization both count toward `tokenize_s` and the kit's launch-to-exit check.
-
-The text bake memory-maps local Parquet and reads all columns if the file and decoded data fit the memory budget.
-A BLAKE2b fingerprint uses the resolved path, file metadata and Parquet footer, avoiding a second pass over the
-decoded table. The fingerprint identifies the in-memory dataset; each cold launch reads and tokenizes the full
-sample again without reusing a Hugging Face datasets cache.
-The fast paths check the input format, available memory and tokenizer settings, not model or dataset names.
-Unsupported tokenizer configurations and compiler failures fall back automatically to Hugging Face.
+Compatible local Parquet text columns are decoded directly into contiguous Arrow buffers. Plain pages are split into row-balanced groups and decoded in parallel, dictionary-encoded prefixes are read without a text copy, and Arrow text chunks are encoded in parallel with gigatoken. The output token columns are assembled without a full-table copy. Inputs or tokenizers outside that shape use the existing Halo path. The reference comparison verified identical inputs and batch digests on every repeat.
 
 ## Result
 
-On `muse-glimmer-30b-tokenization-cpu16`, the median rose from **3,486,072.5 to 52,765,824.7 tokens/s**
-(**15.136×**, **+1413.6%**). The reference kit compared base `f872dce7b4711790923f7981f4140d48be60b4d3` with head
-`a6ee511213e7f39bd3194eb8ec3d0c38250eb0c0` in three interleaved repeats per side after discarding one warm-up per side.
+Measured head: `b54d8a8c2a119d8c8f887f641fba69c1ec3f6b51`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`.
 
-| Repeat | Base tokens/s | Head tokens/s | Base tokenization (s) | Head tokenization (s) |
-| --- | ---: | ---: | ---: | ---: |
-| 1 | 3,486,072.5 | 51,111,562.8 | 28.959 | 1.975 |
-| 2 | 3,592,037.3 | 52,765,824.7 | 28.105 | 1.913 |
-| 3 | 3,454,563.7 | 53,434,229.8 | 29.223 | 1.889 |
-| Median | 3,486,072.5 | 52,765,824.7 | 28.959 | 1.913 |
-
-Every launch produced 100,954,325 tokens in the same order. The inputs, batch digests, cold launches and whole-launch
-checks passed. Median launch-to-exit time was 54.0 s on base and 29.9 s on head.
-
-- Content SHA-256: `521cdfea2b8fc43c96c9ed0c69183e1e1dce074e732816d5b64642a25f40e9d6`
-- Ordered batch SHA-256: `7358369a7f365094cfbf632a3568d96956d71141f1226b3ade31e3ee2ee71391`
+**3,635,330.2 → 83,245,317.4 text-tokens/s (22.8990×)**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text on 16 CPUs. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/muse-glimmer-30b-tokenization-cpu16/report.txt) records the full conditions, and the [raw evidence](artifacts/muse-glimmer-30b-tokenization-cpu16/launches.tar.gz) holds the launch records.
 
 ## How to reproduce
 
@@ -50,36 +26,20 @@ checks passed. Median launch-to-exit time was 54.0 s on base and 29.9 s on head.
 HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure muse-glimmer-30b-tokenization-cpu16 --root "/tmp/halo-reference-$(git rev-parse HEAD)"
 ```
 
-For the full paired three-repeat comparison from the measured checkout:
-
-```bash
-SCRATCH=$(mktemp -d)
-python scripts/benchmarks/reference/compare.py run muse-glimmer-30b-tokenization-cpu16 \
-  --base f872dce7b4711790923f7981f4140d48be60b4d3 \
-  --repeats 3 \
-  --root "$SCRATCH"
-python scripts/benchmarks/reference/compare.py report "$SCRATCH/results/muse-glimmer-30b-tokenization-cpu16"
-```
-
 ## Platforms used
 
-Modal hosted the profiling, CPU test suites and paired benchmark using the unmodified
-`public.ecr.aws/whitecircle/halo:hopper-1.3.0` image. The paired job took about eight minutes on a sandbox with
-one NVIDIA H100 80GB HBM3, 16 pinned CPUs and 32 GiB RAM. Tokenization ran on the CPUs; the GPU was reserved
-because the kit requires one for this row.
+Modal sandboxes ran earlier profiling and comparisons. Hugging Face Jobs ran the final comparison in the unmodified `public.ecr.aws/whitecircle/halo:hopper-1.3.0` judge image on one H200 host. The row used 16 host CPUs; the GPU did not perform tokenization.
 
 Lovable hosts the public writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).
 
 ## What it builds on
 
-The Unicode category table comes from Oniguruma; its license is in `halo/data/pipeline/bpe_categories.h`.
-The fallback uses Halo's existing Hugging Face and Arrow APIs. Coding agents: Qoder and Devin by Cognition AI.
+- Halo's existing data pipeline, Hugging Face tokenizer integration and Apache Arrow APIs
+- gigatoken 0.9.0 and Halo's existing gigatoken compatibility backend
 
 ## Limits
 
-The native encoder applies to raw text with `tokenizer_backend: hf` and supported ByteLevel BPE semantics.
-Chat, VLM and gigatoken encoding are unchanged. The direct path keeps token buffers in memory.
-The benchmark does not measure packing time or GPU training throughput.
+The fast path applies to compatible raw-text Arrow and Parquet inputs whose tokenizer gigatoken can load. Other input shapes use the existing path. Direct tokenization holds the output in memory. The result covers one CPU tokenization row; packing time and GPU training throughput were not measured.
 
 Public writeup: [Halo opt-* tracks: native tokenizers on the judge image](https://halo-tokenizer-track-record.lovable.app).
 
