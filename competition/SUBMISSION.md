@@ -48,13 +48,15 @@ The [earlier handoff work](ft_meta/PIVOT.md) is archived as a negative result.
 ## Reproduce
 
 From the root of either the declared base checkout or the submission checkout
-in the public Halo Blackwell image, run the manifest's `run.command` and
-`finetune.eval_command` on one B200. They stage the frozen public harness at
-its pinned Git commit, without altering the checkout, and write under
-`/tmp/halo-ft-meta-pivot`. `run.command` generates the frozen training mix and
-trains with seed 42 using the current checkout's Halo trainer.
-`finetune.eval_command` scores the pinned base and the pinned public adapter
-`HIMANSHUKUMARJHA/halo-ft-meta-glimmer-sql` on identical test inputs.
+in the public Halo Blackwell image, run the manifest's `run.command` on one
+B200. It stages the pinned public harness, generates the frozen training mix,
+and trains with seed 42 using the current checkout's Halo trainer. It then
+scores the pinned base and the published adapter
+`HIMANSHUKUMARJHA/halo-ft-meta-glimmer-sql` on identical inputs and prints
+both means. This measures the published adapter, not the newly trained one.
+The training and evaluation stages are also available separately as
+`finetune.command` and `finetune.eval_command`. Outputs go under
+`/tmp/halo-ft-meta-pivot`; the checkout is not modified.
 The previous fresh-checkout B200 run (`blackwell-1.3.0`) used the same recipe
 and evaluator directly from the submission tree: training took 14.85 minutes
 and the paired test took 16.58 minutes, reproducing 0.5208 → 1.0000 SQL
@@ -66,6 +68,8 @@ accuracy and 0.9688 → 0.9583 ARC-Challenge accuracy (`keep: true`).
 and [AllenAI ARC](https://huggingface.co/datasets/allenai/ai2_arc).
 
 Clean base-checkout verification on one B200: **7.46 min** for token-free training from an empty cache; **7.90 min** for paired evaluation with the base cached after training. The paired evaluation reproduced the headline and ARC results. See [rerun evidence](ft_meta/cold-judge-rerun.json).
+
+The combined command ran in **15.45 minutes** from the exact base checkout and an empty Hugging Face cache. It printed the paired SQL and ARC means unchanged. See [combined rerun evidence](ft_meta/cold-combined-judge-rerun.json).
 
 ## Platforms used
 
