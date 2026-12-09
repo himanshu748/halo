@@ -568,11 +568,28 @@ def _decode_fast_column(path: str, plan: dict, lib: ctypes.CDLL, workers: int) -
         prefix = _decode_dictionary_prefix(path, plan)
         if prefix is None:
             prefix = _read_prefix(path, plan["name"], plan["prefix_rows"])
-    contiguous = _decode_native_pages_contiguous(plan, decompressed, lib, workers)
-    if contiguous is not None:
-        if prefix is None:
-            return contiguous
-        return pa.chunked_array([prefix, contiguous], type=pa.string())
+    contiguous = []
+    group_count = min(4, len(plan["pages"]))
+    if group_count:
+        group_rows = sum(_page_rows(page) for page in plan["pages"])
+        target = max(1, (group_rows + group_count - 1) // group_count)
+        page_index = 0
+        while page_index < len(plan["pages"]):
+            rows = 0
+            stop = page_index
+            while stop < len(plan["pages"]) and (rows < target or stop == page_index):
+                rows += _page_rows(plan["pages"][stop])
+                stop += 1
+            group_plan = {**plan, "pages": plan["pages"][page_index:stop]}
+            group = _decode_native_pages_contiguous(group_plan, decompressed[page_index:stop], lib, workers)
+            if group is None:
+                contiguous = []
+                break
+            contiguous.append(group)
+            page_index = stop
+    if contiguous:
+        chunks = contiguous if prefix is None else [prefix, *contiguous]
+        return chunks[0] if len(chunks) == 1 else pa.chunked_array(chunks, type=pa.string())
     chunks = _decode_native_pages(plan, decompressed, lib, workers)
     if prefix is not None:
         chunks.insert(0, prefix)
