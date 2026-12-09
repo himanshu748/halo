@@ -25,7 +25,7 @@ from halo.data.completion_spans import (
 )
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS, reject_unsupported_media_parts, resolve_json_value
 from halo.data.pipeline.coordinated_map import coordinated_filter, coordinated_map, resolve_map_num_proc
-from halo.data.pipeline.gigatoken_arrow import encode_gigatoken_texts
+from halo.data.pipeline.gigatoken_arrow import encode_gigatoken_texts, finish_gigatoken_early
 from halo.data.pipeline.native_bpe import build_native_bpe
 from halo.data.pipeline.rejected_rows import is_valid_example, report_rejected_rows
 from halo.data.pipeline.text_rows import (
@@ -180,9 +180,12 @@ def _map_text_rows(
         and dataset._indices is None
         and config.text_field in dataset.column_names
     ):
-        direct_table = encode_gigatoken_texts(
-            str(tokenizer.name_or_path), dataset.data.column(config.text_field), tokenizer.eos_token_id, num_threads
-        )
+        column = dataset.data.column(config.text_field)
+        direct_table = finish_gigatoken_early(str(tokenizer.name_or_path), column)
+        if direct_table is None:
+            direct_table = encode_gigatoken_texts(
+                str(tokenizer.name_or_path), column, tokenizer.eos_token_id, num_threads
+            )
     native_bpe = None if direct_table is not None else build_native_bpe(tokenizer, num_threads)
     if direct_table is not None:
         fingerprint = hashlib.blake2b(
