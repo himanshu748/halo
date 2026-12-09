@@ -90,10 +90,11 @@ def encode_gigatoken_texts(model_path: str, column: pa.ChunkedArray, eos: int, w
             ids_offsets, ids, start, stop = task
             local = ids_offsets[start : stop + 1]
             offsets = local - local[0] + np.arange(stop - start + 1, dtype=np.int64)
-            values = np.full(int(offsets[-1]), eos, dtype=np.int32)
+            values = np.empty(int(offsets[-1]), dtype=np.int32)
             keep = np.ones(len(values), dtype=bool)
             keep[offsets[1:] - 1] = False
             values[keep] = ids[local[0] : local[-1]]
+            values[offsets[1:] - 1] = eos
             return pa.array(offsets.astype(np.int32)), pa.py_buffer(values)
 
         with ThreadPoolExecutor(max_workers=max(1, min(workers, len(tasks)))) as pool:
