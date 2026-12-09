@@ -399,6 +399,7 @@ def tokenize_dataset(
             and config.tokenizer_backend == "hf"
             and not config.train_on_completions_only
             and _arrow_text_input(dataset, config)
+            and tokenizer.halo_native_valid
             and not is_multi_rank_run()
             and dataset._indices is None
         ):

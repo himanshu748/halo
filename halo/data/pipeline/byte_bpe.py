@@ -240,11 +240,30 @@ def compiled_byte_bpe(backend=None, *, model: tuple[bytes, dict] | None = None) 
 class LocalByteBPETokenizer:
     """Use the local fast model for native text batches and load the HF wrapper on demand."""
 
-    def __init__(self, model, eos: int | None, load_hf: Callable):
-        self.model = model
-        self.eos_token_id = eos
+    def __init__(self, pending, load_hf: Callable):
+        self._pending = pending
         self._load_hf = load_hf
         self._hf = None
+
+    def _native(self):
+        try:
+            return self._pending.result()
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            return None
+
+    @property
+    def halo_native_valid(self) -> bool:
+        return self._native() is not None
+
+    @property
+    def model(self):
+        native = self._native()
+        return native[0] if native is not None else None
+
+    @property
+    def eos_token_id(self):
+        native = self._native()
+        return native[1] if native is not None else self.hugging_face().eos_token_id
 
     def hugging_face(self):
         if self._hf is None:
@@ -264,6 +283,29 @@ class LocalByteBPETokenizer:
 
     def __len__(self):
         return len(self.hugging_face())
+
+
+def _parse_local_byte_bpe(root: Path, config: dict):
+    serialized = (root / "tokenizer.json").read_bytes()
+    state = json.loads(serialized)
+    if state.get("version") != "1.0" or _compatible_split(state) is None:
+        return None
+    vocab = state["model"]["vocab"]
+    next_id = len(vocab)
+    for item in state["added_tokens"]:
+        expected = vocab.get(item["content"])
+        if expected is None:
+            expected = next_id
+            next_id += 1
+        if item["id"] != expected:
+            return None
+    names = {"bos_token", "eos_token", "pad_token", "unk_token"}
+    extras = config.get("extra_special_tokens", [])
+    tokens = [config[name] for name in names if config.get(name) is not None]
+    added = {item["content"]: item["id"] for item in state["added_tokens"] if item.get("special") is True}
+    if any(token not in added or vocab.get(token) != added[token] for token in [*tokens, *extras]):
+        return None
+    return (serialized, state), added.get(config.get("eos_token"))
 
 
 def load_local_byte_bpe(directory: str, load_hf: Callable) -> LocalByteBPETokenizer | None:
@@ -296,24 +338,11 @@ def load_local_byte_bpe(directory: str, load_hf: Callable) -> LocalByteBPETokeni
         tokens = [config[name] for name in names if config.get(name) is not None]
         if not isinstance(extras, list) or not all(isinstance(token, str) and token for token in [*tokens, *extras]):
             return None
-        serialized = model.read_bytes()
-        state = json.loads(serialized)
-        if state.get("version") != "1.0" or _compatible_split(state) is None:
-            return None
-        vocab = state["model"]["vocab"]
-        next_id = len(vocab)
-        for item in state["added_tokens"]:
-            expected = vocab.get(item["content"])
-            if expected is None:
-                expected = next_id
-                next_id += 1
-            if item["id"] != expected:
-                return None
-        added = {item["content"]: item["id"] for item in state["added_tokens"] if item.get("special") is True}
-        if any(token not in added or vocab.get(token) != added[token] for token in [*tokens, *extras]):
-            return None
         start_gigatoken_load(str(root))
-        tokenizer = LocalByteBPETokenizer((serialized, state), added.get(config.get("eos_token")), load_hf)
+        executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="byte-bpe-parse")
+        pending = executor.submit(_parse_local_byte_bpe, root, config)
+        executor.shutdown(wait=False)
+        tokenizer = LocalByteBPETokenizer(pending, load_hf)
         tokenizer.name_or_path = str(root)
         return tokenizer
     except (OSError, ValueError, TypeError, KeyError, AttributeError):
