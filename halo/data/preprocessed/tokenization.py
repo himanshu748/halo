@@ -31,7 +31,7 @@ from halo.data.pipeline.byte_bpe import (
     encode_threaded_byte_bpe,
 )
 from halo.data.pipeline.coordinated_map import coordinated_filter, coordinated_map, resolve_map_num_proc
-from halo.data.pipeline.gigatoken_arrow import encode_gigatoken_texts, finish_gigatoken_early
+from halo.data.pipeline.gigatoken_arrow import encode_gigatoken_texts
 from halo.data.pipeline.rejected_rows import is_valid_example, report_rejected_rows
 from halo.data.pipeline.text_rows import (
     build_chat_row_processor,
@@ -193,9 +193,7 @@ def _direct_gigatoken_text_map(dataset, config, eos, workers, model_path):
     budget = min(_TEXT_IN_MEMORY_BYTES, available // 4) if available is not None else 0
     if 5 * column.nbytes + 9 * len(column) > budget:
         return None
-    table = finish_gigatoken_early(str(model_path), column)
-    if table is None:
-        table = encode_gigatoken_texts(str(model_path), column, eos, min(workers, available_cpu_count()))
+    table = encode_gigatoken_texts(str(model_path), column, eos, min(workers, available_cpu_count()))
     if table is None:
         return None
     tokenized = Dataset(
