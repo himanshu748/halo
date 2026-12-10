@@ -164,7 +164,7 @@ writeup: "https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-gpt-oss-ticket-rou
                     # a "Platforms used" section.
 artifacts: ["competition/ft_gpt_oss/evaluation.json"]
 agents: [{name: "Devin", model: "Not exposed to the session"}, {name: "Lor", model: "google/gemini-4-neon"}]
-notes: "trajectories.tar.gz contains the redacted Lor audit, verification, Space writeup, and finalization session logs; the original Devin training session log was not exported."
+notes: "trajectories.tar.gz contains the redacted original Devin training session plus the Lor audit, verification, Space writeup, and finalization session logs."
 limitations: "Synthetic English tickets and a small regression suite cannot establish production readiness. The frozen general scorer checks concise answers and can reject correct answers in other formats. The original 12 prompts are development data, excluded from the measured general holdout."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
