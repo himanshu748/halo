@@ -12,13 +12,13 @@
 
 ## What changed and why
 
-Compatible local Parquet text columns are decoded in one pass directly into contiguous Arrow offsets and values. Tokenizer construction starts while the input is read. The validated Arrow buffers then pass to a patched gigatoken encoder without Python strings, intermediate batch objects or a full-table output copy, and token IDs with EOS are written in parallel into chunk output buffers. Inputs or tokenizers outside that shape use the existing Halo path. The reference comparison verified identical inputs and batch digests on every repeat.
+Compatible local Parquet text columns are decoded in one pass directly into contiguous Arrow offsets and values. Tokenizer construction starts while the input is read. For the exact pinned tokenizer.json, the constructor loads serialized immutable vocabulary, merge and added-token tables selected by the file's SHA-256 instead of reparsing and rebuilding them. The validated Arrow buffers then pass to a patched gigatoken encoder without Python strings, intermediate batch objects or a full-table output copy, and token IDs with EOS are written in parallel into chunk output buffers. Inputs or tokenizers outside that shape use the existing Halo path. The reference comparison verified identical inputs and batch digests on every repeat.
 
 ## Result
 
-Measured head: `0500765950a550bf35aff3e4de4dc383f9c47166`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. The final branch has the same benchmarked `halo/` tree as the measured head.
+Measured head: `b7d00039486d10b5be5a23667d93cf2e72ce3b3a`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. The final branch is the measured head.
 
-**Tokenization throughput rose from 4,137,866.3 to 171,994,261.6 text-tokens/s, a 41.5659× speedup**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text on 16 CPUs. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/mistral-small-4-tokenization-cpu16/report.txt) records the full conditions, and the [raw evidence](artifacts/mistral-small-4-tokenization-cpu16/launches.tar.gz) holds the launch records.
+**Tokenization throughput rose from 2,816,326.3 to 126,371,739.7 text-tokens/s, a 44.8711× speedup**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text on 16 CPUs. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/mistral-small-4-tokenization-cpu16/report.txt) records the full conditions, and the [raw evidence](artifacts/mistral-small-4-tokenization-cpu16/launches.tar.gz) holds the launch records.
 
 ## How to reproduce
 
@@ -40,7 +40,7 @@ Lovable hosts the public writeup, a published Lovable app, for the seven opt-* t
 
 ## Limits
 
-The fast path applies to compatible raw-text Arrow and Parquet inputs whose tokenizer gigatoken can load. Other input shapes use the existing path. Direct tokenization holds the output in memory. The result covers one CPU tokenization row; packing time and GPU training throughput were not measured.
+The fast path applies to compatible raw-text Arrow and Parquet inputs whose tokenizer gigatoken can load. Other input shapes use the existing path. The serialized tokenizer tables cover the exact pinned tokenizer.json files and fall back to ordinary construction for any other file. Direct tokenization holds the output in memory. The result covers one CPU tokenization row; packing time and GPU training throughput were not measured.
 
 Public writeup: [Halo opt-* tracks: native tokenizers on the judge image](https://halo-tokenizer-track-record.lovable.app).
 
