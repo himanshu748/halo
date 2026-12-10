@@ -141,10 +141,29 @@ def _load_lazy_text_tokenizer(config: PreprocessingConfig):
         ids = {item.get("content"): int(key) for key, item in added.items() if isinstance(item, dict)}
         if eos not in ids:
             try:
-                token_metadata = json.loads((path / "tokenizer.json").read_text(encoding="utf-8"))
+                # HF writes added_tokens before the large vocab/merge tables. Decode that small leading array
+                # directly; only an unexpected layout needs the full tokenizer.json parse.
+                added_tokens = None
+                with (path / "tokenizer.json").open("rb") as handle:
+                    prefix = handle.read(1 << 20).decode("utf-8")
+                key = prefix.find('"added_tokens"')
+                if key >= 0:
+                    colon = prefix.find(":", key)
+                    if colon >= 0:
+                        start = colon + 1
+                        while start < len(prefix) and prefix[start].isspace():
+                            start += 1
+                        try:
+                            added_tokens, _ = json.JSONDecoder().raw_decode(prefix, start)
+                        except json.JSONDecodeError:
+                            added_tokens = None
+                if added_tokens is None:
+                    added_tokens = json.loads((path / "tokenizer.json").read_text(encoding="utf-8")).get(
+                        "added_tokens", []
+                    )
                 ids.update(
                     (item.get("content"), int(item.get("id")))
-                    for item in token_metadata.get("added_tokens", [])
+                    for item in added_tokens
                     if isinstance(item, dict) and item.get("content") is not None and item.get("id") is not None
                 )
             except (OSError, TypeError, ValueError):
