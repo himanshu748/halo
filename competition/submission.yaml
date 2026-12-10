@@ -80,7 +80,7 @@ agents:
   model: not disclosed
 - name: Lor
   model: google/gemini-4-neon
-notes: Measured code 6cec0adeaf94f715303f9f2ca98ebec996237029; the final branch is that measured commit. The result block
+notes: Measured code 6cec0adeaf94f715303f9f2ca98ebec996237029; the final branch has the same benchmarked halo/ tree as the measured commit. The result block
   is the unmodified reference kit report from one Hugging Face H200 job; base and head ran together with three interleaved
   repeats per side. Input, batch digest, cold-launch and whole-launch checks passed on every repeat. run.minutes is the standalone
   reproduction time on the same H200 shape.

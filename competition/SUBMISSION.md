@@ -16,7 +16,7 @@ Compatible local Parquet text columns are decoded in one pass directly into cont
 
 ## Result
 
-Measured head: `6cec0adeaf94f715303f9f2ca98ebec996237029`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. The final branch is the measured head.
+Measured head: `6cec0adeaf94f715303f9f2ca98ebec996237029`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. The final branch has the same benchmarked `halo/` tree as the measured head.
 
 **Tokenization throughput rose from 3,727,290.1 to 139,595,903.5 text-tokens/s, a 37.4524× speedup**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text on 16 CPUs. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/muse-glimmer-30b-tokenization-cpu16/report.txt) records the full conditions, and the [raw evidence](artifacts/muse-glimmer-30b-tokenization-cpu16/launches.tar.gz) holds the launch records.
 
