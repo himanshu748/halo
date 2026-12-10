@@ -1,4 +1,5 @@
 {
-  "seconds": 212.508719856,
-  "minutes": 3.5418119976
+ "row": "gemma4-26b-a4b-tokenization-cpu16",
+ "seconds": 50.909554236,
+ "minutes": 0.8484925705999999
 }

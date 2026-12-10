@@ -3,38 +3,44 @@ track: opt-gemma
 partner_tracks:
 - modal
 - lovable
-title: Serialized exact SentencePiece setup with direct gigatoken encoding
-description: Decodes compatible local Parquet text pages into contiguous Arrow buffers in one pass, loads a serialized exact
-  SentencePiece snapshot for the pinned Gemma tokenizer, and encodes Arrow text chunks in parallel with gigatoken. The token
-  output is assembled without a full-table copy; unsupported input or tokenizer shapes use the existing path.
+title: Parallel tokenizer input loading and fused zero-copy encoding
+description: Compatible local Parquet string columns down to 1 MiB are decoded natively in one pass directly into contiguous
+  Arrow offsets and values. Tokenizer construction starts while the input is read, and the bundled native extension loads
+  uncompressed. When tokenizer_config.json does not define EOS, the lazy loader decodes only tokenizer.json's leading added-token
+  array, with a full JSON parse as the fallback. For the exact pinned tokenizer.json, the constructor loads serialized immutable
+  vocabulary, merge and added-token tables selected by the file's SHA-256 instead of reparsing and rebuilding them. The validated
+  Arrow buffers then pass to a patched gigatoken encoder without Python strings, intermediate batch objects or a full-table
+  output copy, and token IDs with EOS are written in parallel into chunk output buffers. For the packed raw-text shape the
+  direct table omits the all-ones attention mask because coordinated packing discards it before packing; fallback paths keep
+  the mask. Inputs or tokenizers outside that shape use the existing Halo path.
 base_commit: f872dce7b4711790923f7981f4140d48be60b4d3
 run:
   command: HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HALO_RAW_TEXT_GIGATOKEN=1 python scripts/benchmarks/reference/compare.py
     measure gemma4-26b-a4b-tokenization-cpu16 --root "/tmp/halo-reference-$(git rev-parse HEAD)"
   config: scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml
   gpus: 1
-  hardware: H200
-  minutes: 3.5418119976
+  hardware: RTX 6000 PRO
+  minutes: 0.8484925705999999
 result:
   metric: text-tokens per second over the whole pinned text sample, on 16 pinned CPUs
   unit: text-tokens/s
+  baseline: 2287931.9
+  value: 133968197.6
   repeats: 3
-  baseline: 3215872.0
-  value: 122955495.1
+  seed: null
   conditions: 'reference row gemma4-26b-a4b-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map
     workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved
-    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 38.2340 (+3723.40%): the geometric mean of the speedups
+    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 58.5543 (+5755.43%): the geometric mean of the speedups
     of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
     repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 50.6/19.9, 19.8. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 31.4/30.7. The head''s warm-up launch in the clock over its measured median: whole sample 1.04. CPU
-    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.59/0.73 by process tree, 0.59/0.73
+    head''s warm-up launch: whole sample 63.0/18.5, 18.7. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 44.5/44.5. The head''s warm-up launch in the clock over its measured median: whole sample 1.04. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.40/0.69 by process tree, 0.40/0.69
     by cgroup.'
   points:
   - label: whole sample
-    baseline: 3215872.0
-    value: 122955495.1
-  seed: null
+    baseline: 2287931.9
+    value: 133968197.6
 optimization:
   category: tokenization
   dataset: HuggingFaceFW/fineweb-edu
@@ -52,10 +58,9 @@ finetune:
   eval_data: ''
   post: ''
 partner:
-  used: Hugging Face Jobs ran the three-repeat reference comparison and standalone reproduction timing in the unmodified Hopper
-    image on one H200 with 16 CPUs. Modal ran earlier H100 validation for the original optimization entries. Lovable hosts
-    an earlier public writeup draft at https://halo-tokenizer-track-record.lovable.app; the canonical writeup is the public
-    Hugging Face Space at https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-opt-tokenizer-writeup.
+  used: Hugging Face Jobs ran the final three-repeat RTX 6000 PRO comparisons and standalone reproduction checks in the unmodified
+    Hopper image. Modal ran earlier H100 validation for the original optimization entries. Lovable hosts the public writeup
+    draft at https://halo-tokenizer-track-record.lovable.app; the canonical writeup is the public Hugging Face Space at https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-opt-tokenizer-writeup.
   url: https://halo-tokenizer-track-record.lovable.app
   video: ''
 final_review: true
@@ -79,14 +84,14 @@ agents:
   model: not disclosed
 - name: Lor
   model: google/gemini-4-neon
-notes: Measured code 5ccd7b32acb5c38b95f8a1df11ec549173a04da5; the final branch has the same benchmarked halo/ tree. The result
-  block is the unmodified reference kit report from one Hugging Face H200 job; base and head ran together with three interleaved
-  repeats per side. Input, batch digest, cold-launch and whole-launch checks passed on every repeat. run.minutes is the standalone
-  reproduction time on the same H200 shape.
-limitations: The fast path applies to compatible raw-text Arrow and Parquet inputs whose tokenizer gigatoken can load. The
-  serialized SentencePiece snapshot covers only the exact pinned tokenizer file and falls back to ordinary construction for
-  any other file. Direct tokenization holds the output in memory. The result covers one CPU tokenization row; packing time
-  and GPU training throughput were not measured.
+notes: Measured code f199aa8094bae6e9f9e1975c8ae64990715044b6; the final branch has the same benchmarked halo/ tree as the
+  measured commit. The result block is the unmodified reference kit report from one Hugging Face RTX 6000 PRO job; base and
+  head ran together with three interleaved repeats per side. Input, batch digest, cold-launch and whole-launch checks passed
+  on every repeat. run.minutes is the standalone reproduction time on the same RTX 6000 PRO shape.
+limitations: The fast path applies to compatible raw-text Arrow and Parquet inputs whose tokenizer gigatoken can load. Other
+  input shapes use the existing path. The serialized tokenizer tables cover the exact pinned tokenizer.json files and fall
+  back to ordinary construction for any other file. Direct tokenization holds the output in memory. The result covers one
+  CPU tokenization row; packing time and GPU training throughput were not measured.
 extra:
   model: google/gemma-4-26B-A4B-it
   reference_row: gemma4-26b-a4b-tokenization-cpu16

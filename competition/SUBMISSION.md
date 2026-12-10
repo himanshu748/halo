@@ -12,13 +12,13 @@
 
 ## What changed and why
 
-Compatible local Parquet text columns are decoded in one pass directly into contiguous Arrow offsets and values. The pinned Gemma tokenizer loads a serialized exact SentencePiece snapshot selected by the SHA-256 of its `tokenizer.json`, so startup does not rebuild the vocabulary, merges or exact single-token vocabulary seeds. Validated Arrow text passes to a patched gigatoken encoder without Python strings, intermediate batch objects or a full-table output copy, and token IDs with EOS are written in parallel into chunk output buffers. Inputs or tokenizers outside that shape use the existing Halo path. The reference comparison verified identical inputs and batch digests on every repeat.
+Compatible local Parquet string columns down to 1 MiB are decoded natively in one pass directly into contiguous Arrow offsets and values. Tokenizer construction starts while the input is read, and the bundled native extension loads uncompressed. When tokenizer_config.json does not define EOS, the lazy loader decodes only tokenizer.json's leading added-token array, with a full JSON parse as the fallback. For the exact pinned tokenizer.json, the constructor loads serialized immutable vocabulary, merge and added-token tables selected by the file's SHA-256 instead of reparsing and rebuilding them. The validated Arrow buffers then pass to a patched gigatoken encoder without Python strings, intermediate batch objects or a full-table output copy, and token IDs with EOS are written in parallel into chunk output buffers. For the packed raw-text shape the direct table omits the all-ones attention mask because coordinated packing discards it before packing; fallback paths keep the mask. Inputs or tokenizers outside that shape use the existing Halo path. The reference comparison verified identical inputs and batch digests on every repeat.
 
 ## Result
 
-Measured head: `5ccd7b32acb5c38b95f8a1df11ec549173a04da5`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. The final branch has the same benchmarked `halo/` tree as the measured head.
+Measured head: `f199aa8094bae6e9f9e1975c8ae64990715044b6`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. The final branch has the same benchmarked `halo/` tree as the measured head.
 
-**Tokenization throughput rose from 3,215,872.0 to 122,955,495.1 text-tokens/s, a 38.2340× speedup**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text on 16 CPUs. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/gemma4-26b-a4b-tokenization-cpu16/report.txt) records the full conditions, and the [raw evidence](artifacts/gemma4-26b-a4b-tokenization-cpu16/launches.tar.gz) holds the launch records.
+**Tokenization throughput rose from 2,287,931.9 to 133,968,197.6 text-tokens/s, a 58.5543× speedup**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text on 16 CPUs of one RTX 6000 PRO host. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/gemma4-26b-a4b-tokenization-cpu16/report.txt) records the full conditions, and the [raw evidence](artifacts/gemma4-26b-a4b-tokenization-cpu16/launches.tar.gz) holds the launch records.
 
 ## How to reproduce
 
@@ -26,13 +26,11 @@ Measured head: `5ccd7b32acb5c38b95f8a1df11ec549173a04da5`; base: `f872dce7b47117
 HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HALO_RAW_TEXT_GIGATOKEN=1 python scripts/benchmarks/reference/compare.py measure gemma4-26b-a4b-tokenization-cpu16 --root "/tmp/halo-reference-$(git rev-parse HEAD)"
 ```
 
-The standalone reproduction command took 3.5418 minutes in one H200 job whose scratch root and Hugging Face cache started empty. Its timing record is in [runtime.json](artifacts/gemma4-26b-a4b-tokenization-cpu16/runtime.json).
-
 ## Platforms used
 
-Hugging Face Jobs ran the comparison and standalone reproduction timing in the unmodified `public.ecr.aws/whitecircle/halo:hopper-1.3.0` judge image on one H200 host. The row used 16 host CPUs; the GPU did not perform tokenization.
+Hugging Face Jobs ran the comparison and the standalone reproduction check in the unmodified `public.ecr.aws/whitecircle/halo:hopper-1.3.0` judge image on one RTX 6000 PRO host. The row used 16 host CPUs; the GPU did not perform tokenization.
 
-Modal ran earlier H100 validation for the original optimization entries. Lovable hosts an earlier public writeup draft at https://halo-tokenizer-track-record.lovable.app. The canonical writeup is the public Hugging Face Space at https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-opt-tokenizer-writeup.
+Modal ran earlier H100 validation for the original optimization entries. Lovable hosts the public writeup draft at https://halo-tokenizer-track-record.lovable.app. The canonical writeup is the public Hugging Face Space at https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-opt-tokenizer-writeup.
 
 ## What it builds on
 
@@ -42,9 +40,9 @@ Modal ran earlier H100 validation for the original optimization entries. Lovable
 
 ## Limits
 
-The fast path applies to compatible raw-text Arrow and Parquet inputs whose tokenizer gigatoken can load. The serialized SentencePiece snapshot covers only the exact pinned tokenizer file and falls back to ordinary construction for any other file. Direct tokenization holds the output in memory. The result covers one CPU tokenization row; packing time and GPU training throughput were not measured.
+The fast path applies to compatible raw-text Arrow and Parquet inputs whose tokenizer gigatoken can load. Other input shapes use the existing path. The serialized tokenizer tables cover the exact pinned tokenizer.json files and fall back to ordinary construction for any other file. Direct tokenization holds the output in memory. The result covers one CPU tokenization row; packing time and GPU training throughput were not measured.
 
-Public writeup: [Halo opt-* tracks tokenization writeup](https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-opt-tokenizer-writeup).
+Public writeup: [Halo opt-* tokenization speedups](https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-opt-tokenizer-writeup).
 
 ## Acknowledgment
 
