@@ -27,9 +27,9 @@
  ],
  "warm_up": "run",
  "base_commit": "f872dce7b4711790923f7981f4140d48be60b4d3",
- "head_commit": "e80045ea91d34af3334bbe3a8a186c75200eb2d0",
+ "head_commit": "3ba8e929fd5b2ba6afe3061031ed6926032e78a0",
  "head": {
-  "commit": "e80045ea91d34af3334bbe3a8a186c75200eb2d0",
+  "commit": "3ba8e929fd5b2ba6afe3061031ed6926032e78a0",
   "modified": false,
   "changes_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
  },
@@ -368,79 +368,79 @@
    "fit_problems": [],
    "base_fits": true,
    "head_fits": true,
-   "base_rate": 2571000.889534208,
+   "base_rate": 2868944.630149974,
    "base_repeats": [
-    2526054.0649438174,
-    2571000.889534208,
-    2641947.7666749265
+    2727877.879222235,
+    2868944.630149974,
+    3026703.528916665
    ],
-   "base_launch_seconds": 54.5,
-   "base_cpu_share": 0.477496982102556,
-   "base_cgroup_cpu_share": 0.47759867212512463,
+   "base_launch_seconds": 50.1,
+   "base_cpu_share": 0.4827323957709954,
+   "base_cgroup_cpu_share": 0.48282857427830495,
    "base_launches": [
     {
-     "tokens_per_second": 2526054.0649438174,
-     "tokenize_s": 39.854,
-     "cpu_seconds": 297.62,
-     "launch_seconds": 55.9,
-     "cgroup_cpu_seconds": 297.677,
+     "tokens_per_second": 2727877.879222235,
+     "tokenize_s": 36.906,
+     "cpu_seconds": 272.609,
+     "launch_seconds": 51.2,
+     "cgroup_cpu_seconds": 272.655,
      "dir": "/tmp/halo-ref/results/gpt-oss-20b-tokenization-cpu16/sample/base-1"
     },
     {
-     "tokens_per_second": 2571000.889534208,
-     "tokenize_s": 39.158,
-     "cpu_seconds": 300.178,
-     "launch_seconds": 54.5,
-     "cgroup_cpu_seconds": 300.237,
+     "tokens_per_second": 2868944.630149974,
+     "tokenize_s": 35.091,
+     "cpu_seconds": 271.033,
+     "launch_seconds": 50.1,
+     "cgroup_cpu_seconds": 271.087,
      "dir": "/tmp/halo-ref/results/gpt-oss-20b-tokenization-cpu16/sample/base-2"
     },
     {
-     "tokens_per_second": 2641947.7666749265,
-     "tokenize_s": 38.106,
-     "cpu_seconds": 291.128,
-     "launch_seconds": 53.7,
-     "cgroup_cpu_seconds": 291.19,
+     "tokens_per_second": 3026703.528916665,
+     "tokenize_s": 33.262,
+     "cpu_seconds": 266.358,
+     "launch_seconds": 47.8,
+     "cgroup_cpu_seconds": 266.399,
      "dir": "/tmp/halo-ref/results/gpt-oss-20b-tokenization-cpu16/sample/base-3"
     }
    ],
-   "head_rate": 151606788.47421026,
+   "head_rate": 200936382.35644832,
    "head_repeats": [
-    140082533.97447369,
-    151606788.47421026,
-    168306897.75228584
+    209217870.58188275,
+    200936382.35644832,
+    192974806.9733652
    ],
-   "head_launch_seconds": 16.3,
-   "head_cpu_share": 0.319371234939759,
-   "head_cgroup_cpu_share": 0.3196536144578313,
+   "head_launch_seconds": 14.9,
+   "head_cpu_share": 0.3903443113772455,
+   "head_cgroup_cpu_share": 0.3908433133732535,
    "head_launches": [
     {
-     "tokens_per_second": 140082533.97447369,
-     "tokenize_s": 0.719,
-     "cpu_seconds": 3.432,
-     "launch_seconds": 16.6,
-     "cgroup_cpu_seconds": 3.435,
+     "tokens_per_second": 209217870.58188275,
+     "tokenize_s": 0.481,
+     "cpu_seconds": 3.105,
+     "launch_seconds": 14.9,
+     "cgroup_cpu_seconds": 3.108,
      "dir": "/tmp/halo-ref/results/gpt-oss-20b-tokenization-cpu16/sample/head-1"
     },
     {
-     "tokens_per_second": 151606788.47421026,
-     "tokenize_s": 0.664,
-     "cpu_seconds": 3.393,
-     "launch_seconds": 16.3,
-     "cgroup_cpu_seconds": 3.396,
+     "tokens_per_second": 200936382.35644832,
+     "tokenize_s": 0.501,
+     "cpu_seconds": 3.129,
+     "launch_seconds": 14.9,
+     "cgroup_cpu_seconds": 3.133,
      "dir": "/tmp/halo-ref/results/gpt-oss-20b-tokenization-cpu16/sample/head-2"
     },
     {
-     "tokens_per_second": 168306897.75228584,
-     "tokenize_s": 0.598,
-     "cpu_seconds": 3.281,
-     "launch_seconds": 15.4,
-     "cgroup_cpu_seconds": 3.285,
+     "tokens_per_second": 192974806.9733652,
+     "tokenize_s": 0.522,
+     "cpu_seconds": 3.186,
+     "launch_seconds": 15.1,
+     "cgroup_cpu_seconds": 3.189,
      "dir": "/tmp/halo-ref/results/gpt-oss-20b-tokenization-cpu16/sample/head-3"
     }
    ],
-   "noise_margin": 0.20721829583454424,
+   "noise_margin": 0.18076947543212493,
    "within_noise": false,
-   "speedup": 58.96800311946881,
+   "speedup": 70.0384316395623,
    "checks": {
     "inputs": {
      "pass": true,
@@ -479,25 +479,25 @@
     "cold_launches": {
      "limit": 4.0,
      "base": {
-      "warm_up_s": 41.979,
-      "measured_median_s": 39.158,
-      "ratio": 1.072,
-      "warm_up_launch_s": 58.1
+      "warm_up_s": 40.28,
+      "measured_median_s": 35.091,
+      "ratio": 1.148,
+      "warm_up_launch_s": 55.7
      },
      "head": {
-      "warm_up_s": 0.639,
-      "measured_median_s": 0.664,
-      "ratio": 0.962,
-      "warm_up_launch_s": 17.0
+      "warm_up_s": 0.556,
+      "measured_median_s": 0.501,
+      "ratio": 1.11,
+      "warm_up_launch_s": 15.3
      },
      "problems": [],
      "pass": true
     },
     "whole_launch": {
-     "clock_saved_s": 38.49,
-     "launch_saved_s": 38.2,
-     "needed_s": 18.87,
-     "margin_s": 19.33,
+     "clock_saved_s": 34.59,
+     "launch_saved_s": 35.2,
+     "needed_s": 15.94,
+     "margin_s": 19.26,
      "problems": [],
      "pass": true
     }
@@ -505,14 +505,14 @@
   }
  ],
  "verdict": {
-  "gain": 58.9680031194688,
+  "gain": 70.03843163956233,
   "points_measured": 1,
   "points_outside_noise": 1,
   "points_fit_on_head_only": [],
   "failed": [],
   "pass": true
  },
- "wall_seconds": 378.4,
- "launch_seconds": 287.5,
+ "wall_seconds": 348.0,
+ "launch_seconds": 265.0,
  "launches": 8
 }

@@ -3,13 +3,15 @@ track: opt-gpt-oss
 partner_tracks:
 - modal
 - lovable
-title: Serialized tokenizer tables and fused zero-copy encoding
-description: Compatible local Parquet text columns are decoded in one pass directly into contiguous Arrow offsets and values.
-  Tokenizer construction starts while the input is read. For the exact pinned tokenizer.json, the constructor loads serialized
-  immutable vocabulary, merge and added-token tables selected by the file's SHA-256 instead of reparsing and rebuilding them.
-  The validated Arrow buffers then pass to a patched gigatoken encoder without Python strings, intermediate batch objects
-  or a full-table output copy, and token IDs with EOS are written in parallel into chunk output buffers. Inputs or tokenizers
-  outside that shape use the existing Halo path.
+title: Parallel tokenizer input loading and fused zero-copy encoding
+description: Compatible local Parquet string columns down to 1 MiB are decoded natively in one pass directly into contiguous
+  Arrow offsets and values. Tokenizer construction starts while the input is read, and the bundled native extension loads
+  uncompressed. When tokenizer_config.json does not define EOS, the lazy loader decodes only tokenizer.json's leading added-token
+  array, with a full JSON parse as the fallback. For the exact pinned tokenizer.json, the constructor loads serialized immutable
+  vocabulary, merge and added-token tables selected by the file's SHA-256 instead of reparsing and rebuilding them. The validated
+  Arrow buffers then pass to a patched gigatoken encoder without Python strings, intermediate batch objects or a full-table
+  output copy, and token IDs with EOS are written in parallel into chunk output buffers. Inputs or tokenizers outside that
+  shape use the existing Halo path.
 base_commit: f872dce7b4711790923f7981f4140d48be60b4d3
 run:
   command: HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HALO_RAW_TEXT_GIGATOKEN=1 python scripts/benchmarks/reference/compare.py
@@ -17,27 +19,27 @@ run:
   config: scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml
   gpus: 1
   hardware: H200
-  minutes: 1.5235472770166667
+  minutes: 0.9671614117333333
 result:
   metric: text-tokens per second over the whole pinned text sample, on 16 pinned CPUs
   unit: text-tokens/s
+  baseline: 2868944.6
+  value: 200936382.4
   repeats: 3
-  baseline: 2571000.9
-  value: 151606788.5
+  seed: null
   conditions: 'reference row gpt-oss-20b-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map workers
     on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved repeats
-    per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 58.9680 (+5796.80%): the geometric mean of the speedups
+    per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 70.0384 (+6903.84%): the geometric mean of the speedups
     of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
     repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 54.5/16.3, 17.0. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 38.5/38.2. The head''s warm-up launch in the clock over its measured median: whole sample 0.96. CPU
-    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.48/0.32 by process tree, 0.48/0.32
+    head''s warm-up launch: whole sample 50.1/14.9, 15.3. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 34.6/35.2. The head''s warm-up launch in the clock over its measured median: whole sample 1.11. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.48/0.39 by process tree, 0.48/0.39
     by cgroup.'
   points:
   - label: whole sample
-    baseline: 2571000.9
-    value: 151606788.5
-  seed: null
+    baseline: 2868944.6
+    value: 200936382.4
 optimization:
   category: tokenization
   dataset: HuggingFaceFW/fineweb-edu
@@ -55,8 +57,9 @@ finetune:
   eval_data: ''
   post: ''
 partner:
-  used: Modal ran earlier H100 validation for the original optimization entries. Lovable hosts an earlier public writeup draft
-    at https://halo-tokenizer-track-record.lovable.app; the canonical writeup is the public Hugging Face Space at https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-opt-tokenizer-writeup.
+  used: Hugging Face Jobs ran the final three-repeat H200 comparisons and standalone reproduction checks in the unmodified
+    Hopper image. Modal ran earlier H100 validation for the original optimization entries. Lovable hosts the public writeup
+    draft at https://halo-tokenizer-track-record.lovable.app; the canonical writeup is the public Hugging Face Space at https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-opt-tokenizer-writeup.
   url: https://halo-tokenizer-track-record.lovable.app
   video: ''
 final_review: true
@@ -80,7 +83,7 @@ agents:
   model: google/gemini-4-neon
 - name: Qoder
   model: not disclosed
-notes: Measured code e80045ea91d34af3334bbe3a8a186c75200eb2d0; the final branch has the same benchmarked halo/ tree as the
+notes: Measured code 3ba8e929fd5b2ba6afe3061031ed6926032e78a0; the final branch has the same benchmarked halo/ tree as the
   measured commit. The result block is the unmodified reference kit report from one Hugging Face H200 job; base and head ran
   together with three interleaved repeats per side. Input, batch digest, cold-launch and whole-launch checks passed on every
   repeat. run.minutes is the standalone reproduction time on the same H200 shape.
