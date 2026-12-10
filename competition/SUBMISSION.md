@@ -30,7 +30,7 @@ HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HAL
 
 Hugging Face Jobs ran the comparison in the unmodified `public.ecr.aws/whitecircle/halo:hopper-1.3.0` judge image on one H200 host. The row used 16 host CPUs; the GPU did not perform tokenization.
 
-Lovable hosts the public writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).
+Modal ran earlier H100 validation for the original optimization entries. Lovable hosts an earlier public writeup draft (https://halo-tokenizer-track-record.lovable.app). The canonical writeup is the public Hugging Face Space (https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-opt-tokenizer-writeup).
 
 ## What it builds on
 
@@ -42,7 +42,7 @@ Lovable hosts the public writeup, a published Lovable app, for the seven opt-* t
 
 The fast path applies to compatible raw-text Arrow and Parquet inputs whose tokenizer gigatoken can load. Other input shapes use the existing path. The serialized tokenizer tables cover the exact pinned tokenizer.json files and fall back to ordinary construction for any other file. Direct tokenization holds the output in memory. The result covers one CPU tokenization row; packing time and GPU training throughput were not measured.
 
-Public writeup: [Halo opt-* tracks: native tokenizers on the judge image](https://halo-tokenizer-track-record.lovable.app).
+Public writeup: [Halo opt-* tracks tokenization writeup](https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-opt-tokenizer-writeup).
 
 ## Acknowledgment
 
