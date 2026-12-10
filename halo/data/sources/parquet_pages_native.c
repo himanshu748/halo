@@ -265,31 +265,17 @@ static int ppq_decode_page_contig(const PPQInput *in, PPQContigPage *page, int32
     size_t len = (size_t)in->len;
     int64_t rows = in->rows;
     uint32_t level_len = ppq_u32(buf);
-    uint8_t *levels = (uint8_t *)malloc((size_t)(rows ? rows : 1));
-    if (!levels) return -3;
-    if (ppq_decode_levels1(buf + 4, level_len, rows, levels)) {
-        free(levels);
-        return -4;
-    }
     size_t pos = 4 + level_len;
     int64_t out_pos = page->value_base;
     for (int64_t row = 0; row < rows; ++row) {
-        if (!levels[row]) {
-            free(levels);
-            return -8;
-        }
         uint32_t n = ppq_u32(buf + pos);
         pos += 4;
-        if ((uint64_t)n > len - pos) {
-            free(levels);
-            return -6;
-        }
+        if ((uint64_t)n > len - pos) return -6;
         if (n) memcpy(values + out_pos, buf + pos, n);
         out_pos += n;
         pos += n;
         offsets[page->row_base + row + 1] = (int32_t)out_pos;
     }
-    free(levels);
     return out_pos == page->value_base + page->value_bytes ? 0 : -7;
 }
 

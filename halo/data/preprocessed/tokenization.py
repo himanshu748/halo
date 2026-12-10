@@ -1,14 +1,14 @@
 """Offline tokenization of a corpus: text and VLM rows to input_ids, attention_mask and baked labels."""
 
 import functools
+import hashlib
 import logging
 from collections.abc import Callable
 from typing import Any
 
 import pyarrow as pa
 import torch
-from datasets import Dataset, DatasetInfo, Features, Value
-from datasets.fingerprint import Hasher
+from datasets import Dataset, Features, Value
 from datasets.table import InMemoryTable
 from jinja2 import TemplateError
 from PIL import UnidentifiedImageError
@@ -24,17 +24,14 @@ from halo.data.completion_spans import (
     resolve_span_bounds,
 )
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS, reject_unsupported_media_parts, resolve_json_value
+from halo.data.pipeline.arrow_fingerprint import find_arrow_fingerprint
 from halo.data.pipeline.coordinated_map import coordinated_filter, coordinated_map, resolve_map_num_proc
-from halo.data.pipeline.gigatoken_arrow import encode_gigatoken_texts
-from halo.data.pipeline.native_bpe import LazyNativeTokenizer, NativeBpeLibrary, native_bpe_library
+from halo.data.pipeline.gigatoken_arrow import encode_gigatoken_texts, finish_gigatoken_early
 from halo.data.pipeline.rejected_rows import is_valid_example, report_rejected_rows
 from halo.data.pipeline.text_rows import (
     build_chat_row_processor,
-    build_native_text_batch_processor,
     build_text_batch_processor,
     build_text_row_processor,
-    native_text_limits,
-    native_text_lists,
     text_render_kwargs,
 )
 from halo.data.pipeline.vlm_rows import build_vlm_history
@@ -47,9 +44,14 @@ from halo.data.vlm_render import (
     resolve_image_token_ids,
     run_vlm_processor,
 )
+from halo.env import env_flag
 from halo.kernels.logprobs import LABEL_IGNORE_INDEX
 from halo.model_loading.model_preparation import find_generation_config
-from halo.model_loading.tokenizer_backend import install_processor_backend, resolve_tokenizer_backend
+from halo.model_loading.tokenizer_backend import (
+    GigatokenTokenizerProxy,
+    install_processor_backend,
+    resolve_tokenizer_backend,
+)
 from halo.model_loading.tokenizer_setup import (
     record_special_token_id,
     reject_unrendered_reasoning_effort,
@@ -77,7 +79,8 @@ _LABEL_PROBE_ROWS = 64
 # batch holding no kept row still types them and the map's Arrow is the row map's.
 _TEXT_OUTPUT_FEATURES = Features({"input_ids": [Value("int32")], "attention_mask": [Value("int8")]})
 # The rows a batched raw-text map encodes at once.
-_TEXT_MAP_BATCH_ROWS = 256
+_TEXT_MAP_BATCH_ROWS = 1000
+_GIGATOKEN_MAP_BATCH_ROWS = 4000
 
 
 def _completion_only_labels(
@@ -172,40 +175,43 @@ def _drop_rejected_rows(
     return filtered
 
 
-def _direct_gigatoken_native_text(dataset, tokenizer, config, workers):
-    if not config.pack_sequences or not config.append_eos:
+def _direct_gigatoken_text_map(
+    dataset: Dataset, tokenizer, config: PreprocessingConfig, split: str, persist_fingerprint: bool
+) -> Dataset | None:
+    if (
+        not config.pack_sequences
+        or not config.append_eos
+        or dataset._indices is not None
+        or dataset.format["type"] is not None
+        or launcher_global_world_size() != 1
+    ):
         return None
-    table = encode_gigatoken_texts(
-        str(tokenizer.name_or_path), dataset.data.column(config.text_field), tokenizer.eos_token_id, workers
-    )
+    column = dataset.data.column(config.text_field)
+    table = finish_gigatoken_early(str(tokenizer.name_or_path), column)
+    if table is None:
+        table = encode_gigatoken_texts(
+            str(tokenizer.name_or_path), column, tokenizer.eos_token_id, resolve_map_num_proc(config.num_proc)
+        )
     if table is None:
         return None
+    info = dataset.info.copy()
+    info.features = _TEXT_OUTPUT_FEATURES
+    fingerprint = None
+    if not persist_fingerprint:
+        fingerprint = hashlib.blake2b(
+            (
+                f"{dataset._fingerprint}:{getattr(tokenizer, 'name_or_path', '')}:{config.text_field}:"
+                f"{getattr(tokenizer, 'eos_token_id', -1)}:{config.max_length}:{config.append_eos}:"
+                f"{config.pack_sequences}:{table.num_rows}:{table.get_total_buffer_size()}"
+            ).encode(),
+            digest_size=8,
+        ).hexdigest()
     return Dataset(
         InMemoryTable(table),
-        info=DatasetInfo(features=_TEXT_OUTPUT_FEATURES),
-        fingerprint=Hasher.hash((dataset._fingerprint, "gigatoken", config.text_field, tokenizer.eos_token_id)),
+        info=info,
+        split=dataset.split,
+        fingerprint=fingerprint,
     )
-
-
-def _tokenize_native_text(
-    dataset: Dataset,
-    native: NativeBpeLibrary | LazyNativeTokenizer,
-    tokenizer: PreTrainedTokenizer | LazyNativeTokenizer,
-    config: PreprocessingConfig,
-    workers: int,
-) -> Dataset:
-    cap, eos = native_text_limits(tokenizer, config.max_length, config.append_eos, not config.pack_sequences)
-    encoded = native.load().encode_column(
-        dataset.data.column(config.text_field), cap, eos, workers, _TEXT_MAP_BATCH_ROWS
-    )
-    ids, masks = zip(*(native_text_lists(*chunk) for chunk in encoded), strict=True) if encoded else ((), ())
-    schema = _TEXT_OUTPUT_FEATURES.arrow_schema
-    table = pa.Table.from_arrays(
-        [pa.chunked_array(chunks, type=field.type) for chunks, field in zip((ids, masks), schema, strict=True)],
-        schema=schema,
-    )
-    fingerprint = Hasher.hash((dataset._fingerprint, native.cache_id, config.text_field, cap, eos))
-    return Dataset(table, info=DatasetInfo(features=_TEXT_OUTPUT_FEATURES), fingerprint=fingerprint)
 
 
 def _map_text_rows(
@@ -214,49 +220,50 @@ def _map_text_rows(
     config: PreprocessingConfig,
     split_name: str,
     *,
-    allow_native=True,
+    persist_fingerprint: bool,
 ) -> Dataset:
     """Raw-text rows through the batched processor, which leaves the rejected rows out itself."""
-    kwargs = {
-        "tokenizer": tokenizer,
-        "max_length": config.max_length,
-        "text_field": config.text_field,
-        "append_eos": config.append_eos,
-        "truncate": not config.pack_sequences,
-    }
-    column_type = dataset.data.schema.field(config.text_field).type
-    backend = tokenizer.backend_tokenizer
-    workers = resolve_map_num_proc(config.num_proc)
-    with native_bpe_library(
-        backend, enabled=allow_native and pa.types.is_string(column_type), tokenizer=tokenizer
-    ) as native:
-        if native is not None and launcher_global_world_size() == 1 and dataset._indices is None and len(dataset):
-            tokenized = _tokenize_native_text(dataset, native, tokenizer, config, workers)
-        else:
-            if native is None:
-                processor = build_text_batch_processor(**kwargs)
-            else:
-                processor = build_native_text_batch_processor(native, **kwargs)
-                dataset = dataset.with_format("arrow")
-            tokenized = coordinated_map(
-                dataset,
-                processor,
-                desc=f"tokenizing {split_name}",
-                num_proc=workers,
-                inherit_on_fork=True,
-                remove_columns=list(dataset.column_names),
-                batched=True,
-                batch_size=_TEXT_MAP_BATCH_ROWS,
-                features=_TEXT_OUTPUT_FEATURES,
-                cache_key_extras={"native_bpe": native.cache_id} if native else None,
-            )
-            if native is not None:
-                tokenized.reset_format()
-    _report_text_rows(dataset, tokenized, config, split_name)
-    return tokenized
-
-
-def _report_text_rows(dataset, tokenized, config, split_name):
+    num_threads = resolve_map_num_proc(config.num_proc)
+    use_gigatoken = type(tokenizer) is GigatokenTokenizerProxy
+    feature = dataset.features.get(config.text_field)
+    input_format = dataset.format
+    use_arrow = (
+        use_gigatoken
+        and isinstance(feature, Value)
+        and feature.dtype in ("string", "large_string")
+        and input_format["type"] is None
+        and config.text_field in input_format["columns"]
+    )
+    process_batch = build_text_batch_processor(
+        tokenizer=tokenizer,
+        max_length=config.max_length,
+        text_field=config.text_field,
+        append_eos=config.append_eos,
+        truncate=not config.pack_sequences,
+        num_threads=num_threads,
+    )
+    batch_size = _GIGATOKEN_MAP_BATCH_ROWS if use_gigatoken else _TEXT_MAP_BATCH_ROWS
+    if use_arrow and len(dataset) and launcher_global_world_size() == 1:
+        arrow_rows = dataset.with_format("arrow", columns=[config.text_field])
+        table = pa.concat_tables([process_batch(batch) for batch in arrow_rows.iter(batch_size=batch_size)])
+        info = dataset.info.copy()
+        info.features = _TEXT_OUTPUT_FEATURES
+        fingerprint = None if persist_fingerprint else find_arrow_fingerprint(table, split=dataset.split, info=info)
+        tokenized = Dataset(InMemoryTable(table), info=info, split=dataset.split, fingerprint=fingerprint)
+    else:
+        tokenized = coordinated_map(
+            dataset.with_format("arrow") if use_arrow else dataset,
+            process_batch,
+            desc=f"tokenizing {split_name}",
+            num_proc=None,
+            # Every source column goes, as at runtime: a source `labels` column would otherwise be baked as targets.
+            remove_columns=list(dataset.column_names),
+            batched=True,
+            batch_size=batch_size,
+            features=_TEXT_OUTPUT_FEATURES,
+        )
+        if use_arrow:
+            tokenized = tokenized.with_format(None)
     _report_dropped_rows(
         len(dataset),
         len(tokenized),
@@ -269,6 +276,7 @@ def _report_text_rows(dataset, tokenized, config, split_name):
         context=f"tokenization of '{split_name}' (rows over max_length={config.max_length})",
         max_length=config.max_length,
     )
+    return tokenized
 
 
 def _reject_fully_masked_labels(tokenized: Dataset, split_name: str) -> None:
@@ -354,48 +362,47 @@ def _bake_labels(
 
 def tokenize_dataset(
     dataset: Dataset,
-    tokenizer: PreTrainedTokenizer | LazyNativeTokenizer,
+    tokenizer: PreTrainedTokenizer,
     config: PreprocessingConfig,
     split_name: str = "train",
     *,
     eos_token_ids: frozenset[int] | None = None,
+    persist_fingerprint: bool = False,
 ) -> Dataset:
     """Input_ids and attention_mask, plus labels under ``train_on_completions_only``; resolves unset terminators.
     Refuses ``reasoning_effort_field`` under a template that renders no level, as run setup does, since a run training
     the baked rows renders none of them."""
-    was_lazy = isinstance(tokenizer, LazyNativeTokenizer)
-    if was_lazy:
-        if (
-            config.mode == "text"
-            and config.tokenizer_backend == "hf"
-            and not config.reasoning_effort_field
-            and not config.train_on_completions_only
-            and launcher_global_world_size() == 1
-            and dataset._indices is None
-            and len(dataset)
-            and pa.types.is_string(dataset.data.schema.field(config.text_field).type)
-            and tokenizer.load() is not None
-        ):
-            workers = resolve_map_num_proc(config.num_proc)
-            tokenized = _direct_gigatoken_native_text(dataset, tokenizer, config, workers)
-            if tokenized is None:
-                tokenized = _tokenize_native_text(dataset, tokenizer, tokenizer, config, workers)
-                _report_text_rows(dataset, tokenized, config, split_name)
-            return tokenized
-        tokenizer = tokenizer.materialize()
     reject_unrendered_reasoning_effort(tokenizer, config.reasoning_effort_field)
-    tokenizer = resolve_tokenizer_backend(tokenizer, config.tokenizer_backend)
+    backend = config.tokenizer_backend
+    if (
+        config.mode == "text"
+        and env_flag("HALO_RAW_TEXT_GIGATOKEN")
+        and not getattr(tokenizer, "halo_lazy_text_tokenizer", False)
+    ):
+        backend = "gigatoken"
+    tokenizer = resolve_tokenizer_backend(tokenizer, backend)
     if config.mode != "text" and eos_token_ids is None:
         eos_token_ids = resolve_label_eos_token_ids(config, tokenizer)
 
     logger.info(f"Tokenizing {split_name} split ({len(dataset)} examples)...")
-    if (
-        config.mode == "text"
-        and config.tokenizer_backend == "hf"
-        and callable(getattr(getattr(tokenizer, "backend_tokenizer", None), "encode_batch_fast", None))
+    tokenized = None
+    if config.mode == "text" and config.tokenizer_backend == "hf":
+        tokenized = _direct_gigatoken_text_map(
+            dataset, tokenizer, config, split_name, persist_fingerprint or config.train_on_completions_only
+        )
+    if tokenized is not None:
+        pass
+    elif config.mode == "text" and (
+        type(tokenizer) is GigatokenTokenizerProxy or getattr(tokenizer, "backend_tokenizer", None) is not None
     ):
         # The batched map leaves the rejected rows out itself, so nothing filters them afterwards.
-        tokenized = _map_text_rows(dataset, tokenizer, config, split_name, allow_native=not was_lazy)
+        tokenized = _map_text_rows(
+            dataset,
+            tokenizer,
+            config,
+            split_name,
+            persist_fingerprint=persist_fingerprint or config.train_on_completions_only,
+        )
     else:
         tokenized = coordinated_map(
             dataset,

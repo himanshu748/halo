@@ -1,12 +1,13 @@
 """Text row processors: the per-row chat render and tokenization a coordinated map runs over a text corpus."""
 
 import functools
+import os
 from collections.abc import Callable
 from typing import Any
 
 import numpy as np
 import pyarrow as pa
-from multiprocess import get_start_method
+import pyarrow.compute as pc
 from transformers import PreTrainedTokenizer
 
 from halo.data.chat_render import (
@@ -21,8 +22,8 @@ from halo.data.conversation import (
     reject_image_content,
     resolve_json_value,
 )
-from halo.data.pipeline.native_bpe import NativeBpeLibrary
 from halo.data.pipeline.rejected_rows import build_rejection_row
+from halo.model_loading.tokenizer_backend import GigatokenTokenizerProxy
 from halo.models.introspection.context_window import is_bounded_length
 
 _TEXT_RENDER_KNOBS = (
@@ -192,7 +193,8 @@ def build_text_batch_processor(
     text_field: str = "text",
     append_eos: bool = True,
     truncate: bool = True,
-) -> Callable[[dict[str, list]], pa.Table]:
+    num_threads: int = 1,
+) -> Callable[[dict[str, list] | pa.Table], pa.Table]:
     """The batched form of :func:`build_text_row_processor`, writing the Arrow a text bake stores: one encode call per
     batch instead of one tokenizer call per row, the ids assembled into Arrow lists instead of Python lists, and a row
     the row map answers with the rejection row left out, so the map writes each kept row once instead of writing every
@@ -200,13 +202,35 @@ def build_text_batch_processor(
     eos_id = tokenizer.eos_token_id
     add_eos = append_eos and eos_id is not None
     cap = max_length - 1 if add_eos else max_length
+    use_gigatoken = type(tokenizer) is GigatokenTokenizerProxy
+    parallel = False if num_threads == 1 else None
     backend = tokenizer.backend_tokenizer
+    if num_threads > 1:
+        # One map uses the cores that its per-row worker processes used before; Rayon inherits their CPU affinity.
+        if not use_gigatoken:
+            os.environ["TOKENIZERS_PARALLELISM"] = "true"
+        os.environ.setdefault("RAYON_NUM_THREADS", str(num_threads))
 
-    def process_batch(batch: dict[str, list]) -> pa.Table:
-        texts = [text for text in batch[text_field] if isinstance(text, str) and text]
-        encoded = (
-            [encoding.ids for encoding in backend.encode_batch_fast(texts, add_special_tokens=False)] if texts else []
-        )
+    def encode_python_rows(batch: dict[str, list]) -> list:
+        texts = [text for text in batch.get(text_field, ()) if isinstance(text, str) and text]
+        if not texts:
+            return []
+        if use_gigatoken:
+            return tokenizer.encode_batch(texts, parallel=parallel)
+        return [encoding.ids for encoding in backend.encode_batch_fast(texts, add_special_tokens=False)]
+
+    def process_batch(batch: dict[str, list] | pa.Table) -> pa.Table:
+        if use_gigatoken and isinstance(batch, pa.Table):
+            column = batch[text_field]
+            keep = pc.not_equal(column, "")
+            if column.null_count or not pc.all(keep).as_py():
+                column = pc.filter(column, keep)
+            strings = column.chunk(0) if column.num_chunks == 1 else column.combine_chunks()
+            encoded = tokenizer.encode_arrow_batch(strings, parallel=parallel) if len(strings) else []
+        else:
+            encoded = encode_python_rows(batch)
+        if not add_eos:
+            encoded = [ids for ids in encoded if len(ids)]
         # Reserve the last slot for EOS before appending, so an at/over-max_length doc keeps its EOS.
         lengths = np.fromiter(
             (min(len(ids), cap) if truncate else len(ids) for ids in encoded),
@@ -237,46 +261,5 @@ def build_text_batch_processor(
                 ),
             }
         )
-
-    return process_batch
-
-
-def native_text_limits(
-    tokenizer: PreTrainedTokenizer, max_length: int, append_eos: bool, truncate: bool
-) -> tuple[int, int]:
-    eos = tokenizer.eos_token_id if append_eos else None
-    cap = max_length - (eos is not None) if truncate else np.iinfo(np.int32).max
-    return cap, -1 if eos is None else eos
-
-
-def native_text_lists(lengths, values):
-    offsets = np.zeros(len(lengths) + 1, dtype=np.int64)
-    np.cumsum(lengths, out=offsets[1:])
-    arrow_offsets = pa.array(offsets, type=pa.int32())
-    return (
-        pa.ListArray.from_arrays(arrow_offsets, values),
-        pa.ListArray.from_arrays(arrow_offsets, pa.array(np.ones(len(values), dtype=np.int8))),
-    )
-
-
-def build_native_text_batch_processor(
-    library: NativeBpeLibrary,
-    tokenizer: PreTrainedTokenizer,
-    max_length: int,
-    text_field: str,
-    append_eos: bool,
-    truncate: bool,
-) -> Callable[[pa.Table], pa.Table]:
-    cap, eos = native_text_limits(tokenizer, max_length, append_eos, truncate)
-    encoder = library.load() if get_start_method() == "fork" else None
-
-    def process_batch(batch: pa.Table) -> pa.Table:
-        nonlocal encoder
-        if encoder is None:
-            encoder = library.load()
-        column = batch[text_field]
-        strings = column.chunk(0) if column.num_chunks == 1 else column.combine_chunks()
-        ids, masks = native_text_lists(*encoder.encode(strings, cap, eos))
-        return pa.table({"input_ids": ids, "attention_mask": masks})
 
     return process_batch
