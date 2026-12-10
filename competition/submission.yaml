@@ -15,7 +15,7 @@ run:
   config: scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml
   gpus: 1
   hardware: H200
-  minutes: 1.0709016130664775
+  minutes: 0.9821587142
 result:
   metric: text-tokens per second over the whole pinned text sample, on 16 pinned CPUs
   unit: text-tokens/s
@@ -70,6 +70,7 @@ artifacts:
 - competition/artifacts/mistral-small-4-tokenization-cpu16/report.txt
 - competition/artifacts/mistral-small-4-tokenization-cpu16/result.json
 - competition/artifacts/mistral-small-4-tokenization-cpu16/launches.tar.gz
+- competition/artifacts/mistral-small-4-tokenization-cpu16/runtime.json
 agents:
 - name: Qoder
   model: not disclosed
