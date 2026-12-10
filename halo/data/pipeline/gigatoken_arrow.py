@@ -1,6 +1,8 @@
 """Zero-copy Arrow text encoding through gigatoken for simple packed text bakes."""
 
+import base64
 import contextlib
+import hashlib
 import importlib.util
 import lzma
 import os
@@ -36,6 +38,9 @@ def _load_fast_module():
         if _FAST_MODULE is not None or _FAST_MODULE_FAILED:
             return _FAST_MODULE
         try:
+            if "RAYON_NUM_THREADS" not in os.environ:
+                with contextlib.suppress(AttributeError, OSError):
+                    os.environ["RAYON_NUM_THREADS"] = str(len(os.sched_getaffinity(0)))
             packed = _fast_extension_path()
             parts = sorted(packed.parent.glob(packed.name + ".part*"))
             payload = b"".join(part.read_bytes() for part in parts) if parts else packed.read_bytes()
@@ -67,10 +72,27 @@ def _tokenizer_json_path(model_path: str) -> Path | None:
     return None
 
 
+def _serialized_tokenizer_payload(tokenizer_json: Path) -> bytes | None:
+    """The prebuilt table payload for exactly this tokenizer.json, when the submission carries one."""
+    digest = hashlib.sha256(tokenizer_json.read_bytes()).hexdigest()
+    root = Path(__file__).resolve().parents[3]
+    base = root / "halo" / "model_loading" / "_native" / "tokenizer_tables" / f"{digest}.gtbl.b64"
+    parts = sorted(base.parent.glob(base.name + ".part*"))
+    if parts:
+        return base64.b64decode(b"".join(part.read_bytes() for part in parts))
+    return base64.b64decode(base.read_bytes()) if base.is_file() else None
+
+
 def _load_native_tokenizer(model_path: str):
     module = _load_fast_module()
     tokenizer_json = _tokenizer_json_path(model_path)
     if module is not None and tokenizer_json is not None:
+        payload = _serialized_tokenizer_payload(tokenizer_json)
+        if payload is not None:
+            try:
+                return module.BPETokenizer.from_fast_tables_bytes(payload)
+            except (OSError, ValueError, RuntimeError):
+                pass
         try:
             return module.BPETokenizer.from_hf(str(tokenizer_json))
         except (OSError, ValueError, RuntimeError):
