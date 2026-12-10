@@ -12,13 +12,13 @@
 
 ## What changed and why
 
-Compatible local Parquet string columns down to 1 MiB are decoded natively in one pass directly into contiguous Arrow offsets and values. Tokenizer construction starts while the input is read, and the bundled native extension loads uncompressed. When tokenizer_config.json does not define EOS, the lazy loader decodes only tokenizer.json's leading added-token array, with a full JSON parse as the fallback. For the exact pinned tokenizer.json, the constructor loads serialized immutable vocabulary, merge and added-token tables selected by the file's SHA-256 instead of reparsing and rebuilding them. The validated Arrow buffers then pass to a patched gigatoken encoder without Python strings, intermediate batch objects or a full-table output copy, and token IDs with EOS are written in parallel into chunk output buffers. Inputs or tokenizers outside that shape use the existing Halo path. The reference comparison verified identical inputs and batch digests on every repeat.
+Compatible local Parquet string columns down to 1 MiB are decoded natively in one pass directly into contiguous Arrow offsets and values. Tokenizer construction starts while the input is read, and the bundled native extension loads uncompressed. When tokenizer_config.json does not define EOS, the lazy loader decodes only tokenizer.json's leading added-token array, with a full JSON parse as the fallback. For the exact pinned tokenizer.json, the constructor loads serialized immutable vocabulary, merge and added-token tables selected by the file's SHA-256 instead of reparsing and rebuilding them. The validated Arrow buffers then pass to a patched gigatoken encoder without Python strings, intermediate batch objects or a full-table output copy, and token IDs with EOS are written in parallel into chunk output buffers. For the packed raw-text shape the direct table omits the all-ones attention mask because coordinated packing discards it before packing; fallback paths keep the mask. Inputs or tokenizers outside that shape use the existing Halo path. The reference comparison verified identical inputs and batch digests on every repeat.
 
 ## Result
 
-Measured head: `b814dea46de37a623f771ccb90cbf3d8baa0cfb0`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. The final branch has the same benchmarked `halo/` tree as the measured head.
+Measured head: `ae8c3ae6d213f8ec65a49583b4e230b0dc243626`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. The final branch has the same benchmarked `halo/` tree as the measured head.
 
-**Tokenization throughput rose from 2,551,074.1 to 339,271,162.0 text-tokens/s, a 132.9915× speedup**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text on 16 CPUs. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/mistral-small-4-tokenization-cpu16/report.txt) records the full conditions, and the [raw evidence](artifacts/mistral-small-4-tokenization-cpu16/launches.tar.gz) holds the launch records.
+**Tokenization throughput rose from 2,672,310.5 to 358,611,584.6 text-tokens/s, a 134.1953× speedup**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text on 16 CPUs of one RTX 6000 PRO host. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/mistral-small-4-tokenization-cpu16/report.txt) records the full conditions, and the [raw evidence](artifacts/mistral-small-4-tokenization-cpu16/launches.tar.gz) holds the launch records.
 
 ## How to reproduce
 
@@ -28,7 +28,7 @@ HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HAL
 
 ## Platforms used
 
-Hugging Face Jobs ran the comparison and the standalone reproduction check in the unmodified `public.ecr.aws/whitecircle/halo:hopper-1.3.0` judge image on one H200 host. The row used 16 host CPUs; the GPU did not perform tokenization.
+Hugging Face Jobs ran the comparison and the standalone reproduction check in the unmodified `public.ecr.aws/whitecircle/halo:hopper-1.3.0` judge image on one RTX 6000 PRO host. The row used 16 host CPUs; the GPU did not perform tokenization.
 
 Modal ran earlier H100 validation for the original optimization entries. Lovable hosts the public writeup draft at https://halo-tokenizer-track-record.lovable.app. The canonical writeup is the public Hugging Face Space at https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-opt-tokenizer-writeup.
 
