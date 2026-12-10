@@ -314,11 +314,12 @@ def _analyse_column(mm: mmap.mmap, parquet: pq.ParquetFile, column_index: int) -
 
     codec_name = str(column.compression).lower()
     if codec_name == "uncompressed":
-        return None
-    try:
-        codec = pa.Codec(codec_name)
-    except (TypeError, ValueError, pa.ArrowInvalid):
-        return None
+        codec = None
+    else:
+        try:
+            codec = pa.Codec(codec_name)
+        except (TypeError, ValueError, pa.ArrowInvalid):
+            return None
     dictionary_pages = [page for page in pages if page[1] == 2]
     return {
         "index": column_index,
@@ -437,6 +438,8 @@ def _decode_dictionary_prefix(path: str, plan: dict) -> pa.StringArray | None:
 
             def payload(page):
                 compressed = mm[page[0] + page[2] : page[0] + page[2] + page[3]]
+                if plan["codec"] is None:
+                    return bytes(compressed)
                 return bytes(plan["codec"].decompress(compressed, decompressed_size=page[4]))
 
             dictionary_data = payload(dictionary_page)
@@ -629,8 +632,8 @@ def _decode_fast_column(path: str, plan: dict, lib: ctypes.CDLL, workers: int) -
         def decompress(payload: tuple[memoryview, int]) -> pa.Buffer:
             compressed, uncompressed_size = payload
             if codec is None:
-                return pa.py_buffer(compressed)
-            return codec.decompress(compressed, decompressed_size=uncompressed_size)
+                return pa.py_buffer(compressed.tobytes())
+            return pa.Codec(codec.name).decompress(compressed, decompressed_size=uncompressed_size)
 
         group_count = min(8, len(plan["pages"]))
         group_rows = sum(_page_rows(page) for page in plan["pages"])
