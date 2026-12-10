@@ -16,7 +16,7 @@ Compatible local Parquet text columns are decoded in one pass directly into cont
 
 ## Result
 
-Measured head: `b7d00039486d10b5be5a23667d93cf2e72ce3b3a`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. The final branch is the measured head.
+Measured head: `b7d00039486d10b5be5a23667d93cf2e72ce3b3a`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. The final branch has the same benchmarked `halo/` tree as the measured head.
 
 **Tokenization throughput rose from 2,816,326.3 to 126,371,739.7 text-tokens/s, a 44.8711× speedup**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text on 16 CPUs. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/mistral-small-4-tokenization-cpu16/report.txt) records the full conditions, and the [raw evidence](artifacts/mistral-small-4-tokenization-cpu16/launches.tar.gz) holds the launch records.
 
