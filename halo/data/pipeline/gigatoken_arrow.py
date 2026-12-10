@@ -4,10 +4,10 @@ import base64
 import contextlib
 import hashlib
 import importlib.util
-import lzma
 import os
 import tempfile
 import threading
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -23,7 +23,7 @@ _FAST_MODULE_LOCK = threading.Lock()
 
 def _fast_extension_path() -> Path:
     root = Path(__file__).resolve().parents[3]
-    return root / "halo" / "model_loading" / "_native" / "halo_fast_gigatoken_rs.abi3.so.xz"
+    return root / "halo" / "model_loading" / "_native" / "halo_fast_gigatoken_rs.abi3.so.z"
 
 
 def _fast_extension_available() -> bool:
@@ -44,7 +44,7 @@ def _load_fast_module():
             packed = _fast_extension_path()
             parts = sorted(packed.parent.glob(packed.name + ".part*"))
             payload = b"".join(part.read_bytes() for part in parts) if parts else packed.read_bytes()
-            data = lzma.decompress(payload)
+            data = zlib.decompress(payload)
             fd, path = tempfile.mkstemp(prefix="halo-fast-gigatoken-", suffix=".so")
             try:
                 with os.fdopen(fd, "wb") as handle:
@@ -58,7 +58,7 @@ def _load_fast_module():
             finally:
                 with contextlib.suppress(OSError):
                     os.unlink(path)
-        except (OSError, ImportError, lzma.LZMAError):
+        except (OSError, ImportError):
             _FAST_MODULE_FAILED = True
     return _FAST_MODULE
 
