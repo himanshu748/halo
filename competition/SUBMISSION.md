@@ -9,7 +9,7 @@ update this file in the same commit as the manifest, and state no number here th
 - Model: `meta-models/Muse-Glimmer-30B`
 - Best-use tracks: `modal`
 - Team lead: @himanshu748
-- Public draft branch: [`ft-meta`](https://github.com/himanshu748/halo/tree/ft-meta); final review pending
+- Branch of the public fork that holds the final code: [`ft-meta`](https://github.com/himanshu748/halo/tree/ft-meta)
 - Artifacts: [adapter](https://huggingface.co/HIMANSHUKUMARJHA/halo-ft-meta-glimmer-sql), [dataset](https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-ft-meta-sql-reports), [writeup](https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-ft-meta-sql-writeup)
 
 ## What changed and why
