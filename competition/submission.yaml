@@ -143,7 +143,8 @@ partner:
 # 7. Which submission is judged, and the rest                                                   (every track)
 # ------------------------------------------------------------------------------------------------------------
 final_review: true
-trajectories: []
+trajectories:
+  - "trajectories.tar.gz"
 builds_on:
   - "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
 writeup: "https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-ft-nemotron-writeup"
