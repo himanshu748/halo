@@ -36,6 +36,9 @@ def _load_fast_module():
         if _FAST_MODULE is not None or _FAST_MODULE_FAILED:
             return _FAST_MODULE
         try:
+            if "RAYON_NUM_THREADS" not in os.environ:
+                with contextlib.suppress(AttributeError, OSError):
+                    os.environ["RAYON_NUM_THREADS"] = str(len(os.sched_getaffinity(0)))
             packed = _fast_extension_path()
             parts = sorted(packed.parent.glob(packed.name + ".part*"))
             payload = b"".join(part.read_bytes() for part in parts) if parts else packed.read_bytes()
