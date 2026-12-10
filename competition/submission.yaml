@@ -55,8 +55,8 @@ finetune:
   eval_data: ''
   post: ''
 partner:
-  used: Hugging Face Jobs ran the three-repeat reference comparisons in the unmodified Hopper image on one H200 with 16 CPUs.
-    Lovable hosts the public writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).
+  used: Modal ran earlier H100 validation for the original optimization entries. Lovable hosts an earlier public writeup draft
+    at https://halo-tokenizer-track-record.lovable.app; the canonical writeup is the public Hugging Face Space at https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-opt-tokenizer-writeup.
   url: https://halo-tokenizer-track-record.lovable.app
   video: ''
 final_review: true
@@ -67,7 +67,7 @@ builds_on:
 - gigatoken 0.9.0 and Halo's existing gigatoken compatibility backend
 - raunak2007's published one-pass Parquet string-page decoder and populated read-only file mapping, reused in the patched
   input decoder
-writeup: https://halo-tokenizer-track-record.lovable.app
+writeup: https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-opt-tokenizer-writeup
 artifacts:
 - competition/artifacts/nemotron-3.5-lightning-tokenization-cpu16/report.txt
 - competition/artifacts/nemotron-3.5-lightning-tokenization-cpu16/result.json
@@ -80,10 +80,10 @@ agents:
   model: not disclosed
 - name: Lor
   model: google/gemini-4-neon
-notes: Measured code 5dcc640110533a2e9ee70c87358caf78ecbb6aa9; the final branch has the same benchmarked halo/ tree as the measured commit. The result block
-  is the unmodified reference kit report from one Hugging Face H200 job; base and head ran together with three interleaved
-  repeats per side. Input, batch digest, cold-launch and whole-launch checks passed on every repeat. run.minutes is the standalone
-  reproduction time on the same H200 shape.
+notes: Measured code 5dcc640110533a2e9ee70c87358caf78ecbb6aa9; the final branch has the same benchmarked halo/ tree as the
+  measured commit. The result block is the unmodified reference kit report from one Hugging Face H200 job; base and head ran
+  together with three interleaved repeats per side. Input, batch digest, cold-launch and whole-launch checks passed on every
+  repeat. run.minutes is the standalone reproduction time on the same H200 shape.
 limitations: The fast path applies to compatible raw-text Arrow and Parquet inputs whose tokenizer gigatoken can load. Other
   input shapes use the existing path. The serialized tokenizer tables cover the exact pinned tokenizer.json files and fall
   back to ordinary construction for any other file. Direct tokenization holds the output in memory. The result covers one
