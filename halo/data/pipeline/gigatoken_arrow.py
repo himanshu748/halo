@@ -215,15 +215,11 @@ def _encode_raw_parts(native, raw_parts, eos: int):
 
 
 def _table_from_blocks(blocks) -> pa.Table:
-    count = max(values.size // 4 for _, values in blocks)
-    ones = pa.Array.from_buffers(pa.int8(), count, [None, pa.py_buffer(b"\x01" * count)])
     ids_column = []
-    masks = []
     for offsets, values in blocks:
         tokens = values.size // 4
         ids_column.append(pa.ListArray.from_arrays(offsets, pa.Array.from_buffers(pa.int32(), tokens, [None, values])))
-        masks.append(pa.ListArray.from_arrays(offsets, ones.slice(0, tokens)))
-    return pa.table({"input_ids": pa.chunked_array(ids_column), "attention_mask": pa.chunked_array(masks)})
+    return pa.table({"input_ids": pa.chunked_array(ids_column)})
 
 
 def _encode_part(native, part, eos: int):

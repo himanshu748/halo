@@ -78,6 +78,8 @@ _LABEL_PROBE_ROWS = 64
 # What a batched raw-text map writes, pinned to the integer widths ``datasets`` itself gives these two columns, so a
 # batch holding no kept row still types them and the map's Arrow is the row map's.
 _TEXT_OUTPUT_FEATURES = Features({"input_ids": [Value("int32")], "attention_mask": [Value("int8")]})
+# Packed raw-text fast path: packing drops the all-ones mask unread, so the direct table omits it.
+_TEXT_PACKED_OUTPUT_FEATURES = Features({"input_ids": [Value("int32")]})
 # The rows a batched raw-text map encodes at once.
 _TEXT_MAP_BATCH_ROWS = 1000
 _GIGATOKEN_MAP_BATCH_ROWS = 4000
@@ -195,7 +197,7 @@ def _direct_gigatoken_text_map(
     if table is None:
         return None
     info = dataset.info.copy()
-    info.features = _TEXT_OUTPUT_FEATURES
+    info.features = _TEXT_PACKED_OUTPUT_FEATURES
     fingerprint = None
     if not persist_fingerprint:
         fingerprint = hashlib.blake2b(
