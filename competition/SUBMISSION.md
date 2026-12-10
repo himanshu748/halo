@@ -16,7 +16,7 @@ Compatible local Parquet text columns are decoded in one pass directly into cont
 
 ## Result
 
-Measured head: `e80045ea91d34af3334bbe3a8a186c75200eb2d0`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. The final branch is the measured head.
+Measured head: `e80045ea91d34af3334bbe3a8a186c75200eb2d0`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. The final branch has the same benchmarked `halo/` tree as the measured head.
 
 **Tokenization throughput rose from 2,571,000.9 to 151,606,788.5 text-tokens/s, a 58.9680× speedup**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text on 16 CPUs. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/gpt-oss-20b-tokenization-cpu16/report.txt) records the full conditions, and the [raw evidence](artifacts/gpt-oss-20b-tokenization-cpu16/launches.tar.gz) holds the launch records.
 
