@@ -174,7 +174,8 @@ final_review: true
 #   3. Upload the archive to a Hugging Face repository, public by your final submission, and list its
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
-trajectories: []
+trajectories:
+  - "trajectories.tar.gz"
 builds_on:
   - "Qwen/Qwen3-0.6B @ c1899de289a04d12100db370d81485cdf75e47ca (Apache-2.0)"
 writeup: "https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-ft-hf-invoice-extraction"
