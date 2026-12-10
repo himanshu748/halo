@@ -3,38 +3,38 @@ track: opt-gemma
 partner_tracks:
 - modal
 - lovable
-title: Parallel Parquet decoding with direct gigatoken encoding
-description: Decodes compatible local Parquet text pages into contiguous Arrow buffers in parallel, reads dictionary-encoded
-  prefixes directly, and encodes Arrow text chunks in parallel with gigatoken. The token output is assembled without a full-table
-  copy; unsupported input or tokenizer shapes use the existing path.
+title: Serialized exact SentencePiece setup with direct gigatoken encoding
+description: Decodes compatible local Parquet text pages into contiguous Arrow buffers in one pass, loads a serialized exact
+  SentencePiece snapshot for the pinned Gemma tokenizer, and encodes Arrow text chunks in parallel with gigatoken. The token
+  output is assembled without a full-table copy; unsupported input or tokenizer shapes use the existing path.
 base_commit: f872dce7b4711790923f7981f4140d48be60b4d3
 run:
-  command: HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure gemma4-26b-a4b-tokenization-cpu16
-    --root "/tmp/halo-reference-$(git rev-parse HEAD)"
+  command: HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HALO_RAW_TEXT_GIGATOKEN=1 python scripts/benchmarks/reference/compare.py
+    measure gemma4-26b-a4b-tokenization-cpu16 --root "/tmp/halo-reference-$(git rev-parse HEAD)"
   config: scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml
   gpus: 1
   hardware: H200
-  minutes: 1.1061037580497213
+  minutes: 3.5418119976
 result:
   metric: text-tokens per second over the whole pinned text sample, on 16 pinned CPUs
   unit: text-tokens/s
-  baseline: 1828344.5
-  value: 52607071.4
   repeats: 3
-  seed: null
+  baseline: 3215872.0
+  value: 122955495.1
   conditions: 'reference row gemma4-26b-a4b-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map
     workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved
-    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 28.7731 (+2777.31%): the geometric mean of the speedups
+    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 38.2340 (+3723.40%): the geometric mean of the speedups
     of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
     repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 76.3/22.5, 22.6. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 54.7/53.8. The head''s warm-up launch in the clock over its measured median: whole sample 1.09. CPU
-    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.35/0.55 by process tree, 0.35/0.55
+    head''s warm-up launch: whole sample 50.6/19.9, 19.8. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 31.4/30.7. The head''s warm-up launch in the clock over its measured median: whole sample 1.04. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.59/0.73 by process tree, 0.59/0.73
     by cgroup.'
   points:
   - label: whole sample
-    baseline: 1828344.5
-    value: 52607071.4
+    baseline: 3215872.0
+    value: 122955495.1
+  seed: null
 optimization:
   category: tokenization
   dataset: HuggingFaceFW/fineweb-edu
@@ -52,16 +52,20 @@ finetune:
   eval_data: ''
   post: ''
 partner:
-  used: Modal ran earlier H100 validation for the original optimization entries. Lovable hosts an earlier public writeup draft
-    at https://halo-tokenizer-track-record.lovable.app; the canonical writeup is the public Hugging Face Space at https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-opt-tokenizer-writeup.
+  used: Hugging Face Jobs ran the three-repeat reference comparison and standalone reproduction timing in the unmodified Hopper
+    image on one H200 with 16 CPUs. Modal ran earlier H100 validation for the original optimization entries. Lovable hosts
+    an earlier public writeup draft at https://halo-tokenizer-track-record.lovable.app; the canonical writeup is the public
+    Hugging Face Space at https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-opt-tokenizer-writeup.
   url: https://halo-tokenizer-track-record.lovable.app
   video: ''
 final_review: true
 trajectories:
 - trajectories.tar.gz
 builds_on:
-- https://github.com/himanshu748/halo/commit/8de5d15477cc5749dfd4d92f8d465f942350871b
-- https://github.com/himanshu748/halo/commit/ef35b2028134ec28bebbd2c6ab75d07c08ee681c
+- Halo's existing data pipeline, Hugging Face tokenizer integration and Apache Arrow APIs
+- gigatoken 0.9.0 and Halo's existing gigatoken compatibility backend
+- raunak2007's published one-pass Parquet string-page decoder and populated read-only file mapping, reused in the patched
+  input decoder
 writeup: https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-opt-tokenizer-writeup
 artifacts:
 - competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/report.txt
@@ -75,12 +79,14 @@ agents:
   model: not disclosed
 - name: Lor
   model: google/gemini-4-neon
-notes: Measured code d92fc6748251d0ff126e7d4385a2fca74ad231b6; the final branch has the same benchmarked halo/ tree. The result
+notes: Measured code 5ccd7b32acb5c38b95f8a1df11ec549173a04da5; the final branch has the same benchmarked halo/ tree. The result
   block is the unmodified reference kit report from one Hugging Face H200 job; base and head ran together with three interleaved
   repeats per side. Input, batch digest, cold-launch and whole-launch checks passed on every repeat. run.minutes is the standalone
   reproduction time on the same H200 shape.
-limitations: Applies to compatible raw-text Arrow and Parquet inputs whose tokenizer gigatoken can load. Other input shapes
-  use the existing path. The result covers one CPU tokenization row; packing time and GPU training throughput were not measured.
+limitations: The fast path applies to compatible raw-text Arrow and Parquet inputs whose tokenizer gigatoken can load. The
+  serialized SentencePiece snapshot covers only the exact pinned tokenizer file and falls back to ordinary construction for
+  any other file. Direct tokenization holds the output in memory. The result covers one CPU tokenization row; packing time
+  and GPU training throughput were not measured.
 extra:
   model: google/gemma-4-26B-A4B-it
   reference_row: gemma4-26b-a4b-tokenization-cpu16
