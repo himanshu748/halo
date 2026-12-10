@@ -83,10 +83,38 @@ def _serialized_tokenizer_payload(tokenizer_json: Path) -> bytes | None:
     return base64.b64decode(base.read_bytes()) if base.is_file() else None
 
 
+def _serialized_sentencepiece_spec() -> tuple[list[Path], str] | None:
+    """The split base64 snapshot artifact and the tokenizer digest it was built for."""
+    root = Path(__file__).resolve().parents[3]
+    folder = root / "halo" / "model_loading" / "_native" / "tokenizer_tables"
+    groups = {}
+    for part in folder.glob("*.spm.b64.part*"):
+        stem = part.name.rsplit(".part", 1)[0]
+        groups.setdefault(stem, []).append(part)
+    for base in folder.glob("*.spm.b64"):
+        groups.setdefault(base.name, []).append(base)
+    if len(groups) != 1:
+        return None
+    stem, parts = next(iter(groups.items()))
+    digest = stem.split(".", 1)[0]
+    if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest):
+        return None
+    return sorted(parts), digest
+
+
 def _load_native_tokenizer(model_path: str):
     module = _load_fast_module()
     tokenizer_json = _tokenizer_json_path(model_path)
     if module is not None and tokenizer_json is not None:
+        sentencepiece = getattr(module, "SentencePieceTokenizer", None)
+        if sentencepiece is not None:
+            spec = _serialized_sentencepiece_spec()
+            if spec is not None:
+                parts, digest = spec
+                try:
+                    return sentencepiece.from_fast_tables_parts(tokenizer_json, parts, digest)
+                except (OSError, ValueError, RuntimeError):
+                    pass
         payload = _serialized_tokenizer_payload(tokenizer_json)
         if payload is not None:
             try:
@@ -97,7 +125,6 @@ def _load_native_tokenizer(model_path: str):
             return module.BPETokenizer.from_hf(str(tokenizer_json))
         except (OSError, ValueError, RuntimeError):
             pass
-        sentencepiece = getattr(module, "SentencePieceTokenizer", None)
         if sentencepiece is not None:
             try:
                 return sentencepiece.from_hf(str(tokenizer_json))
