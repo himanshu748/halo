@@ -20,7 +20,7 @@ import pyarrow.parquet as pq
 from halo.data.pipeline.gigatoken_arrow import _load_fast_module, submit_gigatoken_early_chunk
 
 # The optimization pays for itself once a string column is large enough that PyArrow reader startup dominates small pages.
-_MIN_FAST_COLUMN_BYTES = 32 << 20
+_MIN_FAST_COLUMN_BYTES = 1 << 20
 _NATIVE_C_PATH = Path(__file__).with_name("parquet_pages_native.c")
 _native_build_dir: tempfile.TemporaryDirectory[str] | None = None
 _native_compile_lock = threading.Lock()

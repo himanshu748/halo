@@ -26,13 +26,24 @@ def _fast_extension_path() -> Path:
     return root / "halo" / "model_loading" / "_native" / "halo_fast_gigatoken_rs.abi3.so.xz"
 
 
+def _uncompressed_extension_path() -> Path:
+    root = Path(__file__).resolve().parents[3]
+    return root / "halo" / "model_loading" / "_native" / "halo_fast_gigatoken_rs.abi3.so"
+
+
 def _fast_extension_available() -> bool:
     packed = _fast_extension_path()
-    return packed.is_file() or any(packed.parent.glob(packed.name + ".part*"))
+    unpacked = _uncompressed_extension_path()
+    return (
+        unpacked.is_file()
+        or any(unpacked.parent.glob(unpacked.name + ".part*"))
+        or packed.is_file()
+        or any(packed.parent.glob(packed.name + ".part*"))
+    )
 
 
 def _load_fast_module():
-    """Load the submission's compressed gigatoken extension beside stock gigatoken."""
+    """Load the submission's bundled gigatoken extension beside stock gigatoken."""
     global _FAST_MODULE, _FAST_MODULE_FAILED
     with _FAST_MODULE_LOCK:
         if _FAST_MODULE is not None or _FAST_MODULE_FAILED:
@@ -41,14 +52,25 @@ def _load_fast_module():
             if "RAYON_NUM_THREADS" not in os.environ:
                 with contextlib.suppress(AttributeError, OSError):
                     os.environ["RAYON_NUM_THREADS"] = str(len(os.sched_getaffinity(0)))
-            packed = _fast_extension_path()
-            parts = sorted(packed.parent.glob(packed.name + ".part*"))
-            payload = b"".join(part.read_bytes() for part in parts) if parts else packed.read_bytes()
-            data = lzma.decompress(payload)
-            fd, path = tempfile.mkstemp(prefix="halo-fast-gigatoken-", suffix=".so")
+            unpacked = _uncompressed_extension_path()
+            unpacked_parts = sorted(unpacked.parent.glob(unpacked.name + ".part*"))
+            if unpacked.is_file():
+                data = None
+                path = str(unpacked)
+                fd = None
+            else:
+                if unpacked_parts:
+                    data = b"".join(part.read_bytes() for part in unpacked_parts)
+                else:
+                    packed = _fast_extension_path()
+                    parts = sorted(packed.parent.glob(packed.name + ".part*"))
+                    payload = b"".join(part.read_bytes() for part in parts) if parts else packed.read_bytes()
+                    data = lzma.decompress(payload)
+                fd, path = tempfile.mkstemp(prefix="halo-fast-gigatoken-", suffix=".so")
             try:
-                with os.fdopen(fd, "wb") as handle:
-                    handle.write(data)
+                if data is not None:
+                    with os.fdopen(fd, "wb") as handle:
+                        handle.write(data)
                 spec = importlib.util.spec_from_file_location("halo_fast_gigatoken_rs", path)
                 if spec is None or spec.loader is None:
                     raise ImportError("cannot create extension module spec")
@@ -56,8 +78,9 @@ def _load_fast_module():
                 spec.loader.exec_module(module)
                 _FAST_MODULE = module
             finally:
-                with contextlib.suppress(OSError):
-                    os.unlink(path)
+                if data is not None:
+                    with contextlib.suppress(OSError):
+                        os.unlink(path)
         except (OSError, ImportError, lzma.LZMAError):
             _FAST_MODULE_FAILED = True
     return _FAST_MODULE
