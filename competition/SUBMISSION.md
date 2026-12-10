@@ -30,7 +30,7 @@ HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HAL
 
 Hugging Face Jobs ran the comparison and the standalone reproduction check in the unmodified `public.ecr.aws/whitecircle/halo:hopper-1.3.0` judge image on one RTX 6000 PRO host. The row used 16 host CPUs; the GPU did not perform tokenization.
 
-Modal ran earlier H100 validation for the original optimization entries. Lovable hosts the public writeup draft at https://halo-tokenizer-track-record.lovable.app. The canonical writeup is the public Hugging Face Space at https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-opt-tokenizer-writeup.
+Modal ran about 115 wall minutes of earlier H100 validation across 12 tokenization and data-processing comparisons for the original optimization entries. Lovable hosts one public writeup draft at https://halo-tokenizer-track-record.lovable.app. The canonical writeup is the public Hugging Face Space at https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-opt-tokenizer-writeup.
 
 ## What it builds on
 
