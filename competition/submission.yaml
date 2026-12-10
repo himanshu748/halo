@@ -52,8 +52,8 @@ finetune:
   eval_data: ''
   post: ''
 partner:
-  used: Hugging Face Jobs ran the three-repeat reference comparisons in the unmodified Hopper image on one H200 with 16 CPUs.
-    Lovable hosts the public writeup, a published Lovable app, for the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).
+  used: Modal ran earlier H100 validation for the original optimization entries. Lovable hosts an earlier public writeup draft
+    at https://halo-tokenizer-track-record.lovable.app; the canonical writeup is the public Hugging Face Space at https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-opt-tokenizer-writeup.
   url: https://halo-tokenizer-track-record.lovable.app
   video: ''
 final_review: true
@@ -62,7 +62,7 @@ trajectories:
 builds_on:
 - https://github.com/himanshu748/halo/commit/8de5d15477cc5749dfd4d92f8d465f942350871b
 - https://github.com/himanshu748/halo/commit/ef35b2028134ec28bebbd2c6ab75d07c08ee681c
-writeup: https://halo-tokenizer-track-record.lovable.app
+writeup: https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-opt-tokenizer-writeup
 artifacts:
 - competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/report.txt
 - competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/result.json
