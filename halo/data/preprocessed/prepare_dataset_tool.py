@@ -150,8 +150,11 @@ def _load_lazy_text_tokenizer(config: PreprocessingConfig):
                 if key >= 0:
                     colon = prefix.find(":", key)
                     if colon >= 0:
+                        start = colon + 1
+                        while start < len(prefix) and prefix[start].isspace():
+                            start += 1
                         try:
-                            added_tokens, _ = json.JSONDecoder().raw_decode(prefix, colon + 1)
+                            added_tokens, _ = json.JSONDecoder().raw_decode(prefix, start)
                         except json.JSONDecodeError:
                             added_tokens = None
                 if added_tokens is None:
