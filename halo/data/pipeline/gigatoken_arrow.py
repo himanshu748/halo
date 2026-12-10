@@ -141,8 +141,12 @@ def _shared_native(model_path: str):
     return _BUILDERS[key].result()
 
 
+def _utf8_type(data_type: pa.DataType) -> bool:
+    return pa.types.is_string(data_type) or pa.types.is_large_string(data_type)
+
+
 def _string_part(chunk: pa.Array) -> tuple[object, int] | None:
-    if chunk.type != pa.string() or chunk.null_count:
+    if not _utf8_type(chunk.type) or chunk.null_count:
         return None
     try:
         _, offsets_buffer, values_buffer = chunk.buffers()
@@ -164,9 +168,23 @@ def _string_part(chunk: pa.Array) -> tuple[object, int] | None:
         return None
 
 
+def _validity_mask(chunk: pa.Array) -> np.ndarray | None:
+    """The valid-row bitmap of an Arrow array as a boolean NumPy vector."""
+    validity_buffer, _, _ = chunk.buffers()
+    if validity_buffer is None:
+        return None
+    positions = chunk.offset + np.arange(len(chunk), dtype=np.int64)
+    bits = np.frombuffer(validity_buffer, dtype=np.uint8)
+    if len(positions) == 0:
+        return np.zeros(0, dtype=bool)
+    if positions[-1] // 8 >= len(bits):
+        return None
+    return ((bits[positions // 8] >> (positions % 8)) & 1).astype(bool)
+
+
 def _raw_part(chunk: pa.Array) -> tuple[tuple[int, int, np.ndarray], int] | None:
     """Return the values range and zero-based int64 offsets of a validated Arrow string chunk."""
-    if chunk.type != pa.string() or chunk.null_count:
+    if not _utf8_type(chunk.type):
         return None
     try:
         _, offsets_buffer, values_buffer = chunk.buffers()
@@ -177,13 +195,23 @@ def _raw_part(chunk: pa.Array) -> tuple[tuple[int, int, np.ndarray], int] | None
         if len(chunk) == 0 or not bool((offsets[1:] >= offsets[:-1]).all()):
             return None
         widths = offsets[1:] - offsets[:-1]
+        if chunk.null_count:
+            valid = _validity_mask(chunk)
+            if valid is None:
+                return None
+            invalid = ~valid
+            if bool((widths[invalid] != 0).any()):
+                return None
+            content = valid & (widths > 0)
+        else:
+            content = widths > 0
         rows = len(chunk)
-        if not bool((widths > 0).all()):
-            kept = np.flatnonzero(widths > 0)
+        if not bool(content.all()):
+            kept = np.flatnonzero(content)
             if len(kept) == 0:
                 return None
-            # Empty rows carry no bytes, so dropping their equal offsets leaves one contiguous text range. The
-            # established map drops those rows as empty before packing.
+            # Empty and null rows carry no bytes, so dropping their equal offsets leaves one contiguous text
+            # range. The established map drops those rows before packing.
             offsets = np.concatenate((offsets[:1], offsets[kept + 1]))
             rows = len(kept)
         start = int(offsets[0])
@@ -192,8 +220,29 @@ def _raw_part(chunk: pa.Array) -> tuple[tuple[int, int, np.ndarray], int] | None
             return None
         adjusted = (offsets - offsets[0]).astype(np.int64)
         return (values_buffer.address + start, end - start, adjusted), rows
-    except (TypeError, ValueError, OverflowError):
+    except (TypeError, ValueError, OverflowError, IndexError):
         return None
+
+
+def _empty_raw_chunk(chunk: pa.Array) -> bool:
+    """Whether a validated Arrow string chunk carries no rows that can produce tokens."""
+    if len(chunk) == 0:
+        return True
+    if not _utf8_type(chunk.type):
+        return False
+    try:
+        _, offsets_buffer, _values_buffer = chunk.buffers()
+        if offsets_buffer is None:
+            return False
+        width = np.int64 if pa.types.is_large_string(chunk.type) else np.int32
+        offsets = np.frombuffer(offsets_buffer, dtype=width)[chunk.offset : chunk.offset + len(chunk) + 1]
+        widths = offsets[1:] - offsets[:-1]
+        if chunk.null_count:
+            valid = _validity_mask(chunk)
+            return valid is not None and not bool((valid & (widths > 0)).any())
+        return bool((widths >= 0).all()) and not bool((widths > 0).any())
+    except (TypeError, ValueError, OverflowError, IndexError):
+        return False
 
 
 def _encode_raw_parts(native, raw_parts, eos: int):
@@ -372,16 +421,34 @@ def finish_gigatoken_early(model_path: str, column: pa.ChunkedArray) -> pa.Table
 
 
 def encode_gigatoken_texts(model_path: str, column: pa.ChunkedArray, eos: int, workers: int) -> pa.Table | None:
-    """Encode non-empty UTF-8 rows in order, appending EOS, without materializing Python strings.
+    """Encode content-bearing UTF-8 rows in order, appending EOS, without materializing Python strings.
 
-    This intentionally covers the packed reference input shape only: non-null, non-empty rows and no truncation.
-    Anything else returns ``None`` so the established encoder can handle it. A small number of Arrow chunks is
-    encoded chunk by chunk, which lets the Parquet reader keep one contiguous large page suffix plus its small
-    dictionary-encoded prefix without copying the whole text column.
+    Empty and null rows are non-content-bearing in the established map, so this path drops them before packing
+    when their Arrow offsets still form one contiguous values range. Anything outside that shape returns ``None``
+    for the established encoder.
     """
-    if column.type != pa.string() or column.null_count or eos < 0 or column.num_chunks > 8:
+    if not _utf8_type(column.type) or eos < 0:
         return None
     try:
+        native = _shared_native(model_path)
+        if column.num_chunks <= 1024:
+            raw_parts = []
+            for chunk in column.chunks:
+                raw_part = _raw_part(chunk)
+                if raw_part is None:
+                    if _empty_raw_chunk(chunk):
+                        continue
+                    break
+                raw_parts.append(raw_part)
+            else:
+                if not raw_parts:
+                    return None
+                blocks = _encode_raw_parts(native, raw_parts, eos)
+                if blocks is not None:
+                    return _table_from_blocks(blocks)
+
+        if column.num_chunks > 8:
+            return None
         parts = []
         for chunk in column.chunks:
             part = _string_part(chunk)
@@ -391,17 +458,6 @@ def encode_gigatoken_texts(model_path: str, column: pa.ChunkedArray, eos: int, w
         if not parts:
             return None
         rows_total = sum(rows for _, rows in parts)
-        native = _shared_native(model_path)
-        raw_parts = []
-        for chunk in column.chunks:
-            raw_part = _raw_part(chunk)
-            if raw_part is None:
-                break
-            raw_parts.append(raw_part)
-        else:
-            blocks = _encode_raw_parts(native, raw_parts, eos)
-            if blocks is not None:
-                return _table_from_blocks(blocks)
 
         def encode_part(part):
             text, rows = part
