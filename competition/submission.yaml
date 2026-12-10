@@ -15,7 +15,7 @@ run:
   config: scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml
   gpus: 1
   hardware: H200
-  minutes: 1.066582752399942
+  minutes: 0.987425094
 result:
   metric: text-tokens per second over the whole pinned text sample, on 16 pinned CPUs
   unit: text-tokens/s
@@ -70,6 +70,7 @@ artifacts:
 - competition/artifacts/muse-glimmer-30b-tokenization-cpu16/report.txt
 - competition/artifacts/muse-glimmer-30b-tokenization-cpu16/result.json
 - competition/artifacts/muse-glimmer-30b-tokenization-cpu16/launches.tar.gz
+- competition/artifacts/muse-glimmer-30b-tokenization-cpu16/runtime.json
 agents:
 - name: Qoder
   model: not disclosed
