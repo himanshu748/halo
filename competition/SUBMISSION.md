@@ -16,7 +16,7 @@ Compatible local Parquet text columns are decoded in one pass directly into cont
 
 ## Result
 
-Measured head: `5dcc640110533a2e9ee70c87358caf78ecbb6aa9`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. The final branch is the measured head.
+Measured head: `5dcc640110533a2e9ee70c87358caf78ecbb6aa9`; base: `f872dce7b4711790923f7981f4140d48be60b4d3`. The final branch has the same benchmarked `halo/` tree as the measured head.
 
 **Tokenization throughput rose from 5,170,429.0 to 375,330,276.1 text-tokens/s, a 72.5917× speedup**, the median of three interleaved cold launches per side after one discarded warm-up per side. The row tokenizes the pinned `HuggingFaceFW/fineweb-edu` `sample-10BT` text on 16 CPUs. The input, batch digest, cold launch and whole launch checks passed. The [kit report](artifacts/nemotron-3.5-lightning-tokenization-cpu16/report.txt) records the full conditions, and the [raw evidence](artifacts/nemotron-3.5-lightning-tokenization-cpu16/launches.tar.gz) holds the launch records.
 
