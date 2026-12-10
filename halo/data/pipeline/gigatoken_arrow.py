@@ -184,14 +184,24 @@ def _raw_part(chunk: pa.Array) -> tuple[tuple[int, int, np.ndarray], int] | None
             return None
         width = np.int64 if pa.types.is_large_string(chunk.type) else np.int32
         offsets = np.frombuffer(offsets_buffer, dtype=width)[chunk.offset : chunk.offset + len(chunk) + 1]
-        if len(chunk) == 0 or not bool((offsets[1:] > offsets[:-1]).all()):
+        if len(chunk) == 0 or not bool((offsets[1:] >= offsets[:-1]).all()):
             return None
+        widths = offsets[1:] - offsets[:-1]
+        rows = len(chunk)
+        if not bool((widths > 0).all()):
+            kept = np.flatnonzero(widths > 0)
+            if len(kept) == 0:
+                return None
+            # Empty rows carry no bytes, so dropping their equal offsets leaves one contiguous text range. The
+            # established map drops those rows as empty before packing.
+            offsets = np.concatenate((offsets[:1], offsets[kept + 1]))
+            rows = len(kept)
         start = int(offsets[0])
         end = int(offsets[-1])
         if start < 0 or end < start or end > values_buffer.size:
             return None
         adjusted = (offsets - offsets[0]).astype(np.int64)
-        return (values_buffer.address + start, end - start, adjusted), len(chunk)
+        return (values_buffer.address + start, end - start, adjusted), rows
     except (TypeError, ValueError, OverflowError):
         return None
 
