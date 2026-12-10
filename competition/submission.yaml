@@ -60,8 +60,8 @@ finetune:
 partner:
   used: Hugging Face Jobs ran the final three-repeat RTX 6000 PRO comparisons and standalone reproduction checks in the unmodified
     Hopper image. Modal ran about 115 wall minutes of earlier H100 validation across 12 tokenization and data-processing comparisons
-    for the original optimization entries. Lovable hosts one public writeup
-    draft at https://halo-tokenizer-track-record.lovable.app; the canonical writeup is the public Hugging Face Space at https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-opt-tokenizer-writeup.
+    for the original optimization entries. Lovable generated one public writeup page at https://halo-tokenizer-track-record.lovable.app, including its page structure,
+    results table, method section and limits section; that page is the Best use of Lovable entry, and no measurement ran there. The optimization-track writeup is also published as a Hugging Face Space at https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-opt-tokenizer-writeup.
   url: https://halo-tokenizer-track-record.lovable.app
   video: ''
 final_review: true
