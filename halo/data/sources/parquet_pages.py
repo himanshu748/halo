@@ -576,7 +576,7 @@ def _decode_whole_column_native(path: str, plan: dict, workers: int) -> pa.Chunk
     try:
         data = np.frombuffer(mm, dtype=np.uint8)
         page_specs = np.array(specs, dtype=np.int64).ravel()
-        built = decode(data, page_specs, codec_id, True, 0)
+        built = decode(data, page_specs, codec_id, True, workers)
         del data
     except (OSError, TypeError, ValueError, OverflowError):
         return None
