@@ -1,8 +1,0 @@
-Filesystem      Size  Used Avail Use% Mounted on
-none            512G  4.0K  512G   1% /
-               total        used        free      shared  buff/cache   available
-Mem:            32Gi       8.2Mi        31Gi          0B       7.1Mi        31Gi
-Swap:             0B          0B          0B
-name, memory.free [MiB]
-NVIDIA H100 80GB HBM3, 80967 MiB
-Usable CPUs: 16

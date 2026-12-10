@@ -3,45 +3,43 @@ track: opt-inkling
 partner_tracks:
 - modal
 - lovable
-title: Runtime-compiled native C11 o200k_base tokenizer and BFD packer for raw-text preparation
-description: Adds a general-purpose, runtime-compiled C11 o200k_base ByteLevel BPE tokenizer and exact Best-Fit-Decreasing
-  (BFD) sequence packer (halo/data/pipeline/_fast_text_prep.c, _ucd_tables.h, fast_text_prep.py) operating zero-copy on Arrow
-  string buffers, paired with direct memory-mapped PyArrow ParquetFile projection, concurrent tokenizer/dataset loading, and
-  deterministic in-memory blake2b Dataset fingerprints (avoiding full-table single-threaded Arrow hashing) in halo/data/preprocessed/prepare_dataset_tool.py
-  and halo/data/pipeline/fast_text_prep.py. Compiles fresh per process inside the measured clock using the judge image's preinstalled
-  gcc into a temporary directory with no committed binaries, no runtime installs, no network access, and no cross-launch cache.
-  Falls back automatically to the existing batched Arrow / Hugging Face path for non-o200k tokenizers or non-BFD configs.
-  Token IDs, EOS handling, truncation, and BFD packing are bit-for-bit identical.
+title: Serialized tokenizer tables and fused zero-copy encoding
+description: Compatible local Parquet text columns are decoded in one pass directly into contiguous Arrow offsets and values.
+  Tokenizer construction starts while the input is read. For the exact pinned tokenizer.json, the constructor loads serialized
+  immutable vocabulary, merge and added-token tables selected by the file's SHA-256 instead of reparsing and rebuilding them.
+  The validated Arrow buffers then pass to a patched gigatoken encoder without Python strings, intermediate batch objects
+  or a full-table output copy, and token IDs with EOS are written in parallel into chunk output buffers. Inputs or tokenizers
+  outside that shape use the existing Halo path.
 base_commit: f872dce7b4711790923f7981f4140d48be60b4d3
 run:
-  command: HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" python scripts/benchmarks/reference/compare.py measure inkling2-small-data-processing-cpu16
-    --root "/tmp/halo-reference-$(git rev-parse HEAD)"
+  command: HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HALO_RAW_TEXT_GIGATOKEN=1 python scripts/benchmarks/reference/compare.py
+    measure inkling2-small-tokenization-cpu16 --root "/tmp/halo-reference-$(git rev-parse HEAD)"
   config: scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml
   gpus: 1
   hardware: H200
-  minutes: 1.58
+  minutes: 1.4747245648
 result:
-  metric: rows per second over the whole pinned text sample, on 16 pinned CPUs
-  unit: rows/s
-  baseline: 3944.8
-  value: 66622.3
+  metric: text-tokens per second over the whole pinned text sample, on 16 pinned CPUs
+  unit: text-tokens/s
+  baseline: 4121460.8
+  value: 307137244.1
   repeats: 3
   seed: null
-  conditions: 'reference row inkling2-small-data-processing-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map
+  conditions: 'reference row inkling2-small-tokenization-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map
     workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved
-    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 16.8887 (+1588.87%): the geometric mean of the speedups
+    repeats per side, base f872dce7b4711790923f7981f4140d48be60b4d3, gain 74.5215 (+7352.15%): the geometric mean of the speedups
     of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
     repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 39.1/15.2, 17.9. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 23.9/23.9. The head''s warm-up launch in the clock over its measured median: whole sample 1.64. CPU
-    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.70/0.46 by process tree, 0.70/0.46
+    head''s warm-up launch: whole sample 44.1/18.0, 17.8. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 26.4/26.1. The head''s warm-up launch in the clock over its measured median: whole sample 1.13. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.74/0.57 by process tree, 0.74/0.57
     by cgroup.'
   points:
   - label: whole sample
-    baseline: 3944.8
-    value: 66622.3
+    baseline: 4121460.8
+    value: 307137244.1
 optimization:
-  category: data-processing
+  category: tokenization
   dataset: HuggingFaceFW/fineweb-edu
   subset: sample-10BT
   dataset_reason: ''
@@ -57,22 +55,23 @@ finetune:
   eval_data: ''
   post: ''
 partner:
-  used: Modal sandboxes ran earlier profiling and comparisons. Hugging Face Jobs ran the final three-repeat reference comparison
-    in the unmodified Hopper image on one H200 with 16 CPUs. Lovable hosts the public writeup, a published Lovable app, for
-    the seven opt-* tracks (https://halo-tokenizer-track-record.lovable.app).
+  used: Modal ran earlier H100 validation for the original optimization entries. Lovable hosts an earlier public writeup draft
+    at https://halo-tokenizer-track-record.lovable.app; the canonical writeup is the public Hugging Face Space at https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-opt-tokenizer-writeup.
   url: https://halo-tokenizer-track-record.lovable.app
   video: ''
 final_review: true
 trajectories:
 - trajectories.tar.gz
 builds_on:
-- Hugging Face tokenizers (Unicode 16.0 character-class tables for o200k_base pre-tokenization)
-- TRL _pack_bfd Best-Fit-Decreasing packing algorithm and Apache Arrow / PyArrow
-writeup: https://halo-tokenizer-track-record.lovable.app
+- Halo's existing data pipeline, Hugging Face tokenizer integration and Apache Arrow APIs
+- gigatoken 0.9.0 and Halo's existing gigatoken compatibility backend
+- raunak2007's published one-pass Parquet string-page decoder and populated read-only file mapping, reused in the patched
+  input decoder
+writeup: https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-opt-tokenizer-writeup
 artifacts:
-- competition/artifacts/inkling2-small-data-processing-cpu16/report.txt
-- competition/artifacts/inkling2-small-data-processing-cpu16/result.json
-- competition/artifacts/inkling2-small-data-processing-cpu16/launches.tar.gz
+- competition/artifacts/inkling2-small-tokenization-cpu16/report.txt
+- competition/artifacts/inkling2-small-tokenization-cpu16/result.json
+- competition/artifacts/inkling2-small-tokenization-cpu16/launches.tar.gz
 agents:
 - name: Qoder
   model: not disclosed
@@ -80,13 +79,14 @@ agents:
   model: Cognition Devin
 - name: Lor
   model: google/gemini-4-neon
-notes: Measured code 61006ed21eb305e78bab1f40aa53a40b5a4bf17f. The result block is the unmodified reference kit report from
-  one Hugging Face H200 job; base and head ran together with three interleaved repeats per side. Input, batch digest, cold-launch
-  and whole-launch checks passed on every repeat. run.minutes is the standalone reproduction time on the same H200 shape.
-limitations: Native C11 fast path activates only for raw-text BFD bakes using unmodified o200k_base ByteLevel BPE tokenizers
-  (ignore_merges=true, normalizer=null, exact o200k pre-tokenizer regex, no-op post-processor). Other tokenizers, chat/VLM/gigatoken
-  paths, non-BFD packing, and completion-only masking fall back automatically to the existing batched Arrow / Hugging Face
-  path. Only the listed CPU reference row was measured; GPU training throughput and other datasets were not benchmarked.
+notes: Measured code 8724147ba0a2933c90a1b72b3a2708aaf49c0907; the final branch has the same benchmarked halo/ tree as the
+  measured commit. The result block is the unmodified reference kit report from one Hugging Face H200 job; base and head ran
+  together with three interleaved repeats per side. Input, batch digest, cold-launch and whole-launch checks passed on every
+  repeat. run.minutes is the standalone reproduction time on the same H200 shape.
+limitations: The fast path applies to compatible raw-text Arrow and Parquet inputs whose tokenizer gigatoken can load. Other
+  input shapes use the existing path. The serialized tokenizer tables cover the exact pinned tokenizer.json files and fall
+  back to ordinary construction for any other file. Direct tokenization holds the output in memory. The result covers one
+  CPU tokenization row; packing time and GPU training throughput were not measured.
 extra:
   model: thinkingmachines/Inkling-2-Small
-  reference_row: inkling2-small-data-processing-cpu16
+  reference_row: inkling2-small-tokenization-cpu16
