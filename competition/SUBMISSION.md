@@ -32,7 +32,7 @@ HF_HOME="/tmp/halo-hf-$(git rev-parse HEAD)" HF_HUB_DISABLE_IMPLICIT_TOKEN=1 HAL
 
 Hugging Face Jobs ran the comparison and the standalone reproduction check in the unmodified `public.ecr.aws/whitecircle/halo:hopper-1.3.0` judge image on one RTX 6000 PRO host. The row used 16 host CPUs; the GPU did not perform tokenization.
 
-Modal ran about 115 wall minutes of earlier H100 validation across 12 tokenization and data-processing comparisons for the original optimization entries. Lovable generated one public writeup page at https://halo-tokenizer-track-record.lovable.app, including its page structure, results table, method section and limits section; that page is the Best use of Lovable entry, and no measurement ran there. The optimization-track writeup is also published as a Hugging Face Space at https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-opt-tokenizer-writeup.
+Modal hosted early development runs on December 6: 12 apps for the Gemma tokenization row (2,912 H100-app seconds and 560 CPU-only-app seconds, about $4.17 at list rates for app wall time, not billed usage, recorded in competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/round3-evidence.tar.gz on the work-opt-gemma branch) plus short probe runs for the gpt-oss, Nemotron and Mistral rows. None of the final reported numbers ran on Modal. Lovable generated one public writeup page at https://halo-tokenizer-track-record.lovable.app, including its page structure, results table, method section and limits section; that page is the Best use of Lovable entry, and no measurement ran there. The optimization-track writeup is also published as a Hugging Face Space at https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-opt-tokenizer-writeup.
 
 ## What it builds on
 
