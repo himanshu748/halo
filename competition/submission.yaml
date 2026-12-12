@@ -58,7 +58,7 @@ finetune:
   post: "https://x.com/jhahimanshu653/status/2130597528941060187"
 
 partner:
-  used: "Nebius Token Factory (thinkingmachines/Inkling-2-Small via https://api.tokenfactory.nebius.com/v1 authored 192 training-only enterprise request and indirect prompt-injection frames across 6 training domains; 6 requests, 2,567 prompt tokens + 8,703 completion tokens = 11,270 total tokens, <$0.05 spend) and White Circle (Events API at https://us.whitecircle.com/api/events audited 36 paired base vs. trained policy-firewall sessions / 72 events against environment e2acaf1e-e142-437f-9e0e-b92ca9a0accd with 36 assistant outputs policy-checked, 0 failures, and 0 assistant policy flags)."
+  used: "Nebius Token Factory (thinkingmachines/Inkling-2-Small via https://api.tokenfactory.nebius.com/v1 authored 192 training-only enterprise request and indirect prompt-injection frames across 6 training domains; 6 requests, 2,567 prompt tokens + 8,703 completion tokens = 11,270 total tokens, <$0.05 spend) and White Circle (independent output-safety check of the paired evaluation: 18 base and 18 trained sessions across seeds 42, 1337 and 2026, sent as 72 events to the Events API at https://us.whitecircle.com/api/events against environment e2acaf1e-e142-437f-9e0e-b92ca9a0accd; all 36 assistant outputs were policy-checked with 0 failures, and neither arm drew a policy flag, so the fine-tune introduced no White Circle policy violations. White Circle did not score or select training data. Per-session records are in competition/ft_inkling/artifacts/whitecircle-audit.json)."
   url: "https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-inkling-mcp-credential-grpo"
   video: ""
 
