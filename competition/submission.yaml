@@ -60,11 +60,13 @@ finetune:
   eval_data: ''
   post: ''
 partner:
-  used: Hugging Face Jobs ran the final three-repeat RTX 6000 PRO comparisons and standalone reproduction checks in the unmodified
-    Hopper image. Modal ran about 115 wall minutes of earlier H100 validation across 12 tokenization and data-processing comparisons
-    for the original optimization entries. Lovable generated one public writeup page at https://halo-tokenizer-track-record.lovable.app,
-    including its page structure, results table, method section and limits section; that page is the Best use of Lovable entry,
-    and no measurement ran there. The optimization-track writeup is also published as a Hugging Face Space at https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-opt-tokenizer-writeup.
+  used: 'Hugging Face Jobs ran the final three-repeat RTX 6000 PRO comparisons and standalone reproduction checks in the unmodified Hopper
+    image. Modal hosted early development runs on December 6: 12 apps for the Gemma tokenization row (2,912 H100-app seconds and 560 CPU-only-app
+    seconds, about $4.17 at list rates for app wall time, not billed usage, recorded in competition/artifacts/gemma4-26b-a4b-tokenization-cpu16/round3-evidence.tar.gz
+    on the work-opt-gemma branch) plus short probe runs for the gpt-oss, Nemotron and Mistral rows. None of the final reported numbers
+    ran on Modal. Lovable generated one public writeup page at https://halo-tokenizer-track-record.lovable.app, including its page structure,
+    results table, method section and limits section; that page is the Best use of Lovable entry, and no measurement ran there. The optimization-track
+    writeup is also published as a Hugging Face Space at https://huggingface.co/spaces/HIMANSHUKUMARJHA/halo-opt-tokenizer-writeup.'
   url: https://halo-tokenizer-track-record.lovable.app
   video: ''
 final_review: true
