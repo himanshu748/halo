@@ -54,7 +54,7 @@ The exact wrapper reproduced both headline scores in **11.40 min** from the base
 
 Firecrawl scraped eight dated eCFR Title 36 XML endpoints: five for training, one for validation, and two for testing. The collector saves the URLs, public-domain notice, response hashes, and section excerpts in `competition/ft_gemma/web-sources.json`. The build script checks both source sections and generated excerpts for exact and near duplicates across splits.
 
-Modal hosted the H100 smoke tests, the 150-step Halo SFT run, and the six paired base-versus-adapter evaluations: three greedy repeats and three sampled runs.
+Modal hosted the H100 work on December 6: the smoke tests (one failed before its first optimizer step), the 150-step Halo SFT run (136.5 s of training), the six paired base-versus-adapter evaluations (three greedy repeats and three sampled runs) and one evaluation-only rerun. Those Modal apps metered $1.07478300 in total, as recorded in the committed trajectory.
 
 ## Acknowledgment
 
