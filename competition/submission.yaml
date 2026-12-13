@@ -28,7 +28,7 @@ track: "ft-gemma"
 # Best-use tracks this project also enters, one per partner platform you used:
 #   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
 # They aren't separate projects. Each is judged on its own.
-partner_tracks: ["firecrawl", "modal"]
+partner_tracks: ["firecrawl"]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
 title: "Evidence-grounded policy extraction with Gemma 4"
@@ -57,16 +57,17 @@ run:
   command: >-
     bash -eu -c 'd=$(mktemp -d /tmp/halo-ft-gemma.XXXXXXXX); trap "rm -rf -- \"$d\"" EXIT;
     repo=$PWD; p="$d/competition/ft_gemma"; mkdir -p "$p";
-    src=https://raw.githubusercontent.com/himanshu748/halo/e1de3cf5325cf519882fc2a2c8689b8e9bf6bb32/competition/ft_gemma;
-    for f in build_web_data.py collect_firecrawl.py evaluate.py scoring.py web-sources.json policy-sft.yaml; do curl -fsSL "$src/$f" -o "$p/$f"; done;
-    (cd "$d"; PYTHONPATH="$d" python -m competition.ft_gemma.build_web_data --sources "$p/web-sources.json" --output "$d/data");
+    src=https://raw.githubusercontent.com/himanshu748/halo/e44b3a324c94b598bca8398ab9685f43c16f97a0/competition/ft_gemma;
+    for f in build_web_data.py collect_firecrawl.py evaluate.py scoring.py policy-sft.yaml; do curl -fsSL "$src/$f" -o "$p/$f"; done;
+    curl -fsSL "https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-gemma-ecfr-firecrawl-v2/resolve/0844b9a308ca1c58b26ac262920bd6e9691f1eb3/web-sources-v2.json" -o "$p/web-sources-v2.json";
+    (cd "$d"; PYTHONPATH="$d" python -m competition.ft_gemma.build_web_data --sources "$p/web-sources-v2.json" --output "$d/data" --train-size 3600 --drop-near-held-out);
     sed -e "s|/tmp/halo-ft-gemma-data/|$d/data/|g" -e "s|/tmp/halo-ft-gemma-checkpoints|$d/checkpoints|g" "$p/policy-sft.yaml" > "$d/policy-sft.yaml";
     PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$repo" python scripts/training/sft.py "$d/policy-sft.yaml";
-    cd "$d"; PYTHONPATH="$d" python -m competition.ft_gemma.evaluate --adapter "$d/checkpoints/checkpoint-150" --data "$d/data/test.jsonl" --output /tmp/halo-ft-gemma-scores.json'
+    cd "$d"; PYTHONPATH="$d" python -m competition.ft_gemma.evaluate --adapter "$d/checkpoints/checkpoint-450" --data "$d/data/test.jsonl" --output /tmp/halo-ft-gemma-scores.json'
   config: "competition/ft_gemma/policy-sft.yaml"
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: "H100"
-  minutes: 11.40  # Cold-cache wall time from the exact base checkout
+  hardware: "H200"
+  minutes: 10.0  # 450-step Halo SFT (3.81 min) + 6 paired evals on one H200
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -79,37 +80,37 @@ result:
   metric: "Greedy strict JSON exact match including clause evidence"
   unit: "fraction"
   baseline: 0.0
-  value: 0.9166666666666666
+  value: 0.9285714285714286
   repeats: 3
   seed: 64831
-  conditions: "One H100; 84 held-out regulatory items and 24 GSM8K items; paired seeds 64831, 64832 and 64833; batch 16 and 120 generated tokens maximum. Headline uses greedy decoding; sampled runs use temperature 0.7 and top-p 0.95. Lenient scoring extracts the first JSON object but applies the same schema. Per-seed scores and population standard deviations are in artifacts/scores.json under competition/ft_gemma. SFT subprocess wall time: 136.528 seconds."
+  conditions: "One H200 (Hugging Face Jobs); 3,600 training rows from 122 Firecrawl-scraped eCFR URLs across six CFR titles (14, 33, 36, 43, 49, 50) with near-held-out filtering; exact same 84 held-out Title 36 regulatory test items and 24 GSM8K items as v1; paired seeds 64831, 64832 and 64833; batch 16 and 120 generated tokens maximum. Headline uses greedy decoding; sampled runs use temperature 0.7 and top-p 0.95. Lenient scoring extracts the first JSON object but applies the same schema. Per-seed scores and population standard deviations are in artifacts/scores.json (test) and artifacts/val-scores.json (validation, 1.000 strict exact match) under competition/ft_gemma. 450-step Halo SFT runtime: 228.5 seconds."
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
   points:
-    - {label: "Greedy: Strict exact match", baseline: 0.0, value: 0.9166666666666666}
-    - {label: "Greedy: Lenient exact match", baseline: 0.17857142857142858, value: 0.9166666666666666}
-    - {label: "Greedy: Strict valid JSON", baseline: 0.0, value: 1.0}
-    - {label: "Greedy: Lenient valid JSON", baseline: 0.32142857142857145, value: 1.0}
-    - {label: "Greedy: Strict field accuracy", baseline: 0.0, value: 0.9682539682539683}
-    - {label: "Greedy: Lenient field accuracy", baseline: 0.26587301587301587, value: 0.9682539682539683}
-    - {label: "Greedy: Strict evidence accuracy", baseline: 0.0, value: 0.9761904761904762}
-    - {label: "Greedy: Lenient evidence accuracy", baseline: 0.26587301587301587, value: 0.9761904761904762}
-    - {label: "Greedy: Strict abstention recall", baseline: 0.0, value: 0.9626865671641791}
-    - {label: "Greedy: Lenient abstention recall", baseline: 0.208955223880597, value: 0.9626865671641791}
+    - {label: "Greedy: Strict exact match", baseline: 0.0, value: 0.9285714285714286}
+    - {label: "Greedy: Lenient exact match", baseline: 0.14285714285714285, value: 0.9285714285714286}
+    - {label: "Greedy: Strict valid JSON", baseline: 0.0, value: 0.9880952380952381}
+    - {label: "Greedy: Lenient valid JSON", baseline: 0.27380952380952384, value: 0.9880952380952381}
+    - {label: "Greedy: Strict field accuracy", baseline: 0.0, value: 0.9642857142857143}
+    - {label: "Greedy: Lenient field accuracy", baseline: 0.2222222222222222, value: 0.9642857142857143}
+    - {label: "Greedy: Strict evidence accuracy", baseline: 0.0, value: 0.9722222222222222}
+    - {label: "Greedy: Lenient evidence accuracy", baseline: 0.2222222222222222, value: 0.9722222222222222}
+    - {label: "Greedy: Strict abstention recall", baseline: 0.0, value: 0.9552238805970149}
+    - {label: "Greedy: Lenient abstention recall", baseline: 0.1865671641791045, value: 0.9552238805970149}
     - {label: "Greedy: GSM8K accuracy", baseline: 0.125, value: 0.125}
-    - {label: "Sampled mean: Strict exact match", baseline: 0.0, value: 0.9047619047619048}
-    - {label: "Sampled mean: Lenient exact match", baseline: 0.19444444444444445, value: 0.9047619047619048}
+    - {label: "Sampled mean: Strict exact match", baseline: 0.0, value: 0.9404761904761905}
+    - {label: "Sampled mean: Lenient exact match", baseline: 0.18253968253968253, value: 0.9404761904761905}
     - {label: "Sampled mean: Strict valid JSON", baseline: 0.0, value: 0.996031746031746}
-    - {label: "Sampled mean: Lenient valid JSON", baseline: 0.30158730158730157, value: 0.996031746031746}
-    - {label: "Sampled mean: Strict field accuracy", baseline: 0.0, value: 0.9603174603174603}
-    - {label: "Sampled mean: Lenient field accuracy", baseline: 0.26190476190476186, value: 0.9603174603174603}
-    - {label: "Sampled mean: Strict evidence accuracy", baseline: 0.0, value: 0.9695767195767195}
-    - {label: "Sampled mean: Lenient evidence accuracy", baseline: 0.26190476190476186, value: 0.9695767195767195}
-    - {label: "Sampled mean: Strict abstention recall", baseline: 0.0, value: 0.9552238805970149}
-    - {label: "Sampled mean: Lenient abstention recall", baseline: 0.208955223880597, value: 0.9552238805970149}
-    - {label: "Sampled mean: GSM8K accuracy", baseline: 0.1388888888888889, value: 0.125}
+    - {label: "Sampled mean: Lenient valid JSON", baseline: 0.29365079365079366, value: 0.996031746031746}
+    - {label: "Sampled mean: Strict field accuracy", baseline: 0.0, value: 0.9735449735449735}
+    - {label: "Sampled mean: Lenient field accuracy", baseline: 0.2526455026455027, value: 0.9735449735449735}
+    - {label: "Sampled mean: Strict evidence accuracy", baseline: 0.0, value: 0.9814814814814815}
+    - {label: "Sampled mean: Lenient evidence accuracy", baseline: 0.2526455026455027, value: 0.9814814814814815}
+    - {label: "Sampled mean: Strict abstention recall", baseline: 0.0, value: 0.9676616915422885}
+    - {label: "Sampled mean: Lenient abstention recall", baseline: 0.21144278606965175, value: 0.9676616915422885}
+    - {label: "Sampled mean: GSM8K accuracy", baseline: 0.1388888888888889, value: 0.1388888888888889}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -132,14 +133,14 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: "https://huggingface.co/HIMANSHUKUMARJHA/halo-gemma-4-e2b-regulatory-lora/tree/99d6b248f7e79cd4a19792e740e95a6d309217be"
+  checkpoint: "https://huggingface.co/HIMANSHUKUMARJHA/halo-gemma-4-e2b-regulatory-lora-v2/tree/94bb43b00032b349b688720d899203bc14ffecbb"
   recipe: "competition/ft_gemma/policy-sft.yaml"
   command: "python scripts/training/sft.py competition/ft_gemma/policy-sft.yaml"
-  dataset: "https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-gemma-policy-extraction/tree/7995afd53e84a39512b3f68bcb0d3e7569900c53"
+  dataset: "https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-gemma-ecfr-firecrawl-v2/tree/0844b9a308ca1c58b26ac262920bd6e9691f1eb3"
   dataset_code: "competition/ft_gemma/build_web_data.py"
   generated_with: []
-  eval_command: "python -m competition.ft_gemma.evaluate --adapter HIMANSHUKUMARJHA/halo-gemma-4-e2b-regulatory-lora --adapter-revision 99d6b248f7e79cd4a19792e740e95a6d309217be --dataset-revision 7995afd53e84a39512b3f68bcb0d3e7569900c53 --output /tmp/halo-ft-gemma-scores.json"
-  eval_data: "https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-gemma-policy-extraction/blob/7995afd53e84a39512b3f68bcb0d3e7569900c53/test.jsonl"
+  eval_command: "python -m competition.ft_gemma.evaluate --adapter HIMANSHUKUMARJHA/halo-gemma-4-e2b-regulatory-lora-v2 --adapter-revision 94bb43b00032b349b688720d899203bc14ffecbb --dataset-revision 0844b9a308ca1c58b26ac262920bd6e9691f1eb3 --output /tmp/halo-ft-gemma-scores.json"
+  eval_data: "https://huggingface.co/datasets/HIMANSHUKUMARJHA/halo-gemma-ecfr-firecrawl-v2/blob/0844b9a308ca1c58b26ac262920bd6e9691f1eb3/data/test.jsonl"
   post: "https://x.com/jhahimanshu653/status/2130593781414330686"              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
@@ -149,7 +150,7 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: "Firecrawl scraped eight dated, public-domain eCFR Title 36 endpoints: five for training, one for validation, and two for held-out evaluation. Modal hosted the H100 work on December 6: the smoke tests (one failed before its first optimizer step), the 150-step Halo SFT run (136.5 s of training), the six paired base-versus-adapter evaluations (three greedy and three sampled) and one evaluation-only rerun. Those Modal apps metered $1.07478300 in total, as recorded in the committed trajectory."
+  used: "Firecrawl scraped 122 dated, public-domain eCFR XML endpoints across six CFR titles (Titles 14, 33, 36, 43, 49, and 50): 8 initial Title 36 parts (5 train, 1 validation, 2 held-out test) plus a 114-page Firecrawl batch export (job 0999b37833578de2b4512e28) for training, yielding 4,122 sections and 3,600 training rows after near-held-out filtering while keeping the validation and test splits byte-identical to v1. The v2 450-step Halo SFT run (228.5 s) and paired evaluations ran on Hugging Face Jobs (one H200); the earlier v1 150-step run ran on Modal (one H100, $1.07478300 metered), so Modal is removed from partner_tracks for this v2 entry."
   url: ""           # where to look at what you built, for example a demo
   video: ""
 
@@ -193,8 +194,9 @@ artifacts:
   - "competition/ft_gemma/artifacts/train.log"
   - "competition/ft_gemma/artifacts/eval.log"
   - "competition/ft_gemma/artifacts/scores.json"
-agents: [{name: "Devin Sidekick", model: "Not disclosed by the runtime"}]
-notes: "The historical checkout-local reproduce.sh completed in a cold 6.88 minutes (412.8 s) on one H100. The current run.command, including pinned harness download, training and paired evaluation, took 11.40 minutes (684.052 s) from the exact base checkout and an empty Hugging Face cache on one H100. The two timings are from separate runs."
+  - "competition/ft_gemma/artifacts/val-scores.json"
+agents: [{name: "Devin Sidekick", model: "Not disclosed by the runtime"}, {name: "Claude", model: "Opus 5.5"}, {name: "Devin", model: "Not disclosed by the runtime"}]
+notes: "v2 expands training data via a 114-page Firecrawl batch export across six eCFR titles (3,600 training rows, 450 SFT steps, 228.5 s on one H200 via Hugging Face Jobs) while keeping the validation (32 rows, 100.0% strict exact match) and test (84 rows, 92.86% greedy / 94.05% sampled strict exact match) splits byte-identical to v1. Historical v1 cold rerun evidence on Modal H100 remains in cold-judge-rerun.json."
 limitations: "Invalid JSON gets no extraction credit. Results measure format compliance as well as fact extraction; they do not establish legal interpretation or broad arithmetic performance."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
