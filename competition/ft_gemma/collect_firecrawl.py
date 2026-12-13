@@ -22,7 +22,7 @@ FACT = re.compile(
 )
 
 
-def extract_sections(raw, part, split, url):
+def extract_sections(raw, part, split, url, title=36):
     root = ET.fromstring(raw)
     digest = hashlib.sha256(raw.encode()).hexdigest()
     sections = []
@@ -33,8 +33,10 @@ def extract_sections(raw, part, split, url):
             blocks = [paragraph] if len(paragraph) <= 530 else re.split(r"(?<=[.;])\s+", paragraph)
             clauses.extend(block for block in blocks if 40 <= len(block) <= 530)
         if clauses:
+            # Other titles reuse part numbers (50 CFR 13 beside the held-out 36 CFR 13), so their IDs carry the title.
+            source_id = section.attrib["N"] if title == 36 else f"{title}-{section.attrib['N']}"
             sections.append({
-                "split": split, "source_id": section.attrib["N"], "part": part, "url": url, "license": LICENSE,
+                "split": split, "source_id": source_id, "title": title, "part": part, "url": url, "license": LICENSE,
                 "response_sha256": digest, "clauses": clauses,
             })
     if not sections:
@@ -55,10 +57,34 @@ def scrape(job):
     return extract_sections(raw, part, split, url)
 
 
+def sections_from_export(path):
+    """Training sections from a Firecrawl batch-job JSONL export of eCFR part XML."""
+    sections = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        row = json.loads(line)
+        if row["status"] != "completed":
+            raise ValueError(f"Firecrawl op {row['op_id']} did not complete: {row['error']}")
+        match = re.search(r"/title-(\d+)\.xml\?part=(\w+)$", row["url"])
+        title, part = int(match[1]), match[2]
+        if title == 36 and part in {str(p) for parts in (PARTS["validation"], PARTS["test"]) for p in parts}:
+            raise ValueError(f"Export holds held-out part 36 CFR {part}")
+        raw = json.loads(row["content"])["rawHtml"]
+        sections.extend(extract_sections(raw, part, "train", row["url"], title=title))
+    return sections
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--export", type=Path, help="extend --base-sources with a Firecrawl batch export")
+    parser.add_argument("--base-sources", type=Path)
     args = parser.parse_args()
+    if args.export:
+        base = json.loads(args.base_sources.read_text())
+        added = sections_from_export(args.export)
+        args.output.write_text(json.dumps(base + added, indent=1, ensure_ascii=False) + "\n")
+        sys.stdout.write(f"{len(base)} base sections + {len(added)} Firecrawl export sections\n")
+        return
     jobs = [(split, part) for split, parts in PARTS.items() for part in parts]
     with ThreadPoolExecutor(max_workers=3) as workers:
         sections = [section for result in workers.map(scrape, jobs) for section in result]

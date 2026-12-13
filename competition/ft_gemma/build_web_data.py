@@ -39,6 +39,24 @@ def validate_splits(groups, text_key, level):
         sys.stdout.write(f"{left} vs {right}: max {level} shingle similarity {score:.3f}\n")
 
 
+def drop_near_held_out(documents, threshold=0.5):
+    """Drop training sources whose 5-gram Jaccard with any validation or test source reaches threshold."""
+    def grams(doc):
+        words = re.findall(r"\w+", " ".join(doc["clauses"]).casefold())
+        return set(zip(*(words[i:] for i in range(5)), strict=False))
+
+    held = [grams(doc) for doc in documents if doc["split"] != "train"]
+    kept = []
+    for doc in documents:
+        if doc["split"] == "train":
+            mine = grams(doc)
+            if any(len(mine & other) / max(1, len(mine | other)) >= threshold for other in held):
+                continue
+        kept.append(doc)
+    sys.stdout.write(f"dropped {len(documents) - len(kept)} training sources near a held-out source\n")
+    return kept
+
+
 def queries(clauses):
     for index, clause in enumerate(clauses):
         for match in FACT.finditer(clause):
@@ -84,7 +102,9 @@ def build_row(doc, docs, rng):
         evidence[field], fields[field] = matches[0] if matches else (None, None)
     if not any(value is not None for value in fields.values()):
         return None
-    document = "\n".join([f"36 CFR § {doc['source_id']}", *(
+    title = doc.get("title", 36)
+    section = doc["source_id"] if title == 36 else doc["source_id"].split("-", 1)[1]
+    document = "\n".join([f"{title} CFR § {section}", *(
         f"[C{i:02d}] {clause}" for i, clause in enumerate(selected, 1)
     )])
     questions = "\n".join(f"{field}: {left} ___ {right}" for field, (left, right) in zip(FIELDS, items, strict=True))
@@ -97,12 +117,13 @@ def build_row(doc, docs, rng):
     }
 
 
-def build_dataset(documents, output):
+def build_dataset(documents, output, train_size=SPLIT_SIZE["train"]):
+    sizes = {**SPLIT_SIZE, "train": train_size}
     splits = {name: [doc for doc in documents if doc["split"] == name and list(queries(doc["clauses"]))]
-              for name in SPLIT_SIZE}
+              for name in sizes}
     validate_splits(splits, lambda doc: " ".join(doc["clauses"]), "source")
     examples = {}
-    for offset, (name, count) in enumerate(SPLIT_SIZE.items()):
+    for offset, (name, count) in enumerate(sizes.items()):
         rng = random.Random(SEED + offset)
         subset = splits[name]
         if len(subset) < 3:
@@ -128,9 +149,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sources", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--train-size", type=int, default=SPLIT_SIZE["train"])
+    parser.add_argument("--drop-near-held-out", action="store_true")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
-    build_dataset(json.loads(args.sources.read_text()), args.output)
+    documents = json.loads(args.sources.read_text())
+    if args.drop_near_held_out:
+        documents = drop_near_held_out(documents)
+    build_dataset(documents, args.output, args.train_size)
 
 
 if __name__ == "__main__":
