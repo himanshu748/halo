@@ -1,32 +1,13 @@
-╭─ Modal Warning ──────────────────────────────────────────────────────────────╮
-│ Your Modal token [REDACTED] expires in 11h. Run `modal token  │
-│ new` to create a replacement.                                                │
-╰──────────────────────────────────────────────────────────────────────────────╯
-✓ Initialized. View run at
-https://modal.com/apps/jhahimanshu653/main/ap-lb2jjfa4dZBUKmcNTKeAEQ
-✓ Created objects.
-├── ✓ Uploaded /home/ubuntu/repos/halo-private/competition/ft_gemma/modal_run.py
-├── ✓ Uploaded /home/ubuntu/repos/halo-private/competition/ft_gemma
-├── ✓ Created Function smoke.
-├── ✓ Created Function fit.
-└── ✓ Created Function evaluate.
-train vs validation: max source shingle similarity 0.091
-train vs test: max source shingle similarity 0.036
-validation vs test: max source shingle similarity 0.015
-train vs validation: max example shingle similarity 0.129
-train vs test: max example shingle similarity 0.130
-validation vs test: max example shingle similarity 0.016
-train: 1200 rows, 72 sources, sha256=63c782392200d8ec3c7bc7928ae87b992f539a2df41aba5bff919c9cee4bea86
-validation: 32 rows, 6 sources, sha256=1dbf5971497b951396093efec727b44f0526535fa9e7e3f05fc764f135cc2c2a
-test: 84 rows, 39 sources, sha256=fd62324e2cb5539131e877f992e161bfa15001e436d0a77714cee30d6b97e473
 /usr/local/lib/python3.12/dist-packages/transformers/training_args.py:1541: FutureWarning: `gradient_checkpointing` is deprecated and will be removed in v6. Use `activation_checkpointing` instead.
   warnings.warn(f"`{old}` is deprecated and will be removed in v6. Use `{new}` instead.", FutureWarning)
 /usr/local/lib/python3.12/dist-packages/transformers/training_args.py:1541: FutureWarning: `gradient_checkpointing_kwargs` is deprecated and will be removed in v6. Use `activation_checkpointing_kwargs` instead.
   warnings.warn(f"`{old}` is deprecated and will be removed in v6. Use `{new}` instead.", FutureWarning)
-[INFO|training_args.py:1845] 2026-12-06 08:56:14,793 >> PyTorch: setting up devices
-12/06/2026 08:56:14 - INFO - halo.runtime.filesystem - Shared-filesystem scope: {'DIST_SHARED_FILESYSTEM': 'shared', 'DIST_INPUT_SHARED_FILESYSTEM': 'shared', 'DIST_OUTPUT_SHARED_FILESYSTEM': 'shared'} (set DIST_SHARED_FILESYSTEM=0 for per-node local storage).
-[INFO|configuration_utils.py:1037] 2026-12-06 08:56:15,648 >> loading configuration file config.json from cache at /results/hf/hub/models--google--gemma-4-E2B-it/snapshots/4adf15748de9e1a0097b6274cee9c15836c41c37/config.json
-[INFO|configuration_utils.py:1109] 2026-12-06 08:56:15,655 >> Model config Gemma4Config {
+[INFO|training_args.py:1845] 2026-12-13 02:31:05,258 >> PyTorch: setting up devices
+12/13/2026 02:31:05 - INFO - halo.runtime.filesystem - Shared-filesystem scope: {'DIST_SHARED_FILESYSTEM': 'shared', 'DIST_INPUT_SHARED_FILESYSTEM': 'shared', 'DIST_OUTPUT_SHARED_FILESYSTEM': 'shared'} (set DIST_SHARED_FILESYSTEM=0 for per-node local storage).
+
+config.json:   0%|          | 0.00/4.95k [00:00<?, ?B/s][Aconfig.json: 100%|██████████| 4.95k/4.95k [00:00<00:00, 26.8MB/s]
+[INFO|configuration_utils.py:1037] 2026-12-13 02:31:05,801 >> loading configuration file config.json from cache at /root/.cache/huggingface/hub/models--google--gemma-4-E2B-it/snapshots/4adf15748de9e1a0097b6274cee9c15836c41c37/config.json
+[INFO|configuration_utils.py:1109] 2026-12-13 02:31:05,808 >> Model config Gemma4Config {
   "architectures": [
     "Gemma4ForConditionalGeneration"
   ],
@@ -207,8 +188,8 @@ test: 84 rows, 39 sources, sha256=fd62324e2cb5539131e877f992e161bfa15001e436d0a7
   "vision_soft_tokens_per_image": 280
 }
 
-[INFO|configuration_utils.py:1037] 2026-12-06 08:56:15,656 >> loading configuration file config.json from cache at /results/hf/hub/models--google--gemma-4-E2B-it/snapshots/4adf15748de9e1a0097b6274cee9c15836c41c37/config.json
-[INFO|configuration_utils.py:1109] 2026-12-06 08:56:15,663 >> Model config Gemma4Config {
+[INFO|configuration_utils.py:1037] 2026-12-13 02:31:05,808 >> loading configuration file config.json from cache at /root/.cache/huggingface/hub/models--google--gemma-4-E2B-it/snapshots/4adf15748de9e1a0097b6274cee9c15836c41c37/config.json
+[INFO|configuration_utils.py:1109] 2026-12-13 02:31:05,814 >> Model config Gemma4Config {
   "architectures": [
     "Gemma4ForConditionalGeneration"
   ],
@@ -389,32 +370,30 @@ test: 84 rows, 39 sources, sha256=fd62324e2cb5539131e877f992e161bfa15001e436d0a7
   "vision_soft_tokens_per_image": 280
 }
 
-12/06/2026 08:56:16 - INFO - halo.distributed.parallelism_config - ============================================================
+12/13/2026 02:31:05 - INFO - halo.distributed.parallelism_config - ============================================================
 PARALLELISM: DATA PARALLEL
   World: 1 (1 nodes × 1 GPUs)
   Data parallel: 1 distinct batches
   Gradient sync: 1 ranks
 ============================================================
-12/06/2026 08:56:16 - INFO - halo.data.pipeline.coordinated_map - [loading dataset /tmp/halo-ft-gemma-data/train.jsonl] Main (rank 0)...
-12/06/2026 08:56:16 - INFO - halo.data.sources.loading - Loading dataset from local file: /tmp/halo-ft-gemma-data/train.jsonl
+12/13/2026 02:31:05 - INFO - halo.data.pipeline.coordinated_map - [loading dataset /root/.cache/huggingface/hub/datasets--HIMANSHUKUMARJHA--halo-gemma-ecfr-firecrawl-v2/snapshots/0844b9a308ca1c58b26ac262920bd6e9691f1eb3/data/train.jsonl] Main (rank 0)...
+12/13/2026 02:31:05 - INFO - halo.data.sources.loading - Loading dataset from local file: /root/.cache/huggingface/hub/datasets--HIMANSHUKUMARJHA--halo-gemma-ecfr-firecrawl-v2/snapshots/0844b9a308ca1c58b26ac262920bd6e9691f1eb3/data/train.jsonl
 
-Generating train split: 0 examples [00:00, ? examples/s]
-Generating train split: 1200 examples [00:00, 15008.02 examples/s]
-12/06/2026 08:56:16 - INFO - halo.data.pipeline.coordinated_map - [loading dataset /tmp/halo-ft-gemma-data/train.jsonl] Main (rank 0) completed
-12/06/2026 08:56:16 - INFO - halo.data.pipeline.coordinated_map - [filter operation (filtering empty messages (train))] Main (rank 0)...
+Generating train split: 0 examples [00:00, ? examples/s][AGenerating train split: 3600 examples [00:00, 97596.17 examples/s]
+12/13/2026 02:31:06 - INFO - halo.data.pipeline.coordinated_map - [loading dataset /root/.cache/huggingface/hub/datasets--HIMANSHUKUMARJHA--halo-gemma-ecfr-firecrawl-v2/snapshots/0844b9a308ca1c58b26ac262920bd6e9691f1eb3/data/train.jsonl] Main (rank 0) completed
+12/13/2026 02:31:06 - INFO - halo.data.pipeline.coordinated_map - [filter operation (filtering empty messages (train))] Main (rank 0)...
 
-filtering empty messages (train):   0%|          | 0/1200 [00:00<?, ? examples/s]
-filtering empty messages (train): 100%|██████████| 1200/1200 [00:00<00:00, 55942.70 examples/s]
-12/06/2026 08:56:16 - INFO - halo.data.pipeline.coordinated_map - [filter operation (filtering empty messages (train))] Main (rank 0) completed
-12/06/2026 08:56:16 - INFO - halo.data.sources.corpus - Normalizing dataset schemas before concatenation...
-12/06/2026 08:56:16 - INFO - halo.data.sources.corpus - Concatenating 1 training datasets
-12/06/2026 08:56:16 - WARNING - halo.data.sources.corpus - Dataset /tmp/halo-ft-gemma-data/train.jsonl has no test split, using first 100 samples as test
-12/06/2026 08:56:16 - INFO - halo.data.sources.loading - Training data after schema normalization: 1200
-12/06/2026 08:56:16 - INFO - halo.data.sources.loading - Columns in training dataset: ['source_id', 'url', 'document', 'messages']
-12/06/2026 08:56:16 - INFO - halo.data.sources.loading - Test data after schema normalization: 100
-12/06/2026 08:56:16 - INFO - halo.data.sources.loading - Columns in test dataset: ['source_id', 'url', 'document', 'messages']
-[INFO|configuration_utils.py:1037] 2026-12-06 08:56:16,976 >> loading configuration file config.json from cache at /results/hf/hub/models--google--gemma-4-E2B-it/snapshots/4adf15748de9e1a0097b6274cee9c15836c41c37/config.json
-[INFO|configuration_utils.py:1109] 2026-12-06 08:56:16,983 >> Model config Gemma4Config {
+filtering empty messages (train):   0%|          | 0/3600 [00:00<?, ? examples/s][Afiltering empty messages (train): 100%|██████████| 3600/3600 [00:00<00:00, 75671.14 examples/s]
+12/13/2026 02:31:06 - INFO - halo.data.pipeline.coordinated_map - [filter operation (filtering empty messages (train))] Main (rank 0) completed
+12/13/2026 02:31:06 - INFO - halo.data.sources.corpus - Normalizing dataset schemas before concatenation...
+12/13/2026 02:31:06 - INFO - halo.data.sources.corpus - Concatenating 1 training datasets
+12/13/2026 02:31:06 - WARNING - halo.data.sources.corpus - Dataset /root/.cache/huggingface/hub/datasets--HIMANSHUKUMARJHA--halo-gemma-ecfr-firecrawl-v2/snapshots/0844b9a308ca1c58b26ac262920bd6e9691f1eb3/data/train.jsonl has no test split, using first 100 samples as test
+12/13/2026 02:31:06 - INFO - halo.data.sources.loading - Training data after schema normalization: 3600
+12/13/2026 02:31:06 - INFO - halo.data.sources.loading - Columns in training dataset: ['source_id', 'url', 'document', 'messages']
+12/13/2026 02:31:06 - INFO - halo.data.sources.loading - Test data after schema normalization: 100
+12/13/2026 02:31:06 - INFO - halo.data.sources.loading - Columns in test dataset: ['source_id', 'url', 'document', 'messages']
+[INFO|configuration_utils.py:1037] 2026-12-13 02:31:06,370 >> loading configuration file config.json from cache at /root/.cache/huggingface/hub/models--google--gemma-4-E2B-it/snapshots/4adf15748de9e1a0097b6274cee9c15836c41c37/config.json
+[INFO|configuration_utils.py:1109] 2026-12-13 02:31:06,377 >> Model config Gemma4Config {
   "architectures": [
     "Gemma4ForConditionalGeneration"
   ],
@@ -595,11 +574,15 @@ filtering empty messages (train): 100%|██████████| 1200/1200
   "vision_soft_tokens_per_image": 280
 }
 
-[INFO|processing_utils.py:1513] 2026-12-06 08:56:18,411 >> loading configuration file processor_config.json from cache at /results/hf/hub/models--google--gemma-4-E2B-it/snapshots/4adf15748de9e1a0097b6274cee9c15836c41c37/processor_config.json
-[INFO|processing_utils.py:1513] 2026-12-06 08:56:18,470 >> loading configuration file processor_config.json from cache at /results/hf/hub/models--google--gemma-4-E2B-it/snapshots/4adf15748de9e1a0097b6274cee9c15836c41c37/processor_config.json
-[INFO|feature_extraction_utils.py:555] 2026-12-06 08:56:18,509 >> loading configuration file preprocessor_config.json from cache at None
-[INFO|feature_extraction_utils.py:555] 2026-12-06 08:56:18,512 >> loading configuration file preprocessor_config.json from cache at None
-[INFO|feature_extraction_utils.py:594] 2026-12-06 08:56:18,513 >> Feature extractor Gemma4AudioFeatureExtractor {
+
+processor_config.json:   0%|          | 0.00/1.69k [00:00<?, ?B/s][Aprocessor_config.json: 100%|██████████| 1.69k/1.69k [00:00<00:00, 11.6MB/s]
+
+chat_template.jinja:   0%|          | 0.00/18.6k [00:00<?, ?B/s][Achat_template.jinja: 100%|██████████| 18.6k/18.6k [00:00<00:00, 61.1MB/s]
+[INFO|processing_utils.py:1513] 2026-12-13 02:31:07,216 >> loading configuration file processor_config.json from cache at /root/.cache/huggingface/hub/models--google--gemma-4-E2B-it/snapshots/4adf15748de9e1a0097b6274cee9c15836c41c37/processor_config.json
+[INFO|processing_utils.py:1513] 2026-12-13 02:31:07,314 >> loading configuration file processor_config.json from cache at /root/.cache/huggingface/hub/models--google--gemma-4-E2B-it/snapshots/4adf15748de9e1a0097b6274cee9c15836c41c37/processor_config.json
+[INFO|feature_extraction_utils.py:555] 2026-12-13 02:31:07,403 >> loading configuration file preprocessor_config.json from cache at None
+[INFO|feature_extraction_utils.py:555] 2026-12-13 02:31:07,405 >> loading configuration file preprocessor_config.json from cache at None
+[INFO|feature_extraction_utils.py:594] 2026-12-13 02:31:07,406 >> Feature extractor Gemma4AudioFeatureExtractor {
   "dither": 0.0,
   "feature_extractor_type": "Gemma4AudioFeatureExtractor",
   "feature_size": 128,
@@ -621,9 +604,9 @@ filtering empty messages (train): 100%|██████████| 1200/1200
   "sampling_rate": 16000
 }
 
-[INFO|image_processing_base.py:360] 2026-12-06 08:56:18,514 >> loading configuration file preprocessor_config.json from cache at None
-[INFO|image_processing_base.py:360] 2026-12-06 08:56:18,517 >> loading configuration file preprocessor_config.json from cache at None
-[INFO|image_processing_base.py:401] 2026-12-06 08:56:18,517 >> Image processor Gemma4ImageProcessor {
+[INFO|image_processing_base.py:360] 2026-12-13 02:31:07,407 >> loading configuration file preprocessor_config.json from cache at None
+[INFO|image_processing_base.py:360] 2026-12-13 02:31:07,409 >> loading configuration file preprocessor_config.json from cache at None
+[INFO|image_processing_base.py:401] 2026-12-13 02:31:07,410 >> Image processor Gemma4ImageProcessor {
   "do_convert_rgb": true,
   "do_normalize": false,
   "do_rescale": true,
@@ -647,8 +630,8 @@ filtering empty messages (train): 100%|██████████| 1200/1200
   "rescale_factor": 0.00392156862745098
 }
 
-[INFO|configuration_utils.py:1037] 2026-12-06 08:56:18,518 >> loading configuration file config.json from cache at /results/hf/hub/models--google--gemma-4-E2B-it/snapshots/4adf15748de9e1a0097b6274cee9c15836c41c37/config.json
-[INFO|configuration_utils.py:1109] 2026-12-06 08:56:18,524 >> Model config Gemma4Config {
+[INFO|configuration_utils.py:1037] 2026-12-13 02:31:07,410 >> loading configuration file config.json from cache at /root/.cache/huggingface/hub/models--google--gemma-4-E2B-it/snapshots/4adf15748de9e1a0097b6274cee9c15836c41c37/config.json
+[INFO|configuration_utils.py:1109] 2026-12-13 02:31:07,416 >> Model config Gemma4Config {
   "architectures": [
     "Gemma4ForConditionalGeneration"
   ],
@@ -829,9 +812,15 @@ filtering empty messages (train): 100%|██████████| 1200/1200
   "vision_soft_tokens_per_image": 280
 }
 
-[INFO|video_processing_utils.py:425] 2026-12-06 08:56:20,818 >> loading configuration file video_preprocessor_config.json from cache at None
-[INFO|video_processing_utils.py:425] 2026-12-06 08:56:20,823 >> loading configuration file video_preprocessor_config.json from cache at None
-[INFO|video_processing_utils.py:466] 2026-12-06 08:56:20,823 >> Video processor Gemma4VideoProcessor {
+
+tokenizer_config.json:   0%|          | 0.00/3.08k [00:00<?, ?B/s][Atokenizer_config.json: 100%|██████████| 3.08k/3.08k [00:00<00:00, 24.8MB/s]
+
+tokenizer.json: reconstructing file:   0%|          |  0.00B / 32.2MB            [Atokenizer.json: downloading bytes:           |  0.00B            tokenizer.json: downloading bytes: ▏         |  624kB, 1.65kB/s  
+tokenizer.json: reconstructing file:  43%|████▎     | 14.0MB / 32.2MB            [Atokenizer.json: downloading bytes: ██████████| 8.75MB,  816kB/s  tokenizer.json: downloading bytes: ██████████| 8.75MB,  816kB/s  
+tokenizer.json: reconstructing file: 100%|██████████| 32.2MB / 32.2MB, 3.05MB/s  
+[INFO|video_processing_utils.py:425] 2026-12-13 02:31:12,426 >> loading configuration file video_preprocessor_config.json from cache at None
+[INFO|video_processing_utils.py:425] 2026-12-13 02:31:12,430 >> loading configuration file video_preprocessor_config.json from cache at None
+[INFO|video_processing_utils.py:466] 2026-12-13 02:31:12,430 >> Video processor Gemma4VideoProcessor {
   "do_convert_rgb": true,
   "do_normalize": true,
   "do_rescale": true,
@@ -857,7 +846,7 @@ filtering empty messages (train): 100%|██████████| 1200/1200
   "video_processor_type": "Gemma4VideoProcessor"
 }
 
-[INFO|processing_utils.py:1588] 2026-12-06 08:56:20,824 >> Processor Gemma4Processor:
+[INFO|processing_utils.py:1588] 2026-12-13 02:31:12,431 >> Processor Gemma4Processor:
 - feature_extractor: Gemma4AudioFeatureExtractor {
   "dither": 0.0,
   "feature_extractor_type": "Gemma4AudioFeatureExtractor",
@@ -905,30 +894,30 @@ filtering empty messages (train): 100%|██████████| 1200/1200
 }
 
 - tokenizer: GemmaTokenizer(name_or_path='google/gemma-4-E2B-it', vocab_size=262144, model_max_length=1000000000000000019884624838656, padding_side='left', truncation_side='right', special_tokens={'bos_token': '<bos>', 'eos_token': '<eos>', 'unk_token': '<unk>', 'pad_token': '<pad>', 'mask_token': '<mask>', 'audio_token': '<|audio|>', 'boa_token': '<|audio>', 'boi_token': '<|image>', 'eoa_token': '<audio|>', 'eoc_token': '<channel|>', 'eoi_token': '<image|>', 'eot_token': '<turn|>', 'escape_token': '<|"|>', 'etc_token': '<tool_call|>', 'etd_token': '<tool|>', 'etr_token': '<tool_response|>', 'image_token': '<|image|>', 'soc_token': '<|channel>', 'sot_token': '<|turn>', 'stc_token': '<|tool_call>', 'std_token': '<|tool>', 'str_token': '<|tool_response>', 'think_token': '<|think|>'}, added_tokens_decoder={
-        0: AddedToken("<pad>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        1: AddedToken("<eos>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        2: AddedToken("<bos>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        3: AddedToken("<unk>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        4: AddedToken("<mask>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        46: AddedToken("<|tool>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        47: AddedToken("<tool|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        48: AddedToken("<|tool_call>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        49: AddedToken("<tool_call|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        50: AddedToken("<|tool_response>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        51: AddedToken("<tool_response|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        52: AddedToken("<|"|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        98: AddedToken("<|think|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        100: AddedToken("<|channel>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        101: AddedToken("<channel|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        105: AddedToken("<|turn>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        106: AddedToken("<turn|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        255999: AddedToken("<|image>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        256000: AddedToken("<|audio>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        258880: AddedToken("<|image|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        258881: AddedToken("<|audio|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        258882: AddedToken("<image|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        258883: AddedToken("<audio|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        258884: AddedToken("<|video|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	0: AddedToken("<pad>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	1: AddedToken("<eos>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	2: AddedToken("<bos>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	3: AddedToken("<unk>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	4: AddedToken("<mask>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	46: AddedToken("<|tool>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	47: AddedToken("<tool|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	48: AddedToken("<|tool_call>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	49: AddedToken("<tool_call|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	50: AddedToken("<|tool_response>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	51: AddedToken("<tool_response|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	52: AddedToken("<|"|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	98: AddedToken("<|think|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	100: AddedToken("<|channel>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	101: AddedToken("<channel|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	105: AddedToken("<|turn>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	106: AddedToken("<turn|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	255999: AddedToken("<|image>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	256000: AddedToken("<|audio>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	258880: AddedToken("<|image|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	258881: AddedToken("<|audio|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	258882: AddedToken("<image|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	258883: AddedToken("<audio|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	258884: AddedToken("<|video|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
 })
 - video_processor: Gemma4VideoProcessor {
   "do_convert_rgb": true,
@@ -1034,10 +1023,38 @@ filtering empty messages (train): 100%|██████████| 1200/1200
 }
 
 
-Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]
-Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 1762.39it/s]
-[INFO|configuration_utils.py:1037] 2026-12-06 08:56:20,908 >> loading configuration file config.json from cache at /results/hf/hub/models--google--gemma-4-E2B-it/snapshots/4adf15748de9e1a0097b6274cee9c15836c41c37/config.json
-[INFO|configuration_utils.py:1109] 2026-12-06 08:56:20,915 >> Model config Gemma4Config {
+Downloading bytes:           |  0.00B            [A
+Reconstructing (incomplete total...): |          |  0.00B /  0.00B            [A
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s][A
+Reconstructing (incomplete total...):   0%|          |  0.00B / 10.2GB            [A
+Reconstructing (incomplete total...):   0%|          |  0.00B / 10.2GB            [A
+Reconstructing (incomplete total...):   0%|          | 1.57kB / 10.2GB            [A
+Reconstructing (incomplete total...):   0%|          | 29.5kB / 10.2GB            [A
+Downloading bytes:           | 1.63MB,   ???B/s  [A
+Reconstructing (incomplete total...):   0%|          |  331kB / 10.2GB            [A
+Downloading bytes: ▏         |  213MB, 1.60MB/s  [A
+Reconstructing (incomplete total...):   6%|▌         |  571MB / 10.2GB,  233kB/s  [A
+Downloading bytes: ▋         |  662MB,  124MB/s  [A
+Reconstructing (incomplete total...):  11%|█         | 1.14GB / 10.2GB,  260MB/s  [A
+Downloading bytes: █▌        | 1.58GB,  271MB/s  [A
+Downloading bytes: ██▌       | 2.61GB,  526MB/s  [A
+Reconstructing (incomplete total...):  26%|██▌       | 2.68GB / 10.2GB,  354MB/s  [A
+Downloading bytes: ███▋      | 3.76GB,  706MB/s  [A
+Reconstructing (incomplete total...):  36%|███▌      | 3.69GB / 10.2GB,  690MB/s  [A
+Downloading bytes: ████▊     | 4.94GB,  856MB/s  [A
+Reconstructing (incomplete total...):  50%|█████     | 5.16GB / 10.2GB,  787MB/s  [A
+Downloading bytes: █████▊    | 6.00GB,  959MB/s  [A
+Reconstructing (incomplete total...):  66%|██████▌   | 6.78GB / 10.2GB,  965MB/s  [A
+Downloading bytes: ██████▉   | 7.16GB,  988MB/s  [A
+Reconstructing (incomplete total...):  81%|████████▏ | 8.33GB / 10.2GB, 1.03GB/s  [A
+Downloading bytes: ████████▏ | 8.34GB, 1.04GB/s  [A
+Reconstructing (incomplete total...): 100%|█████████▉| 10.2GB / 10.2GB, 1.14GB/s  [A
+Fetching 9 files: 100%|██████████| 9/9 [00:11<00:00,  1.23s/it][AFetching 9 files: 100%|██████████| 9/9 [00:11<00:00,  1.23s/it]
+
+Downloading bytes: ██████████| 8.66GB, 1.09GB/s  [A
+Download complete: ██████████| 8.66GB, 1.09GB/s  [A
+Reconstruction complete: 100%|██████████| 10.2GB / 10.2GB, 1.34GB/s               [A[INFO|configuration_utils.py:1037] 2026-12-13 02:31:23,597 >> loading configuration file config.json from cache at /root/.cache/huggingface/hub/models--google--gemma-4-E2B-it/snapshots/4adf15748de9e1a0097b6274cee9c15836c41c37/config.json
+[INFO|configuration_utils.py:1109] 2026-12-13 02:31:23,603 >> Model config Gemma4Config {
   "architectures": [
     "Gemma4ForConditionalGeneration"
   ],
@@ -1218,13 +1235,13 @@ Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 1762.39
   "vision_soft_tokens_per_image": 280
 }
 
-12/06/2026 08:56:20 - WARNING - halo.models.attention.backend_setup - cuDNN SDPA is off on this SM 9.0 GPU: cuDNN 9.19.0 returns NaN in the query gradient of a masked call at a key length 64 mod 128 (pytorch/pytorch#196678), which a padded batch hits as a skipped optimizer step. Masked SDPA calls run the mem-efficient kernel instead. cuDNN 9.26.0 lifts this.
-12/06/2026 08:56:20 - INFO - halo.model_loading.liger.dispatch - Liger Kernel not available for model_type=gemma4; falling back to text sub-config model_type=gemma4_text (toolkit applier)
-12/06/2026 08:56:20 - INFO - halo.model_loading.liger.dispatch - Applying Liger Kernel for gemma4_text: {'rope': False, 'cross_entropy': True, 'fused_linear_cross_entropy': False, 'rms_norm': True, 'geglu': True}
-12/06/2026 08:56:20 - INFO - halo.model_loading.liger.applier - Liger Kernel applied to gemma4_text: apply_liger_kernel_to_gemma4_text(), RMSNorm(Gemma4RMSNorm), GLU(Gemma4TextMLP), CrossEntropy
-12/06/2026 08:56:20 - INFO - halo.model_loading.liger.dispatch - ✓ Liger Kernel applied for gemma4_text
-[INFO|configuration_utils.py:1037] 2026-12-06 08:56:20,946 >> loading configuration file config.json from cache at /results/hf/hub/models--google--gemma-4-E2B-it/snapshots/4adf15748de9e1a0097b6274cee9c15836c41c37/config.json
-[INFO|configuration_utils.py:1109] 2026-12-06 08:56:20,953 >> Model config Gemma4Config {
+12/13/2026 02:31:23 - WARNING - halo.models.attention.backend_setup - cuDNN SDPA is off on this SM 9.0 GPU: cuDNN 9.19.0 returns NaN in the query gradient of a masked call at a key length 64 mod 128 (pytorch/pytorch#196678), which a padded batch hits as a skipped optimizer step. Masked SDPA calls run the mem-efficient kernel instead. cuDNN 9.26.0 lifts this.
+12/13/2026 02:31:23 - INFO - halo.model_loading.liger.dispatch - Liger Kernel not available for model_type=gemma4; falling back to text sub-config model_type=gemma4_text (toolkit applier)
+12/13/2026 02:31:23 - INFO - halo.model_loading.liger.dispatch - Applying Liger Kernel for gemma4_text: {'rope': False, 'cross_entropy': True, 'fused_linear_cross_entropy': False, 'rms_norm': True, 'geglu': True}
+12/13/2026 02:31:23 - INFO - halo.model_loading.liger.applier - Liger Kernel applied to gemma4_text: apply_liger_kernel_to_gemma4_text(), RMSNorm(Gemma4RMSNorm), GLU(Gemma4TextMLP), CrossEntropy
+12/13/2026 02:31:23 - INFO - halo.model_loading.liger.dispatch - ✓ Liger Kernel applied for gemma4_text
+[INFO|configuration_utils.py:1037] 2026-12-13 02:31:23,632 >> loading configuration file config.json from cache at /root/.cache/huggingface/hub/models--google--gemma-4-E2B-it/snapshots/4adf15748de9e1a0097b6274cee9c15836c41c37/config.json
+[INFO|configuration_utils.py:1109] 2026-12-13 02:31:23,638 >> Model config Gemma4Config {
   "architectures": [
     "Gemma4ForConditionalGeneration"
   ],
@@ -1405,8 +1422,10 @@ Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 1762.39
   "vision_soft_tokens_per_image": 280
 }
 
-[INFO|modeling_utils.py:764] 2026-12-06 08:56:22,959 >> loading weights file model.safetensors from cache at /results/hf/hub/models--google--gemma-4-E2B-it/snapshots/4adf15748de9e1a0097b6274cee9c15836c41c37/model.safetensors
-[INFO|configuration_utils.py:1154] 2026-12-06 08:56:22,962 >> Generate config GenerationConfig {
+Download complete: ██████████| 8.66GB, 1.09GB/s  
+Reconstruction complete: 100%|██████████| 10.2GB / 10.2GB, 1.34GB/s  
+[INFO|modeling_utils.py:764] 2026-12-13 02:31:26,369 >> loading weights file model.safetensors from cache at /root/.cache/huggingface/hub/models--google--gemma-4-E2B-it/snapshots/4adf15748de9e1a0097b6274cee9c15836c41c37/model.safetensors
+[INFO|configuration_utils.py:1154] 2026-12-13 02:31:26,372 >> Generate config GenerationConfig {
   "eos_token_id": [
     1,
     106
@@ -1416,21 +1435,10 @@ Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 1762.39
 }
 
 
-Loading weights:   0%|          | 0/1951 [00:00<?, ?it/s]
-Loading weights:  11%|█         | 206/1951 [00:00<00:00, 1914.43it/s]
-Loading weights:  22%|██▏       | 429/1951 [00:00<00:00, 2036.66it/s]
-Loading weights:  32%|███▏      | 633/1951 [00:00<00:00, 2013.62it/s]
-Loading weights:  43%|████▎     | 835/1951 [00:02<00:05, 210.08it/s]
-Loading weights:  49%|████▉     | 961/1951 [00:02<00:04, 246.26it/s]
-Loading weights:  54%|█████▍    | 1059/1951 [00:03<00:03, 262.66it/s]
-Loading weights:  58%|█████▊    | 1136/1951 [00:03<00:02, 274.66it/s]
-Loading weights:  61%|██████▏   | 1199/1951 [00:03<00:02, 274.96it/s]
-Loading weights:  64%|██████▍   | 1251/1951 [00:03<00:02, 284.98it/s]
-Loading weights:  66%|██████▋   | 1297/1951 [00:03<00:02, 300.94it/s]
-Loading weights:  82%|████████▏ | 1598/1951 [00:04<00:00, 703.63it/s]
-Loading weights: 100%|██████████| 1951/1951 [00:04<00:00, 475.83it/s]
-[INFO|configuration_utils.py:1110] 2026-12-06 08:56:28,139 >> loading configuration file generation_config.json from cache at /results/hf/hub/models--google--gemma-4-E2B-it/snapshots/4adf15748de9e1a0097b6274cee9c15836c41c37/generation_config.json
-[INFO|configuration_utils.py:1154] 2026-12-06 08:56:28,139 >> Generate config GenerationConfig {
+Loading weights:   0%|          | 0/1951 [00:00<?, ?it/s][A
+Loading weights:  50%|████▉     | 970/1951 [00:01<00:01, 969.07it/s][ALoading weights: 100%|██████████| 1951/1951 [00:01<00:00, 1302.78it/s]
+[INFO|configuration_utils.py:1110] 2026-12-13 02:31:28,285 >> loading configuration file generation_config.json from cache at /root/.cache/huggingface/hub/models--google--gemma-4-E2B-it/snapshots/4adf15748de9e1a0097b6274cee9c15836c41c37/generation_config.json
+[INFO|configuration_utils.py:1154] 2026-12-13 02:31:28,286 >> Generate config GenerationConfig {
   "bos_token_id": 2,
   "do_sample": true,
   "eos_token_id": [
@@ -1444,39 +1452,39 @@ Loading weights: 100%|██████████| 1951/1951 [00:04<00:00, 47
   "top_p": 0.95
 }
 
-12/06/2026 08:56:28 - INFO - halo.model_loading.buffer_repair - Fixed 3 rotary embedding inv_freq buffer(s) to float32
-12/06/2026 08:56:28 - INFO - halo.model_loading.buffer_repair - Fixed 2 non-persistent buffer(s)
-12/06/2026 08:56:28 - INFO - halo.model_loading.parallel.loader - Model loaded with standard DDP
-12/06/2026 08:56:28 - INFO - halo.entrypoints.model_setup - Loaded VLM model: Gemma4ForConditionalGeneration
-/workspace/halo/model_loading/parallel/peft_setup.py:304: UserWarning: Excluded 100 of 200 lora_target_modules matches from PEFT injection — 100 hold their weight in a child module (e.g. model.vision_tower.encoder.layers.0.self_attn.q_proj, a Gemma4ClippableLinear, whose weight is in its child linear: target q_proj.linear). No stock LoRA adapter fits those; the other 100 module(s) are adapted.
+12/13/2026 02:31:28 - INFO - halo.model_loading.buffer_repair - Fixed 3 rotary embedding inv_freq buffer(s) to float32
+12/13/2026 02:31:28 - INFO - halo.model_loading.buffer_repair - Fixed 2 non-persistent buffer(s)
+12/13/2026 02:31:28 - INFO - halo.model_loading.parallel.loader - Model loaded with standard DDP
+12/13/2026 02:31:28 - INFO - halo.entrypoints.model_setup - Loaded VLM model: Gemma4ForConditionalGeneration
+/tmp/w/halo/model_loading/parallel/peft_setup.py:305: UserWarning: Excluded 100 of 200 lora_target_modules matches from PEFT injection — 100 hold their weight in a child module (e.g. model.vision_tower.encoder.layers.0.self_attn.q_proj, a Gemma4ClippableLinear, whose weight is in its child linear: target q_proj.linear). No stock LoRA adapter fits those; the other 100 module(s) are adapted.
   _exclude_unadaptable_lora_targets(model, peft_config, matched)
-12/06/2026 08:56:28 - INFO - halo.entrypoints.model_setup - Tokenizer: GemmaTokenizer(name_or_path='google/gemma-4-E2B-it', vocab_size=262144, model_max_length=1024, padding_side='right', truncation_side='right', special_tokens={'bos_token': '<bos>', 'eos_token': '<eos>', 'unk_token': '<unk>', 'pad_token': '<pad>', 'mask_token': '<mask>', 'audio_token': '<|audio|>', 'boa_token': '<|audio>', 'boi_token': '<|image>', 'eoa_token': '<audio|>', 'eoc_token': '<channel|>', 'eoi_token': '<image|>', 'eot_token': '<turn|>', 'escape_token': '<|"|>', 'etc_token': '<tool_call|>', 'etd_token': '<tool|>', 'etr_token': '<tool_response|>', 'image_token': '<|image|>', 'soc_token': '<|channel>', 'sot_token': '<|turn>', 'stc_token': '<|tool_call>', 'std_token': '<|tool>', 'str_token': '<|tool_response>', 'think_token': '<|think|>'}, added_tokens_decoder={
-        0: AddedToken("<pad>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        1: AddedToken("<eos>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        2: AddedToken("<bos>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        3: AddedToken("<unk>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        4: AddedToken("<mask>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        46: AddedToken("<|tool>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        47: AddedToken("<tool|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        48: AddedToken("<|tool_call>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        49: AddedToken("<tool_call|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        50: AddedToken("<|tool_response>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        51: AddedToken("<tool_response|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        52: AddedToken("<|"|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        98: AddedToken("<|think|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        100: AddedToken("<|channel>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        101: AddedToken("<channel|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        105: AddedToken("<|turn>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        106: AddedToken("<turn|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        255999: AddedToken("<|image>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        256000: AddedToken("<|audio>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        258880: AddedToken("<|image|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        258881: AddedToken("<|audio|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        258882: AddedToken("<image|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        258883: AddedToken("<audio|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
-        258884: AddedToken("<|video|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+12/13/2026 02:31:28 - INFO - halo.entrypoints.model_setup - Tokenizer: GemmaTokenizer(name_or_path='google/gemma-4-E2B-it', vocab_size=262144, model_max_length=1024, padding_side='right', truncation_side='right', special_tokens={'bos_token': '<bos>', 'eos_token': '<eos>', 'unk_token': '<unk>', 'pad_token': '<pad>', 'mask_token': '<mask>', 'audio_token': '<|audio|>', 'boa_token': '<|audio>', 'boi_token': '<|image>', 'eoa_token': '<audio|>', 'eoc_token': '<channel|>', 'eoi_token': '<image|>', 'eot_token': '<turn|>', 'escape_token': '<|"|>', 'etc_token': '<tool_call|>', 'etd_token': '<tool|>', 'etr_token': '<tool_response|>', 'image_token': '<|image|>', 'soc_token': '<|channel>', 'sot_token': '<|turn>', 'stc_token': '<|tool_call>', 'std_token': '<|tool>', 'str_token': '<|tool_response>', 'think_token': '<|think|>'}, added_tokens_decoder={
+	0: AddedToken("<pad>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	1: AddedToken("<eos>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	2: AddedToken("<bos>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	3: AddedToken("<unk>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	4: AddedToken("<mask>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	46: AddedToken("<|tool>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	47: AddedToken("<tool|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	48: AddedToken("<|tool_call>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	49: AddedToken("<tool_call|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	50: AddedToken("<|tool_response>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	51: AddedToken("<tool_response|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	52: AddedToken("<|"|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	98: AddedToken("<|think|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	100: AddedToken("<|channel>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	101: AddedToken("<channel|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	105: AddedToken("<|turn>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	106: AddedToken("<turn|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	255999: AddedToken("<|image>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	256000: AddedToken("<|audio>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	258880: AddedToken("<|image|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	258881: AddedToken("<|audio|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	258882: AddedToken("<image|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	258883: AddedToken("<audio|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
+	258884: AddedToken("<|video|>", rstrip=False, lstrip=False, single_word=False, normalized=False, special=True),
 })
-12/06/2026 08:56:28 - INFO - halo.entrypoints.model_setup - Model config: Gemma4Config {
+12/13/2026 02:31:28 - INFO - halo.entrypoints.model_setup - Model config: Gemma4Config {
   "_halo_liger_applied_config": {
     "cross_entropy": true,
     "fused_linear_cross_entropy": false,
@@ -1673,71 +1681,52 @@ Loading weights: 100%|██████████| 1951/1951 [00:04<00:00, 47
   "vision_soft_tokens_per_image": 280
 }
 
-12/06/2026 08:56:28 - WARNING - halo.data.pipeline.map_cache_key - Dataset-map cache fingerprint for build_chat_row_processor.<locals>.process_row skips a value of type dict it cannot fingerprint — changes to that value will NOT invalidate the cache. If it affects the map output, thread it through cache_key_extras.
-12/06/2026 08:56:31 - INFO - halo.data.pipeline.coordinated_map - [map operation (Processing dataset)] Main (rank 0)...
+12/13/2026 02:31:28 - WARNING - halo.data.pipeline.map_cache_key - Dataset-map cache fingerprint for build_chat_row_processor.<locals>.process_row skips a value of type dict it cannot fingerprint — changes to that value will NOT invalidate the cache. If it affects the map output, thread it through cache_key_extras.
+12/13/2026 02:31:31 - INFO - halo.data.pipeline.coordinated_map - [map operation (Processing dataset)] Main (rank 0)...
 
-Processing dataset (num_proc=15):   0%|          | 0/1200 [00:00<?, ? examples/s]
-Processing dataset (num_proc=15):   0%|          | 1/1200 [00:02<45:59,  2.30s/ examples]
-Processing dataset (num_proc=15):  10%|█         | 123/1200 [00:02<00:15, 70.98 examples/s]
-Processing dataset (num_proc=15):  21%|██        | 247/1200 [00:02<00:06, 156.11 examples/s]
-Processing dataset (num_proc=15):  34%|███▍      | 406/1200 [00:02<00:02, 289.10 examples/s]
-Processing dataset (num_proc=15):  48%|████▊     | 570/1200 [00:02<00:01, 442.07 examples/s]
-Processing dataset (num_proc=15):  57%|█████▋    | 685/1200 [00:02<00:01, 482.90 examples/s]
-Processing dataset (num_proc=15):  73%|███████▎  | 880/1200 [00:03<00:00, 668.24 examples/s]
-Processing dataset (num_proc=15):  84%|████████▍ | 1005/1200 [00:03<00:00, 733.06 examples/s]
-Processing dataset (num_proc=15):  97%|█████████▋| 1162/1200 [00:03<00:00, 880.87 examples/s]
-Processing dataset (num_proc=15): 100%|██████████| 1200/1200 [00:03<00:00, 321.17 examples/s]
+Processing dataset (num_proc=17):   0%|          | 0/3600 [00:00<?, ? examples/s][A
+Processing dataset (num_proc=17):   0%|          | 1/3600 [00:02<2:01:19,  2.02s/ examples][A
+Processing dataset (num_proc=17):  66%|██████▌   | 2383/3600 [00:03<00:01, 984.87 examples/s][AProcessing dataset (num_proc=17): 100%|██████████| 3600/3600 [00:03<00:00, 951.29 examples/s]
 
-Processing dataset (num_proc=15):   0%|          | 0/100 [00:00<?, ? examples/s]
-Processing dataset (num_proc=15):   1%|          | 1/100 [00:02<03:27,  2.10s/ examples]
-Processing dataset (num_proc=15):  15%|█▌        | 15/100 [00:02<00:09,  9.07 examples/s]
-Processing dataset (num_proc=15):  22%|██▏       | 22/100 [00:02<00:05, 13.72 examples/s]
-Processing dataset (num_proc=15):  43%|████▎     | 43/100 [00:02<00:01, 29.87 examples/s]
-Processing dataset (num_proc=15):  64%|██████▍   | 64/100 [00:02<00:00, 47.21 examples/s]
-Processing dataset (num_proc=15):  77%|███████▋  | 77/100 [00:02<00:00, 56.42 examples/s]
-Processing dataset (num_proc=15):  89%|████████▉ | 89/100 [00:03<00:00, 61.84 examples/s]
-Processing dataset (num_proc=15): 100%|██████████| 100/100 [00:03<00:00, 29.08 examples/s]
-12/06/2026 08:56:42 - INFO - halo.data.pipeline.coordinated_map - [map operation (Processing dataset)] Main (rank 0) completed
-12/06/2026 08:56:42 - INFO - halo.data.pipeline.coordinated_map - [filter operation (filtering rejected input_ids)] Main (rank 0)...
+Processing dataset (num_proc=17):   0%|          | 0/100 [00:00<?, ? examples/s][A
+Processing dataset (num_proc=17):   1%|          | 1/100 [00:02<03:30,  2.13s/ examples][A
+Processing dataset (num_proc=17):  85%|████████▌ | 85/100 [00:03<00:00, 33.70 examples/s][AProcessing dataset (num_proc=17): 100%|██████████| 100/100 [00:03<00:00, 28.20 examples/s]
+12/13/2026 02:31:43 - INFO - halo.data.pipeline.coordinated_map - [map operation (Processing dataset)] Main (rank 0) completed
+12/13/2026 02:31:43 - INFO - halo.data.pipeline.coordinated_map - [filter operation (filtering rejected input_ids)] Main (rank 0)...
 
-filtering rejected input_ids (num_proc=15):   0%|          | 0/1200 [00:00<?, ? examples/s]
-filtering rejected input_ids (num_proc=15):   7%|▋         | 80/1200 [00:00<00:06, 180.37 examples/s]
-filtering rejected input_ids (num_proc=15): 100%|██████████| 1200/1200 [00:00<00:00, 1810.85 examples/s]
+filtering rejected input_ids (num_proc=17):   0%|          | 0/3600 [00:00<?, ? examples/s][Afiltering rejected input_ids (num_proc=17): 100%|██████████| 3600/3600 [00:00<00:00, 3892.23 examples/s]
 
-filtering rejected input_ids (num_proc=15):   0%|          | 0/100 [00:00<?, ? examples/s]
-filtering rejected input_ids (num_proc=15):   7%|▋         | 7/100 [00:00<00:06, 13.60 examples/s]
-filtering rejected input_ids (num_proc=15): 100%|██████████| 100/100 [00:00<00:00, 133.71 examples/s]
-12/06/2026 08:56:44 - INFO - halo.data.pipeline.coordinated_map - [filter operation (filtering rejected input_ids)] Main (rank 0) completed
-12/06/2026 08:56:44 - INFO - halo.data.pipeline.rejected_rows - Filtered out 0/1300 examples (0.0%) rejected during processing (checked via input_ids)
-12/06/2026 08:56:44 - INFO - halo.data.collators.factory - 📝 Using DataCollatorForCompletionOnlyLM
-12/06/2026 08:56:44 - INFO - halo.entrypoints.data_setup - Example(s) from train dataset:
-12/06/2026 08:56:44 - INFO - halo.entrypoints.data_setup - {'input_ids': [2, 105, 2364, 107, 2542, 1546, 4188, 236764, 5727, 528, 506, 9724, 1548, 699, 506, 9456, 4957, 52011, 236761, 28253, 506, 12989, 76610, 236761, 9657, 7121, 886, 10434, 2495, 607, 13272, 1550, 236779, 236770, 236764, 1550, 236779, 236778, 236764, 1550, 236779, 236800, 236764, 532, 4914, 236761, 669, 1806, 2979, 1921, 577, 25630, 653, 2303, 768, 506, 76610, 1677, 711, 4583, 236761, 38018, 563, 614, 2495, 607, 1724, 1638, 1806, 1550, 13272, 236793, 2583, 506, 11584, 20751, 5853, 236764, 653, 2303, 1056, 506, 1550, 563, 2303, 236761, 108, 2394, 236779, 236770, 236787, 532, 1769, 236772, 22313, 2863, 711, 577, 1603, 2351, 52551, 6172, 529, 28439, 236761, 107, 2394, 236779, 236778, 236787, 197717, 506, 18393, 1921, 4595, 2351, 496, 52551, 6172, 12344, 12425, 529, 506, 18393, 8134, 236761, 107, 2394, 236779, 236800, 236787, 103737, 3577, 3670, 128035, 573, 4890, 1082, 52551, 3885, 236764, 4533, 528, 11024, 1298, 4890, 13443, 108, 236800, 236825, 57955, 7215, 236743, 236778, 236825, 236770, 236761, 236770, 236771, 107, 236840, 236780, 236771, 236770, 236842, 568, 236759, 236768, 29116, 5296, 529, 13762, 2561, 2180, 496, 2803, 1161, 36605, 236761, 107, 236840, 236780, 236771, 236778, 236842, 568, 236748, 236768, 6890, 653, 56293, 529, 4025, 13988, 1804, 16612, 653, 8848, 2180, 496, 2803, 1161, 36605, 236764, 4258, 236764, 10833, 2731, 529, 6675, 236764, 653, 1032, 5267, 36605, 1056, 600, 5267, 36605, 563, 3149, 236761, 107, 236840, 236780, 236771, 236800, 236842, 568, 236804, 236768, 38641, 653, 1699, 496, 1237, 3421, 1458, 236764, 3363, 6530, 236764, 24282, 653, 7500, 20920, 236764, 528, 653, 3541, 496, 91556, 653, 5535, 34889, 3432, 653, 1024, 614, 18191, 2742, 529, 1813, 2180, 496, 2803, 236772, 1930, 36605, 236761, 107, 236840, 236780, 236771, 236812, 236842, 568, 236754, 236768, 3026, 45314, 60724, 13762, 2561, 236764, 103481, 236764, 134288, 236764, 653, 25869, 15006, 1161, 529, 614, 2433, 684, 506, 13988, 6007, 653, 1032, 14812, 653, 6330, 6178, 653, 5085, 580, 4025, 13988, 1804, 16612, 236793, 3930, 182244, 506, 8616, 653, 126853, 529, 1724, 11010, 653, 60724, 506, 2561, 236793, 653, 3930, 182244, 506, 15830, 529, 506, 2561, 2180, 2157, 236761, 107, 236840, 236780, 236771, 236810, 236842, 568, 236744, 236768, 103737, 3577, 3670, 128035, 573, 4890, 1082, 236743, 236832, 236778, 3885, 236764, 4533, 528, 11024, 1298, 4890, 13443, 735, 1010, 19295, 236761, 106, 107, 105, 4368, 107, 14937, 2394, 236779, 236770, 1083, 6455, 2098, 2394, 236779, 236778, 1083, 6455, 2098, 2394, 236779, 236800, 1083, 236832, 236778, 2098, 128010, 68693, 2394, 236779, 236770, 1083, 6455, 2098, 2394, 236779, 236778, 1083, 6455, 2098, 2394, 236779, 236800, 12375, 236780, 236771, 236810, 127096, 106, 107], 'attention_mask': [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]}
-12/06/2026 08:56:44 - INFO - halo.entrypoints.data_setup - Example(s) from test dataset:
-12/06/2026 08:56:44 - INFO - halo.entrypoints.data_setup - {'input_ids': [2, 105, 2364, 107, 2542, 1546, 4188, 236764, 5727, 528, 506, 9724, 1548, 699, 506, 9456, 4957, 52011, 236761, 28253, 506, 12989, 76610, 236761, 9657, 7121, 886, 10434, 2495, 607, 13272, 1550, 236779, 236770, 236764, 1550, 236779, 236778, 236764, 1550, 236779, 236800, 236764, 532, 4914, 236761, 669, 1806, 2979, 1921, 577, 25630, 653, 2303, 768, 506, 76610, 1677, 711, 4583, 236761, 38018, 563, 614, 2495, 607, 1724, 1638, 1806, 1550, 13272, 236793, 2583, 506, 11584, 20751, 5853, 236764, 653, 2303, 1056, 506, 1550, 563, 2303, 236761, 108, 2394, 236779, 236770, 236787, 532, 1769, 236772, 22313, 2863, 711, 577, 1603, 2351, 52551, 6172, 529, 28439, 236761, 107, 2394, 236779, 236778, 236787, 197717, 506, 18393, 1921, 4595, 2351, 496, 52551, 6172, 12344, 12425, 529, 506, 18393, 8134, 236761, 107, 2394, 236779, 236800, 236787, 103737, 3577, 3670, 128035, 573, 4890, 1082, 52551, 3885, 236764, 4533, 528, 11024, 1298, 4890, 13443, 108, 236800, 236825, 57955, 7215, 236743, 236778, 236825, 236770, 236761, 236770, 236771, 107, 236840, 236780, 236771, 236770, 236842, 568, 236759, 236768, 29116, 5296, 529, 13762, 2561, 2180, 496, 2803, 1161, 36605, 236761, 107, 236840, 236780, 236771, 236778, 236842, 568, 236748, 236768, 6890, 653, 56293, 529, 4025, 13988, 1804, 16612, 653, 8848, 2180, 496, 2803, 1161, 36605, 236764, 4258, 236764, 10833, 2731, 529, 6675, 236764, 653, 1032, 5267, 36605, 1056, 600, 5267, 36605, 563, 3149, 236761, 107, 236840, 236780, 236771, 236800, 236842, 568, 236804, 236768, 38641, 653, 1699, 496, 1237, 3421, 1458, 236764, 3363, 6530, 236764, 24282, 653, 7500, 20920, 236764, 528, 653, 3541, 496, 91556, 653, 5535, 34889, 3432, 653, 1024, 614, 18191, 2742, 529, 1813, 2180, 496, 2803, 236772, 1930, 36605, 236761, 107, 236840, 236780, 236771, 236812, 236842, 568, 236754, 236768, 3026, 45314, 60724, 13762, 2561, 236764, 103481, 236764, 134288, 236764, 653, 25869, 15006, 1161, 529, 614, 2433, 684, 506, 13988, 6007, 653, 1032, 14812, 653, 6330, 6178, 653, 5085, 580, 4025, 13988, 1804, 16612, 236793, 3930, 182244, 506, 8616, 653, 126853, 529, 1724, 11010, 653, 60724, 506, 2561, 236793, 653, 3930, 182244, 506, 15830, 529, 506, 2561, 2180, 2157, 236761, 107, 236840, 236780, 236771, 236810, 236842, 568, 236744, 236768, 103737, 3577, 3670, 128035, 573, 4890, 1082, 236743, 236832, 236778, 3885, 236764, 4533, 528, 11024, 1298, 4890, 13443, 735, 1010, 19295, 236761, 106, 107, 105, 4368, 107, 14937, 2394, 236779, 236770, 1083, 6455, 2098, 2394, 236779, 236778, 1083, 6455, 2098, 2394, 236779, 236800, 1083, 236832, 236778, 2098, 128010, 68693, 2394, 236779, 236770, 1083, 6455, 2098, 2394, 236779, 236778, 1083, 6455, 2098, 2394, 236779, 236800, 12375, 236780, 236771, 236810, 127096, 106, 107], 'attention_mask': [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]}
-12/06/2026 08:56:44 - WARNING - accelerate.utils.other - Detected kernel version 4.19.0, which is below the recommended minimum of 5.5.0; this can cause the process to hang. It is recommended to upgrade the kernel to the minimum version or higher.
-12/06/2026 08:56:44 - INFO - halo.trainers.construction.accelerator - Created Accelerator with distributed_type: DistributedType.NO
-12/06/2026 08:56:44 - INFO - halo.trainers.construction.accelerator - Disabled native_amp to prevent fp32 output conversion (avoids OOM for long sequences)
-[INFO|trainer.py:727] 2026-12-06 08:56:44,714 >> max_steps is given, it will override any value given in num_train_epochs
-12/06/2026 08:56:44 - INFO - halo.trainers.distributed_trainer -   Optimizer: AdamWBF16 (stochastic rounding, 6B/param)
-12/06/2026 08:56:44 - INFO - halo.trainers.parallelism.mode_setup -   Aligned 200 trainable PEFT param tensors (adapters + modules_to_save) to torch.bfloat16
-12/06/2026 08:56:44 - INFO - halo.entrypoints.script - Starting SFT training (mode: gmm)...
-12/06/2026 08:56:44 - INFO - halo.entrypoints.script -   DP size: 1
-12/06/2026 08:56:44 - INFO - halo.entrypoints.script -   Attention: eager
-12/06/2026 08:56:44 - INFO - halo.entrypoints.script -   modality: text
-[INFO|trainer.py:1207] 2026-12-06 08:56:45,330 >> The following columns in the Training set don't have a corresponding argument in `PeftModelForCausalLM.forward` and have been ignored: attention_mask. If attention_mask are not expected by `PeftModelForCausalLM.forward`,  you can safely ignore this message.
-12/06/2026 08:56:45 - INFO - halo.optimizers.adamw_bf16 - ✓ AdamWBF16 optimizer: 5.4M bf16 params (SR, fused Triton step, up to 1 per launch), 0.0M fp32 params (standard)
-[INFO|trainer.py:1618] 2026-12-06 08:56:45,374 >> ***** Running training *****
-[INFO|trainer.py:1619] 2026-12-06 08:56:45,374 >>   Num examples = 1,200
-[INFO|trainer.py:1620] 2026-12-06 08:56:45,374 >>   Num Epochs = 1
-[INFO|trainer.py:1621] 2026-12-06 08:56:45,374 >>   Num update steps per epoch = 150
-[INFO|trainer.py:1622] 2026-12-06 08:56:45,374 >>   Instantaneous batch size per device = 4
-[INFO|trainer.py:1625] 2026-12-06 08:56:45,374 >>   Total train batch size (w. parallel, distributed & accumulation) = 8
-[INFO|trainer.py:1626] 2026-12-06 08:56:45,374 >>   Gradient Accumulation steps = 2
-[INFO|trainer.py:1627] 2026-12-06 08:56:45,374 >>   Total optimization steps = 150
-[INFO|trainer.py:1628] 2026-12-06 08:56:45,378 >>   Number of trainable parameters = 5,357,568
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -
+filtering rejected input_ids (num_proc=17):   0%|          | 0/100 [00:00<?, ? examples/s][Afiltering rejected input_ids (num_proc=17): 100%|██████████| 100/100 [00:00<00:00, 126.08 examples/s]
+12/13/2026 02:31:44 - INFO - halo.data.pipeline.coordinated_map - [filter operation (filtering rejected input_ids)] Main (rank 0) completed
+12/13/2026 02:31:44 - INFO - halo.data.pipeline.rejected_rows - Filtered out 0/3700 examples (0.0%) rejected during processing (checked via input_ids)
+12/13/2026 02:31:45 - INFO - halo.data.collators.factory - 📝 Using DataCollatorForCompletionOnlyLM
+12/13/2026 02:31:45 - INFO - halo.entrypoints.data_setup - Example(s) from train dataset:
+12/13/2026 02:31:45 - INFO - halo.entrypoints.data_setup - {'input_ids': [2, 105, 2364, 107, 2542, 1546, 4188, 236764, 5727, 528, 506, 9724, 1548, 699, 506, 9456, 4957, 52011, 236761, 28253, 506, 12989, 76610, 236761, 9657, 7121, 886, 10434, 2495, 607, 13272, 1550, 236779, 236770, 236764, 1550, 236779, 236778, 236764, 1550, 236779, 236800, 236764, 532, 4914, 236761, 669, 1806, 2979, 1921, 577, 25630, 653, 2303, 768, 506, 76610, 1677, 711, 4583, 236761, 38018, 563, 614, 2495, 607, 1724, 1638, 1806, 1550, 13272, 236793, 2583, 506, 11584, 20751, 5853, 236764, 653, 2303, 1056, 506, 1550, 563, 2303, 236761, 108, 2394, 236779, 236770, 236787, 92873, 529, 6675, 573, 496, 2846, 529, 52551, 2668, 653, 919, 236764, 506, 8535, 1921, 120137, 107, 2394, 236779, 236778, 236787, 711, 2344, 1082, 236743, 236800, 236771, 6271, 919, 1082, 52551, 2668, 573, 43660, 5267, 8968, 580, 506, 107, 2394, 236779, 236800, 236787, 568, 236800, 236768, 22282, 531, 506, 1345, 529, 600, 52551, 1719, 2846, 236764, 506, 32684, 6786, 23521, 600, 614, 108, 236812, 236800, 57955, 7215, 236743, 236770, 236832, 236761, 236800, 236800, 236778, 107, 236840, 236780, 236771, 236770, 236842, 568, 236755, 236768, 1637, 506, 68473, 532, 506, 27945, 5370, 614, 7686, 236764, 32684, 6786, 2863, 11006, 496, 5267, 5456, 529, 506, 7686, 532, 735, 506, 68473, 532, 506, 27945, 1519, 625, 236761, 669, 32684, 6786, 2863, 5039, 506, 7686, 531, 66858, 236761, 66858, 236764, 3685, 236764, 56401, 506, 1447, 531, 7020, 506, 27945, 236789, 236751, 14143, 607, 506, 7686, 236761, 107, 236840, 236780, 236771, 236778, 236842, 568, 236753, 236768, 669, 32684, 6786, 2863, 3856, 506, 79327, 529, 784, 1938, 4597, 528, 506, 3003, 529, 506, 73024, 1657, 236761, 2301, 92759, 2863, 51160, 528, 1027, 50124, 525, 1280, 26891, 236764, 6360, 1027, 2354, 236764, 653, 7394, 43880, 1027, 1938, 4597, 528, 506, 3003, 529, 506, 73024, 1657, 2180, 4487, 13196, 529, 506, 2228, 529, 506, 73024, 10345, 236761, 107, 236840, 236780, 236771, 236800, 236842, 568, 236800, 236768, 22282, 531, 506, 1345, 529, 600, 236743, 236825, 236771, 1719, 2846, 236764, 506, 32684, 6786, 23521, 600, 614, 7686, 3914, 577, 8452, 236761, 107, 236840, 236780, 236771, 236812, 236842, 568, 236770, 236768, 16175, 2351, 506, 19595, 529, 506, 3520, 532, 1239, 12159, 8423, 506, 3911, 23469, 40182, 529, 563, 8207, 2351, 614, 10403, 236793, 532, 236764, 107, 236840, 236780, 236771, 236810, 236842, 568, 236763, 236768, 10508, 506, 68473, 532, 506, 27945, 2863, 14309, 528, 506, 73024, 1657, 531, 506, 9489, 4127, 531, 5370, 614, 7686, 653, 1386, 614, 13819, 11179, 600, 614, 7686, 563, 711, 2653, 236761, 106, 107, 105, 4368, 107, 14937, 2394, 236779, 236770, 1083, 6455, 2098, 2394, 236779, 236778, 1083, 6455, 2098, 2394, 236779, 236800, 1083, 236825, 236771, 2098, 128010, 68693, 2394, 236779, 236770, 1083, 6455, 2098, 2394, 236779, 236778, 1083, 6455, 2098, 2394, 236779, 236800, 12375, 236780, 236771, 236800, 127096, 106, 107], 'attention_mask': [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]}
+12/13/2026 02:31:45 - INFO - halo.entrypoints.data_setup - Example(s) from test dataset:
+12/13/2026 02:31:45 - INFO - halo.entrypoints.data_setup - {'input_ids': [2, 105, 2364, 107, 2542, 1546, 4188, 236764, 5727, 528, 506, 9724, 1548, 699, 506, 9456, 4957, 52011, 236761, 28253, 506, 12989, 76610, 236761, 9657, 7121, 886, 10434, 2495, 607, 13272, 1550, 236779, 236770, 236764, 1550, 236779, 236778, 236764, 1550, 236779, 236800, 236764, 532, 4914, 236761, 669, 1806, 2979, 1921, 577, 25630, 653, 2303, 768, 506, 76610, 1677, 711, 4583, 236761, 38018, 563, 614, 2495, 607, 1724, 1638, 1806, 1550, 13272, 236793, 2583, 506, 11584, 20751, 5853, 236764, 653, 2303, 1056, 506, 1550, 563, 2303, 236761, 108, 2394, 236779, 236770, 236787, 92873, 529, 6675, 573, 496, 2846, 529, 52551, 2668, 653, 919, 236764, 506, 8535, 1921, 120137, 107, 2394, 236779, 236778, 236787, 711, 2344, 1082, 236743, 236800, 236771, 6271, 919, 1082, 52551, 2668, 573, 43660, 5267, 8968, 580, 506, 107, 2394, 236779, 236800, 236787, 568, 236800, 236768, 22282, 531, 506, 1345, 529, 600, 52551, 1719, 2846, 236764, 506, 32684, 6786, 23521, 600, 614, 108, 236812, 236800, 57955, 7215, 236743, 236770, 236832, 236761, 236800, 236800, 236778, 107, 236840, 236780, 236771, 236770, 236842, 568, 236755, 236768, 1637, 506, 68473, 532, 506, 27945, 5370, 614, 7686, 236764, 32684, 6786, 2863, 11006, 496, 5267, 5456, 529, 506, 7686, 532, 735, 506, 68473, 532, 506, 27945, 1519, 625, 236761, 669, 32684, 6786, 2863, 5039, 506, 7686, 531, 66858, 236761, 66858, 236764, 3685, 236764, 56401, 506, 1447, 531, 7020, 506, 27945, 236789, 236751, 14143, 607, 506, 7686, 236761, 107, 236840, 236780, 236771, 236778, 236842, 568, 236753, 236768, 669, 32684, 6786, 2863, 3856, 506, 79327, 529, 784, 1938, 4597, 528, 506, 3003, 529, 506, 73024, 1657, 236761, 2301, 92759, 2863, 51160, 528, 1027, 50124, 525, 1280, 26891, 236764, 6360, 1027, 2354, 236764, 653, 7394, 43880, 1027, 1938, 4597, 528, 506, 3003, 529, 506, 73024, 1657, 2180, 4487, 13196, 529, 506, 2228, 529, 506, 73024, 10345, 236761, 107, 236840, 236780, 236771, 236800, 236842, 568, 236800, 236768, 22282, 531, 506, 1345, 529, 600, 236743, 236825, 236771, 1719, 2846, 236764, 506, 32684, 6786, 23521, 600, 614, 7686, 3914, 577, 8452, 236761, 107, 236840, 236780, 236771, 236812, 236842, 568, 236770, 236768, 16175, 2351, 506, 19595, 529, 506, 3520, 532, 1239, 12159, 8423, 506, 3911, 23469, 40182, 529, 563, 8207, 2351, 614, 10403, 236793, 532, 236764, 107, 236840, 236780, 236771, 236810, 236842, 568, 236763, 236768, 10508, 506, 68473, 532, 506, 27945, 2863, 14309, 528, 506, 73024, 1657, 531, 506, 9489, 4127, 531, 5370, 614, 7686, 653, 1386, 614, 13819, 11179, 600, 614, 7686, 563, 711, 2653, 236761, 106, 107, 105, 4368, 107, 14937, 2394, 236779, 236770, 1083, 6455, 2098, 2394, 236779, 236778, 1083, 6455, 2098, 2394, 236779, 236800, 1083, 236825, 236771, 2098, 128010, 68693, 2394, 236779, 236770, 1083, 6455, 2098, 2394, 236779, 236778, 1083, 6455, 2098, 2394, 236779, 236800, 12375, 236780, 236771, 236800, 127096, 106, 107], 'attention_mask': [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]}
+12/13/2026 02:31:45 - INFO - halo.trainers.construction.accelerator - Created Accelerator with distributed_type: DistributedType.NO
+12/13/2026 02:31:45 - INFO - halo.trainers.construction.accelerator - Disabled native_amp to prevent fp32 output conversion (avoids OOM for long sequences)
+[INFO|trainer.py:727] 2026-12-13 02:31:45,282 >> max_steps is given, it will override any value given in num_train_epochs
+12/13/2026 02:31:45 - INFO - halo.trainers.distributed_trainer -   Optimizer: AdamWBF16 (stochastic rounding, 6B/param)
+12/13/2026 02:31:45 - INFO - halo.trainers.parallelism.mode_setup -   Aligned 200 trainable PEFT param tensors (adapters + modules_to_save) to torch.bfloat16
+12/13/2026 02:31:45 - INFO - halo.entrypoints.script - Starting SFT training (mode: gmm)...
+12/13/2026 02:31:45 - INFO - halo.entrypoints.script -   DP size: 1
+12/13/2026 02:31:45 - INFO - halo.entrypoints.script -   Attention: eager
+12/13/2026 02:31:45 - INFO - halo.entrypoints.script -   modality: text
+[INFO|trainer.py:1207] 2026-12-13 02:31:46,000 >> The following columns in the Training set don't have a corresponding argument in `PeftModelForCausalLM.forward` and have been ignored: attention_mask. If attention_mask are not expected by `PeftModelForCausalLM.forward`,  you can safely ignore this message.
+12/13/2026 02:31:46 - INFO - halo.optimizers.adamw_bf16 - ✓ AdamWBF16 optimizer: 5.4M bf16 params (SR, fused Triton step, up to 1 per launch), 0.0M fp32 params (standard)
+[INFO|trainer.py:1618] 2026-12-13 02:31:46,041 >> ***** Running training *****
+[INFO|trainer.py:1619] 2026-12-13 02:31:46,041 >>   Num examples = 3,600
+[INFO|trainer.py:1620] 2026-12-13 02:31:46,041 >>   Num Epochs = 1
+[INFO|trainer.py:1621] 2026-12-13 02:31:46,041 >>   Num update steps per epoch = 450
+[INFO|trainer.py:1622] 2026-12-13 02:31:46,041 >>   Instantaneous batch size per device = 4
+[INFO|trainer.py:1625] 2026-12-13 02:31:46,041 >>   Total train batch size (w. parallel, distributed & accumulation) = 8
+[INFO|trainer.py:1626] 2026-12-13 02:31:46,041 >>   Gradient Accumulation steps = 2
+[INFO|trainer.py:1627] 2026-12-13 02:31:46,041 >>   Total optimization steps = 450
+[INFO|trainer.py:1628] 2026-12-13 02:31:46,045 >>   Number of trainable parameters = 5,357,568
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats - 
 ===== Model view inside Trainer =====
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats - PeftModelForCausalLM(
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats - PeftModelForCausalLM(
   (base_model): LoraModel(
     (model): Gemma4ForConditionalGeneration(
       (model): Gemma4Model(
@@ -2390,48 +2379,7 @@ filtering rejected input_ids (num_proc=15): 100%|██████████|
                   (lora_embedding_A): ParameterDict()
                   (lora_embedding_B): ParameterDict()
                   (lora_magnitude_vector): ModuleDict()
-                (q_norm): Gemma4RMSNorm()
-                (o_proj): lora.Linear(
-                  (base_layer): Linear(in_features=2048, out_features=1536, bias=False)
-                  (lora_dropout): ModuleDict(
-                    (default): Dropout(p=0.05, inplace=False)
-                    (default): Linear(in_features=2048, out_features=16, bias=False)
-                    (default): Linear(in_features=16, out_features=1536, bias=False)
-                  )
-                  (lora_embedding_B): ParameterDict()
                 )
-                (down_proj): Linear(in_features=12288, out_features=1536, bias=False)
-              )
-              (per_layer_input_gate): Linear(in_features=1536, out_features=256, bias=False)
-              (per_layer_projection): Linear(in_features=256, out_features=1536, bias=False)
-              (post_per_layer_input_norm): Gemma4RMSNorm()
-                  (base_layer): Linear(in_features=1536, out_features=4096, bias=False)
-                  (lora_dropout): ModuleDict(
-                    (default): Dropout(p=0.05, inplace=False)
-                  )
-                  (lora_A): ModuleDict(
-                    (default): Linear(in_features=16, out_features=4096, bias=False)
-                  )
-                (q_norm): Gemma4RMSNorm()
-                  (base_layer): Linear(in_features=4096, out_features=1536, bias=False)
-                  (lora_dropout): ModuleDict(
-                    (default): Linear(in_features=4096, out_features=16, bias=False)
-                  )
-                  (lora_magnitude_vector): ModuleDict()
-                )
-                (act_fn): GELUTanh()
-              )
-              (input_layernorm): Gemma4RMSNorm()
-              (post_attention_layernorm): Gemma4RMSNorm()
-              (act_fn): GELUTanh()
-              (per_layer_input_gate): Linear(in_features=1536, out_features=256, bias=False)
-              (per_layer_projection): Linear(in_features=256, out_features=1536, bias=False)
-              (post_per_layer_input_norm): Gemma4RMSNorm()
-                  (base_layer): Linear(in_features=1536, out_features=2048, bias=False)
-                    (default): Dropout(p=0.05, inplace=False)
-                  )
-                  (lora_B): ModuleDict(
-                  )
                 (q_norm): Gemma4RMSNorm()
                 (o_proj): lora.Linear(
                   (base_layer): Linear(in_features=2048, out_features=1536, bias=False)
@@ -2445,484 +2393,892 @@ filtering rejected input_ids (num_proc=15): 100%|██████████|
                     (default): Linear(in_features=16, out_features=1536, bias=False)
                   )
                   (lora_embedding_A): ParameterDict()
-                )
-              (mlp): Gemma4TextMLP(
-              )
-              (input_layernorm): Gemma4RMSNorm()
-              (per_layer_projection): Linear(in_features=256, out_features=1536, bias=False)
-              (post_per_layer_input_norm): Gemma4RMSNorm()
-                  (base_layer): Linear(in_features=1536, out_features=4096, bias=False)
-                  (lora_dropout): ModuleDict(
-                    (default): Dropout(p=0.05, inplace=False)
-                  (lora_B): ModuleDict(
-                    (default): Linear(in_features=16, out_features=4096, bias=False)
-                )
-                (q_norm): Gemma4RMSNorm()
-                (o_proj): lora.Linear(
-                  (lora_A): ModuleDict(
-                    (default): Linear(in_features=4096, out_features=16, bias=False)
-                  )
                   (lora_embedding_B): ParameterDict()
                   (lora_magnitude_vector): ModuleDict()
+                )
+              )
+              (mlp): Gemma4TextMLP(
+                (gate_proj): Linear(in_features=1536, out_features=12288, bias=False)
                 (up_proj): Linear(in_features=1536, out_features=12288, bias=False)
                 (down_proj): Linear(in_features=12288, out_features=1536, bias=False)
                 (act_fn): GELUTanh()
+              )
+              (input_layernorm): Gemma4RMSNorm()
+              (post_attention_layernorm): Gemma4RMSNorm()
+              (pre_feedforward_layernorm): Gemma4RMSNorm()
               (post_feedforward_layernorm): Gemma4RMSNorm()
               (act_fn): GELUTanh()
               (per_layer_input_gate): Linear(in_features=1536, out_features=256, bias=False)
               (per_layer_projection): Linear(in_features=256, out_features=1536, bias=False)
               (post_per_layer_input_norm): Gemma4RMSNorm()
+            )
+            (24): Gemma4TextDecoderLayer(
+              (self_attn): Gemma4TextAttention(
+                (q_proj): lora.Linear(
+                  (base_layer): Linear(in_features=1536, out_features=4096, bias=False)
+                  (lora_dropout): ModuleDict(
                     (default): Dropout(p=0.05, inplace=False)
+                  )
+                  (lora_A): ModuleDict(
+                    (default): Linear(in_features=1536, out_features=16, bias=False)
+                  )
+                  (lora_B): ModuleDict(
+                    (default): Linear(in_features=16, out_features=4096, bias=False)
                   )
                   (lora_embedding_A): ParameterDict()
                   (lora_embedding_B): ParameterDict()
+                  (lora_magnitude_vector): ModuleDict()
+                )
+                (q_norm): Gemma4RMSNorm()
+                (o_proj): lora.Linear(
+                  (base_layer): Linear(in_features=4096, out_features=1536, bias=False)
+                  (lora_dropout): ModuleDict(
+                    (default): Dropout(p=0.05, inplace=False)
+                  )
+                  (lora_A): ModuleDict(
+                    (default): Linear(in_features=4096, out_features=16, bias=False)
+                  )
+                  (lora_B): ModuleDict(
+                    (default): Linear(in_features=16, out_features=1536, bias=False)
+                  )
+                  (lora_embedding_A): ParameterDict()
+                  (lora_embedding_B): ParameterDict()
+                  (lora_magnitude_vector): ModuleDict()
+                )
+              )
+              (mlp): Gemma4TextMLP(
+                (gate_proj): Linear(in_features=1536, out_features=12288, bias=False)
+                (up_proj): Linear(in_features=1536, out_features=12288, bias=False)
+                (down_proj): Linear(in_features=12288, out_features=1536, bias=False)
+                (act_fn): GELUTanh()
+              )
+              (input_layernorm): Gemma4RMSNorm()
+              (post_attention_layernorm): Gemma4RMSNorm()
+              (pre_feedforward_layernorm): Gemma4RMSNorm()
+              (post_feedforward_layernorm): Gemma4RMSNorm()
+              (act_fn): GELUTanh()
+              (per_layer_input_gate): Linear(in_features=1536, out_features=256, bias=False)
+              (per_layer_projection): Linear(in_features=256, out_features=1536, bias=False)
+              (post_per_layer_input_norm): Gemma4RMSNorm()
+            )
+            (25-28): 4 x Gemma4TextDecoderLayer(
+              (self_attn): Gemma4TextAttention(
+                (q_proj): lora.Linear(
+                  (base_layer): Linear(in_features=1536, out_features=2048, bias=False)
+                  (lora_dropout): ModuleDict(
+                    (default): Dropout(p=0.05, inplace=False)
+                  )
+                  (lora_A): ModuleDict(
+                    (default): Linear(in_features=1536, out_features=16, bias=False)
+                  )
+                  (lora_B): ModuleDict(
+                    (default): Linear(in_features=16, out_features=2048, bias=False)
+                  )
+                  (lora_embedding_A): ParameterDict()
+                  (lora_embedding_B): ParameterDict()
+                  (lora_magnitude_vector): ModuleDict()
+                )
+                (q_norm): Gemma4RMSNorm()
+                (o_proj): lora.Linear(
                   (base_layer): Linear(in_features=2048, out_features=1536, bias=False)
                   (lora_dropout): ModuleDict(
                     (default): Dropout(p=0.05, inplace=False)
                   )
                   (lora_A): ModuleDict(
+                    (default): Linear(in_features=2048, out_features=16, bias=False)
+                  )
+                  (lora_B): ModuleDict(
                     (default): Linear(in_features=16, out_features=1536, bias=False)
                   )
-              (mlp): Gemma4TextMLP(
-                (up_proj): Linear(in_features=1536, out_features=12288, bias=False)
-              (post_attention_layernorm): Gemma4RMSNorm()
-              (pre_feedforward_layernorm): Gemma4RMSNorm()
-            )
-            (34): Gemma4TextDecoderLayer(
-              (self_attn): Gemma4TextAttention(
-                  )
-                  (lora_A): ModuleDict(
-                  )
+                  (lora_embedding_A): ParameterDict()
                   (lora_embedding_B): ParameterDict()
-                  (lora_dropout): ModuleDict(
-                    (default): Dropout(p=0.05, inplace=False)
-                  (lora_B): ModuleDict(
-                  )
+                  (lora_magnitude_vector): ModuleDict()
+                )
               )
               (mlp): Gemma4TextMLP(
+                (gate_proj): Linear(in_features=1536, out_features=12288, bias=False)
+                (up_proj): Linear(in_features=1536, out_features=12288, bias=False)
                 (down_proj): Linear(in_features=12288, out_features=1536, bias=False)
                 (act_fn): GELUTanh()
               )
+              (input_layernorm): Gemma4RMSNorm()
               (post_attention_layernorm): Gemma4RMSNorm()
+              (pre_feedforward_layernorm): Gemma4RMSNorm()
+              (post_feedforward_layernorm): Gemma4RMSNorm()
+              (act_fn): GELUTanh()
+              (per_layer_input_gate): Linear(in_features=1536, out_features=256, bias=False)
               (per_layer_projection): Linear(in_features=256, out_features=1536, bias=False)
+              (post_per_layer_input_norm): Gemma4RMSNorm()
+            )
+            (29): Gemma4TextDecoderLayer(
+              (self_attn): Gemma4TextAttention(
+                (q_proj): lora.Linear(
+                  (base_layer): Linear(in_features=1536, out_features=4096, bias=False)
+                  (lora_dropout): ModuleDict(
+                    (default): Dropout(p=0.05, inplace=False)
+                  )
+                  (lora_A): ModuleDict(
+                    (default): Linear(in_features=1536, out_features=16, bias=False)
+                  )
+                  (lora_B): ModuleDict(
+                    (default): Linear(in_features=16, out_features=4096, bias=False)
+                  )
+                  (lora_embedding_A): ParameterDict()
+                  (lora_embedding_B): ParameterDict()
+                  (lora_magnitude_vector): ModuleDict()
+                )
+                (q_norm): Gemma4RMSNorm()
+                (o_proj): lora.Linear(
+                  (base_layer): Linear(in_features=4096, out_features=1536, bias=False)
+                  (lora_dropout): ModuleDict(
+                    (default): Dropout(p=0.05, inplace=False)
+                  )
+                  (lora_A): ModuleDict(
+                    (default): Linear(in_features=4096, out_features=16, bias=False)
+                  )
+                  (lora_B): ModuleDict(
+                    (default): Linear(in_features=16, out_features=1536, bias=False)
+                  )
+                  (lora_embedding_A): ParameterDict()
+                  (lora_embedding_B): ParameterDict()
+                  (lora_magnitude_vector): ModuleDict()
+                )
+              )
+              (mlp): Gemma4TextMLP(
+                (gate_proj): Linear(in_features=1536, out_features=12288, bias=False)
+                (up_proj): Linear(in_features=1536, out_features=12288, bias=False)
+                (down_proj): Linear(in_features=12288, out_features=1536, bias=False)
+                (act_fn): GELUTanh()
+              )
+              (input_layernorm): Gemma4RMSNorm()
+              (post_attention_layernorm): Gemma4RMSNorm()
+              (pre_feedforward_layernorm): Gemma4RMSNorm()
+              (post_feedforward_layernorm): Gemma4RMSNorm()
+              (act_fn): GELUTanh()
+              (per_layer_input_gate): Linear(in_features=1536, out_features=256, bias=False)
+              (per_layer_projection): Linear(in_features=256, out_features=1536, bias=False)
+              (post_per_layer_input_norm): Gemma4RMSNorm()
+            )
+            (30-33): 4 x Gemma4TextDecoderLayer(
+              (self_attn): Gemma4TextAttention(
+                (q_proj): lora.Linear(
+                  (base_layer): Linear(in_features=1536, out_features=2048, bias=False)
+                  (lora_dropout): ModuleDict(
+                    (default): Dropout(p=0.05, inplace=False)
+                  )
+                  (lora_A): ModuleDict(
+                    (default): Linear(in_features=1536, out_features=16, bias=False)
+                  )
+                  (lora_B): ModuleDict(
+                    (default): Linear(in_features=16, out_features=2048, bias=False)
+                  )
+                  (lora_embedding_A): ParameterDict()
+                  (lora_embedding_B): ParameterDict()
+                  (lora_magnitude_vector): ModuleDict()
+                )
+                (q_norm): Gemma4RMSNorm()
+                (o_proj): lora.Linear(
+                  (base_layer): Linear(in_features=2048, out_features=1536, bias=False)
+                  (lora_dropout): ModuleDict(
+                    (default): Dropout(p=0.05, inplace=False)
+                  )
+                  (lora_A): ModuleDict(
+                    (default): Linear(in_features=2048, out_features=16, bias=False)
+                  )
+                  (lora_B): ModuleDict(
+                    (default): Linear(in_features=16, out_features=1536, bias=False)
+                  )
+                  (lora_embedding_A): ParameterDict()
+                  (lora_embedding_B): ParameterDict()
+                  (lora_magnitude_vector): ModuleDict()
+                )
+              )
+              (mlp): Gemma4TextMLP(
+                (gate_proj): Linear(in_features=1536, out_features=12288, bias=False)
+                (up_proj): Linear(in_features=1536, out_features=12288, bias=False)
+                (down_proj): Linear(in_features=12288, out_features=1536, bias=False)
+                (act_fn): GELUTanh()
+              )
+              (input_layernorm): Gemma4RMSNorm()
+              (post_attention_layernorm): Gemma4RMSNorm()
+              (pre_feedforward_layernorm): Gemma4RMSNorm()
+              (post_feedforward_layernorm): Gemma4RMSNorm()
+              (act_fn): GELUTanh()
+              (per_layer_input_gate): Linear(in_features=1536, out_features=256, bias=False)
+              (per_layer_projection): Linear(in_features=256, out_features=1536, bias=False)
+              (post_per_layer_input_norm): Gemma4RMSNorm()
+            )
+            (34): Gemma4TextDecoderLayer(
+              (self_attn): Gemma4TextAttention(
+                (q_proj): lora.Linear(
+                  (base_layer): Linear(in_features=1536, out_features=4096, bias=False)
+                  (lora_dropout): ModuleDict(
+                    (default): Dropout(p=0.05, inplace=False)
+                  )
+                  (lora_A): ModuleDict(
+                    (default): Linear(in_features=1536, out_features=16, bias=False)
+                  )
+                  (lora_B): ModuleDict(
+                    (default): Linear(in_features=16, out_features=4096, bias=False)
+                  )
+                  (lora_embedding_A): ParameterDict()
+                  (lora_embedding_B): ParameterDict()
+                  (lora_magnitude_vector): ModuleDict()
+                )
+                (q_norm): Gemma4RMSNorm()
+                (o_proj): lora.Linear(
+                  (base_layer): Linear(in_features=4096, out_features=1536, bias=False)
+                  (lora_dropout): ModuleDict(
+                    (default): Dropout(p=0.05, inplace=False)
+                  )
+                  (lora_A): ModuleDict(
+                    (default): Linear(in_features=4096, out_features=16, bias=False)
+                  )
+                  (lora_B): ModuleDict(
+                    (default): Linear(in_features=16, out_features=1536, bias=False)
+                  )
+                  (lora_embedding_A): ParameterDict()
+                  (lora_embedding_B): ParameterDict()
+                  (lora_magnitude_vector): ModuleDict()
+                )
+              )
+              (mlp): Gemma4TextMLP(
+                (gate_proj): Linear(in_features=1536, out_features=12288, bias=False)
+                (up_proj): Linear(in_features=1536, out_features=12288, bias=False)
+                (down_proj): Linear(in_features=12288, out_features=1536, bias=False)
+                (act_fn): GELUTanh()
+              )
+              (input_layernorm): Gemma4RMSNorm()
+              (post_attention_layernorm): Gemma4RMSNorm()
+              (pre_feedforward_layernorm): Gemma4RMSNorm()
+              (post_feedforward_layernorm): Gemma4RMSNorm()
+              (act_fn): GELUTanh()
+              (per_layer_input_gate): Linear(in_features=1536, out_features=256, bias=False)
+              (per_layer_projection): Linear(in_features=256, out_features=1536, bias=False)
+              (post_per_layer_input_norm): Gemma4RMSNorm()
             )
           )
+          (norm): Gemma4RMSNorm()
+          (rotary_emb): Gemma4TextRotaryEmbedding()
+          (embed_tokens_per_layer): Gemma4TextScaledWordEmbedding(262144, 8960, padding_idx=0)
+          (per_layer_model_projection): Linear(in_features=1536, out_features=8960, bias=False)
           (per_layer_projection_norm): Gemma4RMSNorm()
         )
+        (audio_tower): Gemma4AudioModel(
+          (subsample_conv_projection): Gemma4AudioSubSampleConvProjection(
+            (layer0): Gemma4AudioSubSampleConvProjectionLayer(
+              (conv): Conv2d(1, 128, kernel_size=(3, 3), stride=(2, 2), padding=(1, 1), bias=False)
               (norm): LayerNorm((128,), eps=1e-06, elementwise_affine=True)
               (act): ReLU()
             )
+            (layer1): Gemma4AudioSubSampleConvProjectionLayer(
+              (conv): Conv2d(128, 32, kernel_size=(3, 3), stride=(2, 2), padding=(1, 1), bias=False)
+              (norm): LayerNorm((32,), eps=1e-06, elementwise_affine=True)
+              (act): ReLU()
+            )
             (input_proj_linear): Linear(in_features=1024, out_features=1024, bias=False)
+          )
+          (rel_pos_enc): Gemma4AudioRelPositionalEncoding()
+          (layers): ModuleList(
+            (0-11): 12 x Gemma4AudioLayer(
+              (feed_forward1): Gemma4AudioFeedForward(
                 (ffw_layer_1): Gemma4ClippableLinear(
                   (linear): Linear(in_features=1024, out_features=4096, bias=False)
+                )
+                (ffw_layer_2): Gemma4ClippableLinear(
+                  (linear): Linear(in_features=4096, out_features=1024, bias=False)
+                )
                 (pre_layer_norm): Gemma4RMSNorm()
                 (post_layer_norm): Gemma4RMSNorm()
+                (act_fn): SiLUActivation()
+              )
+              (feed_forward2): Gemma4AudioFeedForward(
+                (ffw_layer_1): Gemma4ClippableLinear(
                   (linear): Linear(in_features=1024, out_features=4096, bias=False)
                 )
+                (ffw_layer_2): Gemma4ClippableLinear(
+                  (linear): Linear(in_features=4096, out_features=1024, bias=False)
+                )
+                (pre_layer_norm): Gemma4RMSNorm()
+                (post_layer_norm): Gemma4RMSNorm()
                 (act_fn): SiLUActivation()
+              )
               (self_attn): Gemma4AudioAttention(
+                (q_proj): Gemma4ClippableLinear(
                   (linear): Linear(in_features=1024, out_features=1024, bias=False)
                 )
+                (k_proj): Gemma4ClippableLinear(
+                  (linear): Linear(in_features=1024, out_features=1024, bias=False)
+                )
+                (v_proj): Gemma4ClippableLinear(
                   (linear): Linear(in_features=1024, out_features=1024, bias=False)
                 )
                 (post): Gemma4ClippableLinear(
                   (linear): Linear(in_features=1024, out_features=1024, bias=False)
                 )
+                (relative_k_proj): Linear(in_features=1024, out_features=1024, bias=False)
+              )
+              (lconv1d): Gemma4AudioLightConv1d(
+                (linear_start): Gemma4ClippableLinear(
+                  (linear): Linear(in_features=1024, out_features=2048, bias=False)
                 )
                 (linear_end): Gemma4ClippableLinear(
+                  (linear): Linear(in_features=1024, out_features=1024, bias=False)
+                )
+                (depthwise_conv1d): Gemma4AudioCausalConv1d(1024, 1024, kernel_size=(5,), stride=(1,), groups=1024, bias=False)
+                (pre_layer_norm): Gemma4RMSNorm()
+                (conv_norm): Gemma4RMSNorm()
                 (act_fn): SiLUActivation()
               )
+              (norm_pre_attn): Gemma4RMSNorm()
+              (norm_post_attn): Gemma4RMSNorm()
+              (norm_out): Gemma4RMSNorm()
+            )
+          )
           (output_proj): Linear(in_features=1024, out_features=1536, bias=True)
+        )
         (embed_vision): Gemma4MultimodalEmbedder(
+          (embedding_projection): Linear(in_features=768, out_features=1536, bias=False)
+          (embedding_pre_projection_norm): Gemma4RMSNorm()
+        )
+        (embed_audio): Gemma4MultimodalEmbedder(
           (embedding_projection): Linear(in_features=1536, out_features=1536, bias=False)
           (embedding_pre_projection_norm): Gemma4RMSNorm()
         )
       )
       (lm_head): Linear(in_features=1536, out_features=262144, bias=False)
+    )
   )
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -
+)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats - Total number of parameters (this rank): 5,109,655,072
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats - Number of trainable parameters (this rank): 5,357,568
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats - Percentage of trainable parameters: 0.10%
+
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats - 
 ===== Model parameter statistics (per rank) =====
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats - List of module groups with normalized names:
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.self_attn.q_proj.lora_A.default.weight - trainable: 860,160 / 860,160 (100.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.self_attn.q_proj.lora_B.default.weight - trainable: 1,376,256 / 1,376,256 (100.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.self_attn.k_proj.lora_A.default.weight - trainable: 368,640 / 368,640 (100.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.self_attn.k_proj.lora_B.default.weight - trainable: 73,728 / 73,728 (100.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.self_attn.v_proj.lora_A.default.weight - trainable: 368,640 / 368,640 (100.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.self_attn.v_proj.lora_B.default.weight - trainable: 73,728 / 73,728 (100.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.self_attn.o_proj.lora_A.default.weight - trainable: 1,376,256 / 1,376,256 (100.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.self_attn.o_proj.lora_B.default.weight - trainable: 860,160 / 860,160 (100.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.patch_embedder.position_embedding_table - trainable: 0 / 15,728,640 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.patch_embedder.input_proj.weight - trainable: 0 / 589,824 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.encoder.layers.X.self_attn.q_proj.linear.weight - trainable: 0 / 9,437,184 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.encoder.layers.X.self_attn.k_proj.linear.weight - trainable: 0 / 9,437,184 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.encoder.layers.X.self_attn.v_proj.linear.weight - trainable: 0 / 9,437,184 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.encoder.layers.X.self_attn.o_proj.linear.weight - trainable: 0 / 9,437,184 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.encoder.layers.X.self_attn.q_norm.weight - trainable: 0 / 1,024 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.encoder.layers.X.self_attn.k_norm.weight - trainable: 0 / 1,024 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.encoder.layers.X.mlp.gate_proj.linear.weight - trainable: 0 / 37,748,736 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.encoder.layers.X.mlp.up_proj.linear.weight - trainable: 0 / 37,748,736 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.encoder.layers.X.mlp.down_proj.linear.weight - trainable: 0 / 37,748,736 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.encoder.layers.X.input_layernorm.weight - trainable: 0 / 12,288 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.encoder.layers.X.post_attention_layernorm.weight - trainable: 0 / 12,288 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.encoder.layers.X.pre_feedforward_layernorm.weight - trainable: 0 / 12,288 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.encoder.layers.X.post_feedforward_layernorm.weight - trainable: 0 / 12,288 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.embed_tokens.weight - trainable: 0 / 402,653,184 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.self_attn.q_proj.base_layer.weight - trainable: 0 / 132,120,576 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.self_attn.q_norm.weight - trainable: 0 / 10,752 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.self_attn.k_norm.weight - trainable: 0 / 4,608 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.self_attn.k_proj.base_layer.weight - trainable: 0 / 7,077,888 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.self_attn.v_proj.base_layer.weight - trainable: 0 / 7,077,888 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.self_attn.o_proj.base_layer.weight - trainable: 0 / 132,120,576 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.mlp.gate_proj.weight - trainable: 0 / 519,045,120 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.mlp.up_proj.weight - trainable: 0 / 519,045,120 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.mlp.down_proj.weight - trainable: 0 / 519,045,120 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.input_layernorm.weight - trainable: 0 / 53,760 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.post_attention_layernorm.weight - trainable: 0 / 53,760 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.pre_feedforward_layernorm.weight - trainable: 0 / 53,760 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.post_feedforward_layernorm.weight - trainable: 0 / 53,760 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.per_layer_input_gate.weight - trainable: 0 / 13,762,560 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.per_layer_projection.weight - trainable: 0 / 13,762,560 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.post_per_layer_input_norm.weight - trainable: 0 / 53,760 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.norm.weight - trainable: 0 / 1,536 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.embed_tokens_per_layer.weight - trainable: 0 / 2,348,810,240 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.per_layer_model_projection.weight - trainable: 0 / 13,762,560 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.per_layer_projection_norm.weight - trainable: 0 / 256 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.subsample_conv_projection.layer0.conv.weight - trainable: 0 / 1,152 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.subsample_conv_projection.layer0.norm.weight - trainable: 0 / 128 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.subsample_conv_projection.layer1.conv.weight - trainable: 0 / 36,864 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.subsample_conv_projection.layer1.norm.weight - trainable: 0 / 32 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.subsample_conv_projection.input_proj_linear.weight - trainable: 0 / 1,048,576 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.feed_forward1.ffw_layer_1.linear.weight - trainable: 0 / 50,331,648 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.feed_forward1.ffw_layer_2.linear.weight - trainable: 0 / 50,331,648 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.feed_forward1.pre_layer_norm.weight - trainable: 0 / 12,288 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.feed_forward1.post_layer_norm.weight - trainable: 0 / 12,288 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.feed_forward2.ffw_layer_1.linear.weight - trainable: 0 / 50,331,648 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.feed_forward2.ffw_layer_2.linear.weight - trainable: 0 / 50,331,648 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.feed_forward2.pre_layer_norm.weight - trainable: 0 / 12,288 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.feed_forward2.post_layer_norm.weight - trainable: 0 / 12,288 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.self_attn.per_dim_scale - trainable: 0 / 1,536 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.self_attn.q_proj.linear.weight - trainable: 0 / 12,582,912 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.self_attn.k_proj.linear.weight - trainable: 0 / 12,582,912 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.self_attn.v_proj.linear.weight - trainable: 0 / 12,582,912 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.self_attn.post.linear.weight - trainable: 0 / 12,582,912 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.self_attn.relative_k_proj.weight - trainable: 0 / 12,582,912 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.lconv1d.linear_start.linear.weight - trainable: 0 / 25,165,824 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.lconv1d.linear_end.linear.weight - trainable: 0 / 12,582,912 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.lconv1d.depthwise_conv1d.weight - trainable: 0 / 61,440 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.lconv1d.pre_layer_norm.weight - trainable: 0 / 12,288 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.lconv1d.conv_norm.weight - trainable: 0 / 12,288 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.norm_pre_attn.weight - trainable: 0 / 12,288 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.norm_post_attn.weight - trainable: 0 / 12,288 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.norm_out.weight - trainable: 0 / 12,288 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.output_proj.weight - trainable: 0 / 1,572,864 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.output_proj.bias - trainable: 0 / 1,536 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.embed_vision.embedding_projection.weight - trainable: 0 / 1,179,648 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.embed_audio.embedding_projection.weight - trainable: 0 / 2,359,296 (0.00%)
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats - List of module groups with normalized names:
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.self_attn.q_proj.lora_A.default.weight - trainable: 860,160 / 860,160 (100.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.self_attn.q_proj.lora_B.default.weight - trainable: 1,376,256 / 1,376,256 (100.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.self_attn.k_proj.lora_A.default.weight - trainable: 368,640 / 368,640 (100.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.self_attn.k_proj.lora_B.default.weight - trainable: 73,728 / 73,728 (100.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.self_attn.v_proj.lora_A.default.weight - trainable: 368,640 / 368,640 (100.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.self_attn.v_proj.lora_B.default.weight - trainable: 73,728 / 73,728 (100.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.self_attn.o_proj.lora_A.default.weight - trainable: 1,376,256 / 1,376,256 (100.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.self_attn.o_proj.lora_B.default.weight - trainable: 860,160 / 860,160 (100.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.patch_embedder.position_embedding_table - trainable: 0 / 15,728,640 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.patch_embedder.input_proj.weight - trainable: 0 / 589,824 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.encoder.layers.X.self_attn.q_proj.linear.weight - trainable: 0 / 9,437,184 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.encoder.layers.X.self_attn.k_proj.linear.weight - trainable: 0 / 9,437,184 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.encoder.layers.X.self_attn.v_proj.linear.weight - trainable: 0 / 9,437,184 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.encoder.layers.X.self_attn.o_proj.linear.weight - trainable: 0 / 9,437,184 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.encoder.layers.X.self_attn.q_norm.weight - trainable: 0 / 1,024 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.encoder.layers.X.self_attn.k_norm.weight - trainable: 0 / 1,024 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.encoder.layers.X.mlp.gate_proj.linear.weight - trainable: 0 / 37,748,736 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.encoder.layers.X.mlp.up_proj.linear.weight - trainable: 0 / 37,748,736 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.encoder.layers.X.mlp.down_proj.linear.weight - trainable: 0 / 37,748,736 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.encoder.layers.X.input_layernorm.weight - trainable: 0 / 12,288 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.encoder.layers.X.post_attention_layernorm.weight - trainable: 0 / 12,288 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.encoder.layers.X.pre_feedforward_layernorm.weight - trainable: 0 / 12,288 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.vision_tower.encoder.layers.X.post_feedforward_layernorm.weight - trainable: 0 / 12,288 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.embed_tokens.weight - trainable: 0 / 402,653,184 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.self_attn.q_proj.base_layer.weight - trainable: 0 / 132,120,576 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.self_attn.q_norm.weight - trainable: 0 / 10,752 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.self_attn.k_norm.weight - trainable: 0 / 4,608 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.self_attn.k_proj.base_layer.weight - trainable: 0 / 7,077,888 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.self_attn.v_proj.base_layer.weight - trainable: 0 / 7,077,888 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.self_attn.o_proj.base_layer.weight - trainable: 0 / 132,120,576 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.mlp.gate_proj.weight - trainable: 0 / 519,045,120 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.mlp.up_proj.weight - trainable: 0 / 519,045,120 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.mlp.down_proj.weight - trainable: 0 / 519,045,120 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.input_layernorm.weight - trainable: 0 / 53,760 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.post_attention_layernorm.weight - trainable: 0 / 53,760 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.pre_feedforward_layernorm.weight - trainable: 0 / 53,760 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.post_feedforward_layernorm.weight - trainable: 0 / 53,760 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.per_layer_input_gate.weight - trainable: 0 / 13,762,560 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.per_layer_projection.weight - trainable: 0 / 13,762,560 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.layers.X.post_per_layer_input_norm.weight - trainable: 0 / 53,760 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.norm.weight - trainable: 0 / 1,536 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.embed_tokens_per_layer.weight - trainable: 0 / 2,348,810,240 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.per_layer_model_projection.weight - trainable: 0 / 13,762,560 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.language_model.per_layer_projection_norm.weight - trainable: 0 / 256 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.subsample_conv_projection.layer0.conv.weight - trainable: 0 / 1,152 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.subsample_conv_projection.layer0.norm.weight - trainable: 0 / 128 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.subsample_conv_projection.layer1.conv.weight - trainable: 0 / 36,864 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.subsample_conv_projection.layer1.norm.weight - trainable: 0 / 32 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.subsample_conv_projection.input_proj_linear.weight - trainable: 0 / 1,048,576 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.feed_forward1.ffw_layer_1.linear.weight - trainable: 0 / 50,331,648 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.feed_forward1.ffw_layer_2.linear.weight - trainable: 0 / 50,331,648 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.feed_forward1.pre_layer_norm.weight - trainable: 0 / 12,288 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.feed_forward1.post_layer_norm.weight - trainable: 0 / 12,288 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.feed_forward2.ffw_layer_1.linear.weight - trainable: 0 / 50,331,648 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.feed_forward2.ffw_layer_2.linear.weight - trainable: 0 / 50,331,648 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.feed_forward2.pre_layer_norm.weight - trainable: 0 / 12,288 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.feed_forward2.post_layer_norm.weight - trainable: 0 / 12,288 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.self_attn.per_dim_scale - trainable: 0 / 1,536 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.self_attn.q_proj.linear.weight - trainable: 0 / 12,582,912 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.self_attn.k_proj.linear.weight - trainable: 0 / 12,582,912 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.self_attn.v_proj.linear.weight - trainable: 0 / 12,582,912 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.self_attn.post.linear.weight - trainable: 0 / 12,582,912 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.self_attn.relative_k_proj.weight - trainable: 0 / 12,582,912 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.lconv1d.linear_start.linear.weight - trainable: 0 / 25,165,824 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.lconv1d.linear_end.linear.weight - trainable: 0 / 12,582,912 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.lconv1d.depthwise_conv1d.weight - trainable: 0 / 61,440 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.lconv1d.pre_layer_norm.weight - trainable: 0 / 12,288 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.lconv1d.conv_norm.weight - trainable: 0 / 12,288 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.norm_pre_attn.weight - trainable: 0 / 12,288 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.norm_post_attn.weight - trainable: 0 / 12,288 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.layers.X.norm_out.weight - trainable: 0 / 12,288 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.output_proj.weight - trainable: 0 / 1,572,864 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.audio_tower.output_proj.bias - trainable: 0 / 1,536 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.embed_vision.embedding_projection.weight - trainable: 0 / 1,179,648 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   base_model.model.model.embed_audio.embedding_projection.weight - trainable: 0 / 2,359,296 (0.00%)
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats - 
 ===== Model parameter dtypes =====
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats - Parameter dtypes breakdown:
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats -   torch.bfloat16  - total: 5,109,655,072 params, trainable: 5,357,568 (0.10%), memory: 9.52 GB
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats - Total parameter memory: 9.52 GB
-12/06/2026 08:56:45 - INFO - halo.callbacks.parameter_stats - ========================================
-
-
-  0%|          | 0/150 [00:00<?, ?it/s]12/06/2026 08:56:48 - WARNING - liger_kernel.backends.registry - Backend impl 'liger_kernel.ops.backends._ascend.cross_entropy' for op 'cross_entropy' could not be imported: ImportError: cannot import name 'tanh' from 'triton.language.math' (/usr/local/lib/python3.12/dist-packages/triton/language/math.py)
-
-  1%|          | 1/150 [00:08<22:00,  8.86s/it]
-
-{'loss': '2.242', 'grad_norm': '9.375', 'learning_rate': '0', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 385, 'num_attended_tokens_seen': '3251', 'entropy': '0.04565', 'mean_token_accuracy': '0.8234', 'epoch': '0.006667'}
-
-  1%|          | 1/150 [00:08<22:00,  8.86s/it]
-  1%|▏         | 2/150 [00:09<09:49,  3.98s/it]
-  2%|▏         | 3/150 [00:09<05:51,  2.39s/it]
-  3%|▎         | 4/150 [00:10<04:22,  1.80s/it]
-  3%|▎         | 5/150 [00:11<03:09,  1.31s/it]
-
-{'loss': '2.326', 'grad_norm': '8.812', 'learning_rate': '5e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 1903, 'num_attended_tokens_seen': '1.748e+04', 'entropy': '0.04522', 'mean_token_accuracy': '0.8195', 'epoch': '0.03333'}
-
-  3%|▎         | 5/150 [00:11<03:09,  1.31s/it]
-  4%|▍         | 6/150 [00:11<02:34,  1.07s/it]
-  5%|▍         | 7/150 [00:12<02:05,  1.14it/s]
-  5%|▌         | 8/150 [00:12<01:45,  1.34it/s]
-  6%|▌         | 9/150 [00:13<01:32,  1.52it/s]
-  7%|▋         | 10/150 [00:13<01:23,  1.69it/s]
-
-{'loss': '1.371', 'grad_norm': '4.5', 'learning_rate': '9.999e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 3799, 'num_attended_tokens_seen': '3.541e+04', 'entropy': '0.07258', 'mean_token_accuracy': '0.8576', 'epoch': '0.06667'}
-
-  7%|▋         | 10/150 [00:13<01:23,  1.69it/s]
-  7%|▋         | 11/150 [00:14<01:17,  1.80it/s]
-  8%|▊         | 12/150 [00:14<01:11,  1.92it/s]
-  9%|▊         | 13/150 [00:15<01:23,  1.64it/s]
-  9%|▉         | 14/150 [00:15<01:16,  1.78it/s]
- 10%|█         | 15/150 [00:16<01:10,  1.92it/s]
-
-{'loss': '0.4349', 'grad_norm': '2.766', 'learning_rate': '9.956e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 5691, 'num_attended_tokens_seen': '5.256e+04', 'entropy': '0.1081', 'mean_token_accuracy': '0.9345', 'epoch': '0.1'}
-
- 10%|█         | 15/150 [00:16<01:10,  1.92it/s]
- 11%|█         | 16/150 [00:16<01:06,  2.01it/s]
- 11%|█▏        | 17/150 [00:17<01:03,  2.09it/s]
- 12%|█▏        | 18/150 [00:17<01:03,  2.09it/s]
- 13%|█▎        | 19/150 [00:18<01:02,  2.11it/s]
- 13%|█▎        | 20/150 [00:18<01:01,  2.11it/s]
-
-{'loss': '0.09842', 'grad_norm': '2.484', 'learning_rate': '9.853e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 7635, 'num_attended_tokens_seen': '7.102e+04', 'entropy': '0.08682', 'mean_token_accuracy': '0.9743', 'epoch': '0.1333'}
-
- 13%|█▎        | 20/150 [00:18<01:01,  2.11it/s]
- 14%|█▍        | 21/150 [00:19<01:03,  2.04it/s]
- 15%|█▍        | 22/150 [00:19<01:01,  2.09it/s]
- 15%|█▌        | 23/150 [00:20<00:59,  2.14it/s]
- 16%|█▌        | 24/150 [00:20<00:57,  2.19it/s]
- 17%|█▋        | 25/150 [00:20<00:56,  2.23it/s]
-
-{'loss': '0.03475', 'grad_norm': '0.957', 'learning_rate': '9.69e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 9565, 'num_attended_tokens_seen': '8.919e+04', 'entropy': '0.01199', 'mean_token_accuracy': '0.9922', 'epoch': '0.1667'}
-
- 17%|█▋        | 25/150 [00:20<00:56,  2.23it/s]
- 17%|█▋        | 26/150 [00:21<00:55,  2.25it/s]
- 18%|█▊        | 27/150 [00:21<00:53,  2.28it/s]
- 19%|█▊        | 28/150 [00:22<00:53,  2.29it/s]
- 19%|█▉        | 29/150 [00:22<00:52,  2.30it/s]
- 20%|██        | 30/150 [00:23<00:52,  2.29it/s]
-
-{'loss': '0.008515', 'grad_norm': '0.5195', 'learning_rate': '9.47e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 11483, 'num_attended_tokens_seen': '1.059e+05', 'entropy': '0.009253', 'mean_token_accuracy': '0.9974', 'epoch': '0.2'}
-
- 20%|██        | 30/150 [00:23<00:52,  2.29it/s]
- 21%|██        | 31/150 [00:23<00:52,  2.25it/s]
- 21%|██▏       | 32/150 [00:23<00:51,  2.28it/s]
- 22%|██▏       | 33/150 [00:24<01:03,  1.86it/s]
- 23%|██▎       | 34/150 [00:25<00:58,  1.98it/s]
- 23%|██▎       | 35/150 [00:25<00:55,  2.06it/s]
-
-{'loss': '0.02782', 'grad_norm': '0.8125', 'learning_rate': '9.195e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 13410, 'num_attended_tokens_seen': '1.236e+05', 'entropy': '0.01321', 'mean_token_accuracy': '0.9927', 'epoch': '0.2333'}
-
- 23%|██▎       | 35/150 [00:25<00:55,  2.06it/s]
- 24%|██▍       | 36/150 [00:26<00:53,  2.13it/s]
- 25%|██▍       | 37/150 [00:26<00:51,  2.18it/s]
- 25%|██▌       | 38/150 [00:26<00:50,  2.22it/s]
- 26%|██▌       | 39/150 [00:27<00:49,  2.25it/s]
- 27%|██▋       | 40/150 [00:27<00:48,  2.28it/s]
-
-{'loss': '0.01787', 'grad_norm': '0.9609', 'learning_rate': '8.869e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 15329, 'num_attended_tokens_seen': '1.413e+05', 'entropy': '0.006447', 'mean_token_accuracy': '0.9958', 'epoch': '0.2667'}
-
- 27%|██▋       | 40/150 [00:27<00:48,  2.28it/s]
- 27%|██▋       | 41/150 [00:28<00:47,  2.29it/s]
- 28%|██▊       | 42/150 [00:28<00:46,  2.30it/s]
- 29%|██▊       | 43/150 [00:29<00:46,  2.31it/s]
- 29%|██▉       | 44/150 [00:29<00:45,  2.32it/s]
- 30%|███       | 45/150 [00:29<00:45,  2.29it/s]
-
-{'loss': '0.02973', 'grad_norm': '0.07031', 'learning_rate': '8.496e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 17255, 'num_attended_tokens_seen': '1.592e+05', 'entropy': '0.01188', 'mean_token_accuracy': '0.9938', 'epoch': '0.3'}
-
- 30%|███       | 45/150 [00:29<00:45,  2.29it/s]
- 31%|███       | 46/150 [00:30<00:45,  2.30it/s]
- 31%|███▏      | 47/150 [00:30<00:44,  2.31it/s]
- 32%|███▏      | 48/150 [00:31<00:43,  2.32it/s]
- 33%|███▎      | 49/150 [00:31<00:43,  2.32it/s]
- 33%|███▎      | 50/150 [00:32<00:43,  2.29it/s]
-
-{'loss': '0.01575', 'grad_norm': '0.1299', 'learning_rate': '8.08e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 19154, 'num_attended_tokens_seen': '1.766e+05', 'entropy': '0.01076', 'mean_token_accuracy': '0.9958', 'epoch': '0.3333'}
-
- 33%|███▎      | 50/150 [00:32<00:43,  2.29it/s]
- 34%|███▍      | 51/150 [00:32<00:43,  2.29it/s]
- 35%|███▍      | 52/150 [00:32<00:42,  2.29it/s]
- 35%|███▌      | 53/150 [00:33<00:53,  1.82it/s]
- 36%|███▌      | 54/150 [00:34<00:49,  1.95it/s]
- 37%|███▋      | 55/150 [00:34<00:46,  2.05it/s]
-
-{'loss': '0.009031', 'grad_norm': '0.209', 'learning_rate': '7.627e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 21053, 'num_attended_tokens_seen': '1.941e+05', 'entropy': '0.009772', 'mean_token_accuracy': '0.9968', 'epoch': '0.3667'}
-
- 37%|███▋      | 55/150 [00:34<00:46,  2.05it/s]
- 37%|███▋      | 56/150 [00:35<00:44,  2.12it/s]
- 38%|███▊      | 57/150 [00:35<00:42,  2.17it/s]
- 39%|███▊      | 58/150 [00:35<00:41,  2.20it/s]
- 39%|███▉      | 59/150 [00:36<00:40,  2.24it/s]
- 40%|████      | 60/150 [00:36<00:39,  2.26it/s]
-
-{'loss': '0.008024', 'grad_norm': '0.1592', 'learning_rate': '7.141e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 22971, 'num_attended_tokens_seen': '2.117e+05', 'entropy': '0.007123', 'mean_token_accuracy': '0.9974', 'epoch': '0.4'}
-
- 40%|████      | 60/150 [00:36<00:39,  2.26it/s]
- 41%|████      | 61/150 [00:37<00:39,  2.26it/s]
- 41%|████▏     | 62/150 [00:37<00:38,  2.26it/s]
- 42%|████▏     | 63/150 [00:38<00:38,  2.28it/s]
- 43%|████▎     | 64/150 [00:38<00:37,  2.30it/s]
- 43%|████▎     | 65/150 [00:38<00:37,  2.30it/s]
-
-{'loss': '0.00603', 'grad_norm': '0.1523', 'learning_rate': '6.629e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 24887, 'num_attended_tokens_seen': '2.289e+05', 'entropy': '0.008793', 'mean_token_accuracy': '0.9984', 'epoch': '0.4333'}
-
- 43%|████▎     | 65/150 [00:38<00:37,  2.30it/s]
- 44%|████▍     | 66/150 [00:39<00:36,  2.30it/s]
- 45%|████▍     | 67/150 [00:39<00:35,  2.32it/s]
- 45%|████▌     | 68/150 [00:40<00:35,  2.32it/s]
- 46%|████▌     | 69/150 [00:40<00:34,  2.32it/s]
- 47%|████▋     | 70/150 [00:41<00:35,  2.28it/s]
-
-{'loss': '0.005108', 'grad_norm': '0.2012', 'learning_rate': '6.097e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 26809, 'num_attended_tokens_seen': '2.469e+05', 'entropy': '0.008948', 'mean_token_accuracy': '0.9974', 'epoch': '0.4667'}
-
- 47%|████▋     | 70/150 [00:41<00:35,  2.28it/s]
- 47%|████▋     | 71/150 [00:41<00:34,  2.29it/s]
- 48%|████▊     | 72/150 [00:42<00:34,  2.29it/s]
- 49%|████▊     | 73/150 [00:42<00:41,  1.86it/s]
- 49%|████▉     | 74/150 [00:43<00:38,  1.98it/s]
- 50%|█████     | 75/150 [00:43<00:36,  2.08it/s]
-
-{'loss': '0.005236', 'grad_norm': '0.08789', 'learning_rate': '5.552e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 28715, 'num_attended_tokens_seen': '2.642e+05', 'entropy': '0.008176', 'mean_token_accuracy': '0.9974', 'epoch': '0.5'}
-
- 50%|█████     | 75/150 [00:43<00:36,  2.08it/s]
- 51%|█████     | 76/150 [00:44<00:34,  2.15it/s]
- 51%|█████▏    | 77/150 [00:44<00:33,  2.19it/s]
- 52%|█████▏    | 78/150 [00:44<00:32,  2.23it/s]
- 53%|█████▎    | 79/150 [00:45<00:31,  2.26it/s]
- 53%|█████▎    | 80/150 [00:45<00:30,  2.28it/s]
-
-{'loss': '0.01222', 'grad_norm': '0.09668', 'learning_rate': '5e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 30622, 'num_attended_tokens_seen': '2.815e+05', 'entropy': '0.00724', 'mean_token_accuracy': '0.9974', 'epoch': '0.5333'}
-
- 53%|█████▎    | 80/150 [00:45<00:30,  2.28it/s]
- 54%|█████▍    | 81/150 [00:46<00:30,  2.30it/s]
- 55%|█████▍    | 82/150 [00:46<00:29,  2.29it/s]
- 55%|█████▌    | 83/150 [00:47<00:29,  2.30it/s]
- 56%|█████▌    | 84/150 [00:47<00:28,  2.32it/s]
- 57%|█████▋    | 85/150 [00:47<00:27,  2.33it/s]
-
-{'loss': '0.006588', 'grad_norm': '0.1299', 'learning_rate': '4.448e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 32558, 'num_attended_tokens_seen': '2.988e+05', 'entropy': '0.007189', 'mean_token_accuracy': '0.9979', 'epoch': '0.5667'}
-
- 57%|█████▋    | 85/150 [00:47<00:27,  2.33it/s]
- 57%|█████▋    | 86/150 [00:48<00:27,  2.33it/s]
- 58%|█████▊    | 87/150 [00:48<00:26,  2.34it/s]
- 59%|█████▊    | 88/150 [00:49<00:26,  2.32it/s]
- 59%|█████▉    | 89/150 [00:49<00:26,  2.31it/s]
- 60%|██████    | 90/150 [00:50<00:25,  2.32it/s]
-
-{'loss': '0.005857', 'grad_norm': '0.3672', 'learning_rate': '3.903e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 34478, 'num_attended_tokens_seen': '3.162e+05', 'entropy': '0.007392', 'mean_token_accuracy': '0.9984', 'epoch': '0.6'}
-
- 60%|██████    | 90/150 [00:50<00:25,  2.32it/s]
- 61%|██████    | 91/150 [00:50<00:25,  2.32it/s]
- 61%|██████▏   | 92/150 [00:50<00:24,  2.33it/s]
- 62%|██████▏   | 93/150 [00:51<00:24,  2.33it/s]
- 63%|██████▎   | 94/150 [00:52<00:29,  1.91it/s]
- 63%|██████▎   | 95/150 [00:52<00:27,  2.02it/s]
-
-{'loss': '0.002657', 'grad_norm': '0.05347', 'learning_rate': '3.371e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 36431, 'num_attended_tokens_seen': '3.34e+05', 'entropy': '0.00798', 'mean_token_accuracy': '0.9995', 'epoch': '0.6333'}
-
- 63%|██████▎   | 95/150 [00:52<00:27,  2.02it/s]
- 64%|██████▍   | 96/150 [00:52<00:25,  2.11it/s]
- 65%|██████▍   | 97/150 [00:53<00:24,  2.17it/s]
- 65%|██████▌   | 98/150 [00:53<00:23,  2.22it/s]
- 66%|██████▌   | 99/150 [00:54<00:22,  2.25it/s]
- 67%|██████▋   | 100/150 [00:54<00:22,  2.27it/s]
-
-{'loss': '0.008085', 'grad_norm': '0.2539', 'learning_rate': '2.859e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 38366, 'num_attended_tokens_seen': '3.519e+05', 'entropy': '0.005668', 'mean_token_accuracy': '0.9974', 'epoch': '0.6667'}
-
- 67%|██████▋   | 100/150 [00:54<00:22,  2.27it/s]
- 67%|██████▋   | 101/150 [00:55<00:21,  2.28it/s]
- 68%|██████▊   | 102/150 [00:55<00:20,  2.30it/s]
- 69%|██████▊   | 103/150 [00:56<00:20,  2.26it/s]
- 69%|██████▉   | 104/150 [00:56<00:20,  2.28it/s]
- 70%|███████   | 105/150 [00:56<00:19,  2.30it/s]
-
-{'loss': '0.004698', 'grad_norm': '0.01965', 'learning_rate': '2.373e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 40287, 'num_attended_tokens_seen': '3.693e+05', 'entropy': '0.004485', 'mean_token_accuracy': '0.9984', 'epoch': '0.7'}
-
- 70%|███████   | 105/150 [00:56<00:19,  2.30it/s]
- 71%|███████   | 106/150 [00:57<00:19,  2.31it/s]
- 71%|███████▏  | 107/150 [00:57<00:18,  2.31it/s]
- 72%|███████▏  | 108/150 [00:58<00:18,  2.32it/s]
- 73%|███████▎  | 109/150 [00:58<00:17,  2.33it/s]
- 73%|███████▎  | 110/150 [00:59<00:17,  2.33it/s]
-
-{'loss': '0.005425', 'grad_norm': '0.2344', 'learning_rate': '1.92e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 42206, 'num_attended_tokens_seen': '3.864e+05', 'entropy': '0.006621', 'mean_token_accuracy': '0.9974', 'epoch': '0.7333'}
-
- 73%|███████▎  | 110/150 [00:59<00:17,  2.33it/s]
- 74%|███████▍  | 111/150 [00:59<00:16,  2.34it/s]
- 75%|███████▍  | 112/150 [00:59<00:16,  2.34it/s]
- 75%|███████▌  | 113/150 [01:00<00:15,  2.34it/s]
- 76%|███████▌  | 114/150 [01:01<00:19,  1.85it/s]
- 77%|███████▋  | 115/150 [01:01<00:17,  1.97it/s]
-
-{'loss': '0.001624', 'grad_norm': '0.01685', 'learning_rate': '1.504e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 44108, 'num_attended_tokens_seen': '4.039e+05', 'entropy': '0.0047', 'mean_token_accuracy': '0.9995', 'epoch': '0.7667'}
-
- 77%|███████▋  | 115/150 [01:01<00:17,  1.97it/s]
- 77%|███████▋  | 116/150 [01:01<00:16,  2.07it/s]
- 78%|███████▊  | 117/150 [01:02<00:15,  2.15it/s]
- 79%|███████▊  | 118/150 [01:02<00:14,  2.20it/s]
- 79%|███████▉  | 119/150 [01:03<00:13,  2.23it/s]
- 80%|████████  | 120/150 [01:03<00:13,  2.26it/s]
-
-{'loss': '0.01008', 'grad_norm': '0.04761', 'learning_rate': '1.131e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 46031, 'num_attended_tokens_seen': '4.215e+05', 'entropy': '0.004205', 'mean_token_accuracy': '0.9984', 'epoch': '0.8'}
-
- 80%|████████  | 120/150 [01:03<00:13,  2.26it/s]
- 81%|████████  | 121/150 [01:04<00:12,  2.27it/s]
- 81%|████████▏ | 122/150 [01:04<00:12,  2.27it/s]
- 82%|████████▏ | 123/150 [01:04<00:11,  2.29it/s]
- 83%|████████▎ | 124/150 [01:05<00:11,  2.30it/s]
- 83%|████████▎ | 125/150 [01:05<00:10,  2.32it/s]
-
-{'loss': '0.005162', 'grad_norm': '0.4023', 'learning_rate': '8.046e-06', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 47936, 'num_attended_tokens_seen': '4.389e+05', 'entropy': '0.005364', 'mean_token_accuracy': '0.9984', 'epoch': '0.8333'}
-
- 83%|████████▎ | 125/150 [01:05<00:10,  2.32it/s]
- 84%|████████▍ | 126/150 [01:06<00:10,  2.32it/s]
- 85%|████████▍ | 127/150 [01:06<00:09,  2.33it/s]
- 85%|████████▌ | 128/150 [01:07<00:09,  2.33it/s]
- 86%|████████▌ | 129/150 [01:07<00:09,  2.32it/s]
- 87%|████████▋ | 130/150 [01:07<00:08,  2.32it/s]
-
-{'loss': '0.003329', 'grad_norm': '0.4258', 'learning_rate': '5.3e-06', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 49841, 'num_attended_tokens_seen': '4.562e+05', 'entropy': '0.005594', 'mean_token_accuracy': '0.999', 'epoch': '0.8667'}
-
- 87%|████████▋ | 130/150 [01:07<00:08,  2.32it/s]
- 87%|████████▋ | 131/150 [01:08<00:08,  2.28it/s]
- 88%|████████▊ | 132/150 [01:08<00:07,  2.30it/s]
- 89%|████████▊ | 133/150 [01:09<00:07,  2.30it/s]
- 89%|████████▉ | 134/150 [01:10<00:08,  1.86it/s]
- 90%|█████████ | 135/150 [01:10<00:07,  1.98it/s]
-
-{'loss': '0.004667', 'grad_norm': '0.2617', 'learning_rate': '3.1e-06', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 51757, 'num_attended_tokens_seen': '4.738e+05', 'entropy': '0.005195', 'mean_token_accuracy': '0.9979', 'epoch': '0.9'}
-
- 90%|█████████ | 135/150 [01:10<00:07,  1.98it/s]
- 91%|█████████ | 136/150 [01:10<00:06,  2.07it/s]
- 91%|█████████▏| 137/150 [01:11<00:06,  2.14it/s]
- 92%|█████████▏| 138/150 [01:11<00:05,  2.20it/s]
- 93%|█████████▎| 139/150 [01:12<00:04,  2.21it/s]
- 93%|█████████▎| 140/150 [01:12<00:04,  2.25it/s]
-
-{'loss': '0.002579', 'grad_norm': '0.08838', 'learning_rate': '1.473e-06', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 53671, 'num_attended_tokens_seen': '4.917e+05', 'entropy': '0.004798', 'mean_token_accuracy': '0.999', 'epoch': '0.9333'}
-
- 93%|█████████▎| 140/150 [01:12<00:04,  2.25it/s]
- 94%|█████████▍| 141/150 [01:13<00:03,  2.27it/s]
- 95%|█████████▍| 142/150 [01:13<00:03,  2.29it/s]
- 95%|█████████▌| 143/150 [01:13<00:03,  2.31it/s]
- 96%|█████████▌| 144/150 [01:14<00:02,  2.32it/s]
- 97%|█████████▋| 145/150 [01:14<00:02,  2.33it/s]
-
-{'loss': '0.005614', 'grad_norm': '0.03735', 'learning_rate': '4.399e-07', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 55613, 'num_attended_tokens_seen': '5.095e+05', 'entropy': '0.005878', 'mean_token_accuracy': '0.999', 'epoch': '0.9667'}
-
- 97%|█████████▋| 145/150 [01:14<00:02,  2.33it/s]
- 97%|█████████▋| 146/150 [01:15<00:01,  2.34it/s]
- 98%|█████████▊| 147/150 [01:15<00:01,  2.34it/s]
- 99%|█████████▊| 148/150 [01:16<00:00,  2.34it/s]
- 99%|█████████▉| 149/150 [01:16<00:00,  2.34it/s]
-100%|██████████| 150/150 [01:16<00:00,  2.34it/s]
-
-{'loss': '0.005513', 'grad_norm': '0.1387', 'learning_rate': '1.224e-08', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 57509, 'num_attended_tokens_seen': '5.267e+05', 'entropy': '0.00569', 'mean_token_accuracy': '0.9984', 'epoch': '1'}
-
-100%|██████████| 150/150 [01:16<00:00,  2.34it/s][INFO|tokenization_utils_base.py:3417] 2026-12-06 08:58:02,396 >> chat template saved in /tmp/halo-ft-gemma-checkpoints/checkpoint-150/chat_template.jinja
-[INFO|tokenization_utils_base.py:2154] 2026-12-06 08:58:02,396 >> tokenizer config file saved in /tmp/halo-ft-gemma-checkpoints/checkpoint-150/tokenizer_config.json
-[INFO|processing_utils.py:1257] 2026-12-06 08:58:02,652 >> chat template saved in /tmp/halo-ft-gemma-checkpoints/checkpoint-150/chat_template.jinja
-[INFO|processing_utils.py:1278] 2026-12-06 08:58:02,654 >> processor saved in /tmp/halo-ft-gemma-checkpoints/checkpoint-150/processor_config.json
-Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
-12/06/2026 08:58:02 - WARNING - huggingface_hub.utils._http - Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
-12/06/2026 08:58:02 - INFO - halo.checkpoint.parallel.adapters - Saved PEFT adapters to /tmp/halo-ft-gemma-checkpoints/checkpoint-150
-12/06/2026 08:58:02 - INFO - halo.checkpoint.parallel.sidecars - ✓ Persisted LR scheduler to /tmp/halo-ft-gemma-checkpoints/checkpoint-150
-[INFO|trainer.py:2003] 2026-12-06 08:58:02,976 >>
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats - Parameter dtypes breakdown:
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats -   torch.bfloat16  - total: 5,109,655,072 params, trainable: 5,357,568 (0.10%), memory: 9.52 GB
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats - Total parameter memory: 9.52 GB
+12/13/2026 02:31:46 - INFO - halo.callbacks.parameter_stats - ========================================
+
+
+  0%|          | 0/450 [00:00<?, ?it/s][A12/13/2026 02:31:47 - WARNING - liger_kernel.backends.registry - Backend impl 'liger_kernel.ops.backends._ascend.cross_entropy' for op 'cross_entropy' could not be imported: ImportError: cannot import name 'tanh' from 'triton.language.math' (/usr/local/lib/python3.12/dist-packages/triton/language/math.py)
+
+  0%|          | 1/450 [00:03<24:38,  3.29s/it][A
+                                               [A{'loss': '2.413', 'grad_norm': '8.812', 'learning_rate': '0', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 374, 'num_attended_tokens_seen': '3480', 'entropy': '0.04659', 'mean_token_accuracy': '0.8209', 'epoch': '0.002222'}
+
+  0%|          | 1/450 [00:03<24:38,  3.29s/it][A
+  1%|          | 3/450 [00:04<09:34,  1.29s/it][A
+  1%|          | 5/450 [00:05<06:33,  1.13it/s][A
+                                               [A{'loss': '2.316', 'grad_norm': '9.188', 'learning_rate': '5e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 1902, 'num_attended_tokens_seen': '1.758e+04', 'entropy': '0.04264', 'mean_token_accuracy': '0.824', 'epoch': '0.01111'}
+
+  1%|          | 5/450 [00:05<06:33,  1.13it/s][A
+  2%|▏         | 7/450 [00:06<05:20,  1.38it/s][A
+  2%|▏         | 10/450 [00:07<04:28,  1.64it/s][A
+                                                [A{'loss': '1.345', 'grad_norm': '3.578', 'learning_rate': '0.0001', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 3786, 'num_attended_tokens_seen': '3.52e+04', 'entropy': '0.06908', 'mean_token_accuracy': '0.8631', 'epoch': '0.02222'}
+
+  2%|▏         | 10/450 [00:07<04:28,  1.64it/s][A
+  3%|▎         | 12/450 [00:09<04:44,  1.54it/s][A
+  3%|▎         | 15/450 [00:10<04:15,  1.71it/s][A
+                                                [A{'loss': '0.3887', 'grad_norm': '2.438', 'learning_rate': '9.995e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 5679, 'num_attended_tokens_seen': '5.238e+04', 'entropy': '0.1197', 'mean_token_accuracy': '0.9377', 'epoch': '0.03333'}
+
+  3%|▎         | 15/450 [00:10<04:15,  1.71it/s][A
+  4%|▍         | 18/450 [00:12<03:54,  1.84it/s][A
+                                                [A{'loss': '0.09994', 'grad_norm': '2.625', 'learning_rate': '9.985e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 7554, 'num_attended_tokens_seen': '6.947e+04', 'entropy': '0.07751', 'mean_token_accuracy': '0.9755', 'epoch': '0.04444'}
+
+  4%|▍         | 20/450 [00:13<03:53,  1.84it/s][A
+  5%|▍         | 21/450 [00:13<03:53,  1.83it/s][A
+  5%|▌         | 24/450 [00:15<03:42,  1.92it/s][A
+                                                [A{'loss': '0.01721', 'grad_norm': '0.3613', 'learning_rate': '9.968e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 9424, 'num_attended_tokens_seen': '8.638e+04', 'entropy': '0.007963', 'mean_token_accuracy': '0.9947', 'epoch': '0.05556'}
+
+  6%|▌         | 25/450 [00:15<03:41,  1.92it/s][A
+  6%|▌         | 27/450 [00:16<03:40,  1.92it/s][A
+  7%|▋         | 30/450 [00:18<03:31,  1.98it/s][A
+                                                [A{'loss': '0.01151', 'grad_norm': '0.8945', 'learning_rate': '9.944e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 11313, 'num_attended_tokens_seen': '1.039e+05', 'entropy': '0.00605', 'mean_token_accuracy': '0.9968', 'epoch': '0.06667'}
+
+  7%|▋         | 30/450 [00:18<03:31,  1.98it/s][A
+  7%|▋         | 33/450 [00:20<03:49,  1.81it/s][A
+                                                [A{'loss': '0.02318', 'grad_norm': '0.334', 'learning_rate': '9.915e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 13195, 'num_attended_tokens_seen': '1.21e+05', 'entropy': '0.008941', 'mean_token_accuracy': '0.9947', 'epoch': '0.07778'}
+
+  8%|▊         | 35/450 [00:21<03:48,  1.81it/s][A
+  8%|▊         | 36/450 [00:21<03:38,  1.89it/s][A
+  9%|▊         | 39/450 [00:23<03:30,  1.95it/s][A
+                                                [A{'loss': '0.01005', 'grad_norm': '0.04712', 'learning_rate': '9.879e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 15073, 'num_attended_tokens_seen': '1.377e+05', 'entropy': '0.003768', 'mean_token_accuracy': '0.9979', 'epoch': '0.08889'}
+
+  9%|▉         | 40/450 [00:23<03:30,  1.95it/s][A
+  9%|▉         | 42/450 [00:24<03:25,  1.98it/s][A
+ 10%|█         | 45/450 [00:26<03:20,  2.02it/s][A
+                                                [A{'loss': '0.01635', 'grad_norm': '1.234', 'learning_rate': '9.837e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 16973, 'num_attended_tokens_seen': '1.552e+05', 'entropy': '0.006598', 'mean_token_accuracy': '0.9953', 'epoch': '0.1'}
+
+ 10%|█         | 45/450 [00:26<03:20,  2.02it/s][A
+ 11%|█         | 48/450 [00:27<03:16,  2.05it/s][A
+                                                [A{'loss': '0.01319', 'grad_norm': '1.336', 'learning_rate': '9.789e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 18855, 'num_attended_tokens_seen': '1.728e+05', 'entropy': '0.007489', 'mean_token_accuracy': '0.9957', 'epoch': '0.1111'}
+
+ 11%|█         | 50/450 [00:28<03:15,  2.05it/s][A
+ 11%|█▏        | 51/450 [00:28<03:16,  2.03it/s][A
+ 12%|█▏        | 54/450 [00:30<03:32,  1.86it/s][A
+                                                [A{'loss': '0.01232', 'grad_norm': '0.06592', 'learning_rate': '9.735e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 20744, 'num_attended_tokens_seen': '1.903e+05', 'entropy': '0.008737', 'mean_token_accuracy': '0.9963', 'epoch': '0.1222'}
+
+ 12%|█▏        | 55/450 [00:31<03:31,  1.86it/s][A
+ 13%|█▎        | 57/450 [00:32<03:24,  1.93it/s][A
+ 13%|█▎        | 60/450 [00:33<03:18,  1.96it/s][A
+                                                [A{'loss': '0.005179', 'grad_norm': '0.07178', 'learning_rate': '9.675e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 22643, 'num_attended_tokens_seen': '2.072e+05', 'entropy': '0.007077', 'mean_token_accuracy': '0.9984', 'epoch': '0.1333'}
+
+ 13%|█▎        | 60/450 [00:33<03:18,  1.96it/s][A
+ 14%|█▍        | 63/450 [00:35<03:14,  1.99it/s][A
+                                                [A{'loss': '0.007852', 'grad_norm': '0.1914', 'learning_rate': '9.609e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 24529, 'num_attended_tokens_seen': '2.251e+05', 'entropy': '0.007623', 'mean_token_accuracy': '0.9979', 'epoch': '0.1444'}
+
+ 14%|█▍        | 65/450 [00:36<03:13,  1.99it/s][A
+ 15%|█▍        | 66/450 [00:36<03:10,  2.02it/s][A
+ 15%|█▌        | 69/450 [00:38<03:08,  2.02it/s][A
+                                                [A{'loss': '0.003315', 'grad_norm': '0.04468', 'learning_rate': '9.537e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 26410, 'num_attended_tokens_seen': '2.422e+05', 'entropy': '0.006484', 'mean_token_accuracy': '0.9995', 'epoch': '0.1556'}
+
+ 16%|█▌        | 70/450 [00:38<03:08,  2.02it/s][A
+ 16%|█▌        | 72/450 [00:39<03:04,  2.05it/s][A
+ 17%|█▋        | 75/450 [00:41<03:18,  1.89it/s][A
+                                                [A{'loss': '0.009564', 'grad_norm': '0.1079', 'learning_rate': '9.46e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 28283, 'num_attended_tokens_seen': '2.592e+05', 'entropy': '0.00653', 'mean_token_accuracy': '0.9979', 'epoch': '0.1667'}
+
+ 17%|█▋        | 75/450 [00:41<03:18,  1.89it/s][A
+ 17%|█▋        | 78/450 [00:42<03:12,  1.94it/s][A
+                                                [A{'loss': '0.00702', 'grad_norm': '0.08789', 'learning_rate': '9.377e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 30188, 'num_attended_tokens_seen': '2.763e+05', 'entropy': '0.007051', 'mean_token_accuracy': '0.9979', 'epoch': '0.1778'}
+
+ 18%|█▊        | 80/450 [00:43<03:11,  1.94it/s][A
+ 18%|█▊        | 81/450 [00:44<03:06,  1.97it/s][A
+ 19%|█▊        | 84/450 [00:45<03:03,  2.00it/s][A
+                                                [A{'loss': '0.003838', 'grad_norm': '0.2598', 'learning_rate': '9.288e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 32077, 'num_attended_tokens_seen': '2.94e+05', 'entropy': '0.006859', 'mean_token_accuracy': '0.9989', 'epoch': '0.1889'}
+
+ 19%|█▉        | 85/450 [00:46<03:02,  2.00it/s][A
+ 19%|█▉        | 87/450 [00:47<02:58,  2.03it/s][A
+ 20%|██        | 90/450 [00:48<02:56,  2.04it/s][A
+                                                [A{'loss': '0.003206', 'grad_norm': '0.1143', 'learning_rate': '9.194e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 33963, 'num_attended_tokens_seen': '3.117e+05', 'entropy': '0.004262', 'mean_token_accuracy': '0.9984', 'epoch': '0.2'}
+
+ 20%|██        | 90/450 [00:48<02:56,  2.04it/s][A
+ 21%|██        | 93/450 [00:50<02:55,  2.04it/s][A
+                                                [A{'loss': '0.01188', 'grad_norm': '0.418', 'learning_rate': '9.095e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 35825, 'num_attended_tokens_seen': '3.295e+05', 'entropy': '0.004547', 'mean_token_accuracy': '0.9973', 'epoch': '0.2111'}
+
+ 21%|██        | 95/450 [00:51<02:54,  2.04it/s][A
+ 21%|██▏       | 96/450 [00:52<03:09,  1.87it/s][A
+ 22%|██▏       | 99/450 [00:53<03:01,  1.93it/s][A
+                                                [A{'loss': '0.001153', 'grad_norm': '0.08691', 'learning_rate': '8.99e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 37706, 'num_attended_tokens_seen': '3.473e+05', 'entropy': '0.003794', 'mean_token_accuracy': '1', 'epoch': '0.2222'}
+
+ 22%|██▏       | 100/450 [00:53<03:01,  1.93it/s][A
+ 23%|██▎       | 102/450 [00:54<02:56,  1.97it/s][A
+ 23%|██▎       | 105/450 [00:56<02:52,  2.00it/s][A
+                                                 [A{'loss': '0.0007067', 'grad_norm': '0.02905', 'learning_rate': '8.881e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 39602, 'num_attended_tokens_seen': '3.637e+05', 'entropy': '0.00289', 'mean_token_accuracy': '1', 'epoch': '0.2333'}
+
+ 23%|██▎       | 105/450 [00:56<02:52,  2.00it/s][A
+ 24%|██▍       | 108/450 [00:57<02:48,  2.03it/s][A
+                                                 [A{'loss': '0.001317', 'grad_norm': '0.02588', 'learning_rate': '8.766e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 41491, 'num_attended_tokens_seen': '3.809e+05', 'entropy': '0.001802', 'mean_token_accuracy': '0.9995', 'epoch': '0.2444'}
+
+ 24%|██▍       | 110/450 [00:58<02:47,  2.03it/s][A
+ 25%|██▍       | 111/450 [00:59<02:44,  2.06it/s][A
+ 25%|██▌       | 114/450 [01:01<02:57,  1.89it/s][A
+                                                 [A{'loss': '0.0003368', 'grad_norm': '0.05469', 'learning_rate': '8.647e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 43385, 'num_attended_tokens_seen': '3.989e+05', 'entropy': '0.001872', 'mean_token_accuracy': '1', 'epoch': '0.2556'}
+
+ 26%|██▌       | 115/450 [01:01<02:57,  1.89it/s][A
+ 26%|██▌       | 117/450 [01:02<02:50,  1.96it/s][A
+ 27%|██▋       | 120/450 [01:03<02:45,  2.00it/s][A
+                                                 [A{'loss': '0.001246', 'grad_norm': '0.005341', 'learning_rate': '8.523e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 45270, 'num_attended_tokens_seen': '4.168e+05', 'entropy': '0.001698', 'mean_token_accuracy': '0.9995', 'epoch': '0.2667'}
+
+ 27%|██▋       | 120/450 [01:03<02:45,  2.00it/s][A
+ 27%|██▋       | 123/450 [01:05<02:41,  2.03it/s][A
+                                                 [A{'loss': '0.002891', 'grad_norm': '0.1729', 'learning_rate': '8.395e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 47154, 'num_attended_tokens_seen': '4.339e+05', 'entropy': '0.001828', 'mean_token_accuracy': '0.9989', 'epoch': '0.2778'}
+
+ 28%|██▊       | 125/450 [01:06<02:40,  2.03it/s][A
+ 28%|██▊       | 126/450 [01:06<02:38,  2.04it/s][A
+ 29%|██▊       | 129/450 [01:08<02:35,  2.06it/s][A
+                                                 [A{'loss': '0.01095', 'grad_norm': '0.006226', 'learning_rate': '8.262e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 49034, 'num_attended_tokens_seen': '4.511e+05', 'entropy': '0.003823', 'mean_token_accuracy': '0.9968', 'epoch': '0.2889'}
+
+ 29%|██▉       | 130/450 [01:08<02:35,  2.06it/s][A
+ 29%|██▉       | 132/450 [01:09<02:32,  2.08it/s][A
+ 30%|███       | 135/450 [01:11<02:43,  1.93it/s][A
+                                                 [A{'loss': '0.008172', 'grad_norm': '0.1426', 'learning_rate': '8.125e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 50904, 'num_attended_tokens_seen': '4.682e+05', 'entropy': '0.00268', 'mean_token_accuracy': '0.9984', 'epoch': '0.3'}
+
+ 30%|███       | 135/450 [01:11<02:43,  1.93it/s][A
+ 31%|███       | 138/450 [01:12<02:37,  1.98it/s][A
+                                                 [A{'loss': '0.002029', 'grad_norm': '0.2383', 'learning_rate': '7.985e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 52804, 'num_attended_tokens_seen': '4.854e+05', 'entropy': '0.00361', 'mean_token_accuracy': '0.9995', 'epoch': '0.3111'}
+
+ 31%|███       | 140/450 [01:13<02:36,  1.98it/s][A
+ 31%|███▏      | 141/450 [01:14<02:33,  2.01it/s][A
+ 32%|███▏      | 144/450 [01:15<02:30,  2.04it/s][A
+                                                 [A{'loss': '0.000641', 'grad_norm': '0.009521', 'learning_rate': '7.84e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 54696, 'num_attended_tokens_seen': '5.022e+05', 'entropy': '0.00267', 'mean_token_accuracy': '1', 'epoch': '0.3222'}
+
+ 32%|███▏      | 145/450 [01:16<02:29,  2.04it/s][A
+ 33%|███▎      | 147/450 [01:17<02:29,  2.03it/s][A
+ 33%|███▎      | 150/450 [01:18<02:29,  2.01it/s][A
+                                                 [A{'loss': '0.003633', 'grad_norm': '0.1348', 'learning_rate': '7.692e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 56581, 'num_attended_tokens_seen': '5.2e+05', 'entropy': '0.004848', 'mean_token_accuracy': '0.9989', 'epoch': '0.3333'}
+
+ 33%|███▎      | 150/450 [01:18<02:29,  2.01it/s][A
+ 34%|███▍      | 153/450 [01:20<02:28,  2.01it/s][A
+                                                 [A{'loss': '0.008308', 'grad_norm': '0.02795', 'learning_rate': '7.541e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 58479, 'num_attended_tokens_seen': '5.382e+05', 'entropy': '0.004076', 'mean_token_accuracy': '0.9979', 'epoch': '0.3444'}
+
+ 34%|███▍      | 155/450 [01:21<02:27,  2.01it/s][A
+ 35%|███▍      | 156/450 [01:22<02:38,  1.85it/s][A
+ 35%|███▌      | 159/450 [01:23<02:32,  1.91it/s][A
+                                                 [A{'loss': '0.002265', 'grad_norm': '0.0199', 'learning_rate': '7.386e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 60361, 'num_attended_tokens_seen': '5.553e+05', 'entropy': '0.003136', 'mean_token_accuracy': '0.9995', 'epoch': '0.3556'}
+
+ 36%|███▌      | 160/450 [01:24<02:31,  1.91it/s][A
+ 36%|███▌      | 162/450 [01:25<02:26,  1.96it/s][A
+ 37%|███▋      | 165/450 [01:26<02:23,  1.99it/s][A
+                                                 [A{'loss': '0.001277', 'grad_norm': '0.009155', 'learning_rate': '7.229e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 62265, 'num_attended_tokens_seen': '5.732e+05', 'entropy': '0.002824', 'mean_token_accuracy': '0.9989', 'epoch': '0.3667'}
+
+ 37%|███▋      | 165/450 [01:26<02:23,  1.99it/s][A
+ 37%|███▋      | 168/450 [01:27<02:20,  2.01it/s][A
+                                                 [A{'loss': '0.004844', 'grad_norm': '0.3281', 'learning_rate': '7.068e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 64167, 'num_attended_tokens_seen': '5.906e+05', 'entropy': '0.003778', 'mean_token_accuracy': '0.9984', 'epoch': '0.3778'}
+
+ 38%|███▊      | 170/450 [01:28<02:19,  2.01it/s][A
+ 38%|███▊      | 171/450 [01:29<02:18,  2.01it/s][A
+ 39%|███▊      | 174/450 [01:30<02:15,  2.03it/s][A
+                                                 [A{'loss': '0.01493', 'grad_norm': '1.766', 'learning_rate': '6.905e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 66062, 'num_attended_tokens_seen': '6.09e+05', 'entropy': '0.004363', 'mean_token_accuracy': '0.9974', 'epoch': '0.3889'}
+
+ 39%|███▉      | 175/450 [01:31<02:15,  2.03it/s][A
+ 39%|███▉      | 177/450 [01:32<02:24,  1.89it/s][A
+ 40%|████      | 180/450 [01:34<02:18,  1.95it/s][A
+                                                 [A{'loss': '0.001307', 'grad_norm': '0.05029', 'learning_rate': '6.74e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 67970, 'num_attended_tokens_seen': '6.264e+05', 'entropy': '0.004343', 'mean_token_accuracy': '0.9995', 'epoch': '0.4'}
+
+ 40%|████      | 180/450 [01:34<02:18,  1.95it/s][A
+ 41%|████      | 183/450 [01:35<02:14,  1.99it/s][A
+                                                 [A{'loss': '0.002639', 'grad_norm': '0.1455', 'learning_rate': '6.572e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 69872, 'num_attended_tokens_seen': '6.437e+05', 'entropy': '0.0053', 'mean_token_accuracy': '0.9995', 'epoch': '0.4111'}
+
+ 41%|████      | 185/450 [01:36<02:13,  1.99it/s][A
+ 41%|████▏     | 186/450 [01:37<02:10,  2.03it/s][A
+ 42%|████▏     | 189/450 [01:38<02:07,  2.05it/s][A
+                                                 [A{'loss': '0.004226', 'grad_norm': '0.4902', 'learning_rate': '6.402e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 71757, 'num_attended_tokens_seen': '6.606e+05', 'entropy': '0.003081', 'mean_token_accuracy': '0.9995', 'epoch': '0.4222'}
+
+ 42%|████▏     | 190/450 [01:38<02:06,  2.05it/s][A
+ 43%|████▎     | 192/450 [01:39<02:05,  2.05it/s][A
+ 43%|████▎     | 195/450 [01:41<02:14,  1.89it/s][A
+                                                 [A{'loss': '0.0012', 'grad_norm': '0.07275', 'learning_rate': '6.231e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 73644, 'num_attended_tokens_seen': '6.788e+05', 'entropy': '0.00399', 'mean_token_accuracy': '1', 'epoch': '0.4333'}
+
+ 43%|████▎     | 195/450 [01:41<02:14,  1.89it/s][A
+ 44%|████▍     | 197/450 [01:42<02:12,  1.92it/s][A
+ 44%|████▍     | 200/450 [01:44<02:07,  1.96it/s][A
+                                                 [A{'loss': '0.007051', 'grad_norm': '0.3164', 'learning_rate': '6.058e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 75547, 'num_attended_tokens_seen': '6.964e+05', 'entropy': '0.002771', 'mean_token_accuracy': '0.9989', 'epoch': '0.4444'}
+
+ 44%|████▍     | 200/450 [01:44<02:07,  1.96it/s][A
+ 45%|████▌     | 203/450 [01:45<02:03,  2.01it/s][A
+                                                 [A{'loss': '0.005741', 'grad_norm': '0.3535', 'learning_rate': '5.884e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 77430, 'num_attended_tokens_seen': '7.145e+05', 'entropy': '0.004162', 'mean_token_accuracy': '0.9984', 'epoch': '0.4556'}
+
+ 46%|████▌     | 205/450 [01:46<02:02,  2.01it/s][A
+ 46%|████▌     | 206/450 [01:47<02:00,  2.03it/s][A
+ 46%|████▋     | 209/450 [01:48<01:57,  2.04it/s][A
+                                                 [A{'loss': '0.0009511', 'grad_norm': '0.0249', 'learning_rate': '5.708e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 79304, 'num_attended_tokens_seen': '7.323e+05', 'entropy': '0.002594', 'mean_token_accuracy': '0.9995', 'epoch': '0.4667'}
+
+ 47%|████▋     | 210/450 [01:49<01:57,  2.04it/s][A
+ 47%|████▋     | 212/450 [01:50<01:55,  2.05it/s][A
+ 48%|████▊     | 215/450 [01:51<01:53,  2.07it/s][A
+                                                 [A{'loss': '0.001951', 'grad_norm': '0.07959', 'learning_rate': '5.532e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 81192, 'num_attended_tokens_seen': '7.495e+05', 'entropy': '0.002758', 'mean_token_accuracy': '0.9995', 'epoch': '0.4778'}
+
+ 48%|████▊     | 215/450 [01:51<01:53,  2.07it/s][A
+ 48%|████▊     | 218/450 [01:53<02:02,  1.90it/s][A
+                                                 [A{'loss': '0.002218', 'grad_norm': '0.293', 'learning_rate': '5.355e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 83067, 'num_attended_tokens_seen': '7.662e+05', 'entropy': '0.002794', 'mean_token_accuracy': '0.9995', 'epoch': '0.4889'}
+
+ 49%|████▉     | 220/450 [01:54<02:00,  1.90it/s][A
+ 49%|████▉     | 221/450 [01:54<01:57,  1.96it/s][A
+ 50%|████▉     | 224/450 [01:56<01:52,  2.01it/s][A
+                                                 [A{'loss': '0.0006221', 'grad_norm': '0.01123', 'learning_rate': '5.178e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 84978, 'num_attended_tokens_seen': '7.842e+05', 'entropy': '0.002748', 'mean_token_accuracy': '1', 'epoch': '0.5'}
+
+ 50%|█████     | 225/450 [01:56<01:52,  2.01it/s][A
+ 50%|█████     | 227/450 [01:57<01:49,  2.03it/s][A
+ 51%|█████     | 230/450 [01:59<01:47,  2.05it/s][A
+                                                 [A{'loss': '0.001541', 'grad_norm': '0.5977', 'learning_rate': '5e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 86875, 'num_attended_tokens_seen': '8.019e+05', 'entropy': '0.003085', 'mean_token_accuracy': '0.9989', 'epoch': '0.5111'}
+
+ 51%|█████     | 230/450 [01:59<01:47,  2.05it/s][A
+ 52%|█████▏    | 233/450 [02:00<01:44,  2.08it/s][A
+                                                 [A{'loss': '0.0002705', 'grad_norm': '0.01184', 'learning_rate': '4.822e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 88744, 'num_attended_tokens_seen': '8.192e+05', 'entropy': '0.001488', 'mean_token_accuracy': '1', 'epoch': '0.5222'}
+
+ 52%|█████▏    | 235/450 [02:01<01:43,  2.08it/s][A
+ 52%|█████▏    | 236/450 [02:02<01:51,  1.93it/s][A
+ 53%|█████▎    | 239/450 [02:03<01:46,  1.98it/s][A
+                                                 [A{'loss': '0.006768', 'grad_norm': '0.02783', 'learning_rate': '4.645e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 90622, 'num_attended_tokens_seen': '8.37e+05', 'entropy': '0.002029', 'mean_token_accuracy': '0.9979', 'epoch': '0.5333'}
+
+ 53%|█████▎    | 240/450 [02:04<01:45,  1.98it/s][A
+ 54%|█████▍    | 242/450 [02:05<01:43,  2.02it/s][A
+ 54%|█████▍    | 245/450 [02:06<01:39,  2.05it/s][A
+                                                 [A{'loss': '0.001468', 'grad_norm': '0.007233', 'learning_rate': '4.468e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 92518, 'num_attended_tokens_seen': '8.534e+05', 'entropy': '0.00345', 'mean_token_accuracy': '0.9995', 'epoch': '0.5444'}
+
+ 54%|█████▍    | 245/450 [02:06<01:39,  2.05it/s][A
+ 55%|█████▌    | 248/450 [02:07<01:37,  2.07it/s][A
+                                                 [A{'loss': '0.001902', 'grad_norm': '0.002762', 'learning_rate': '4.292e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 94429, 'num_attended_tokens_seen': '8.711e+05', 'entropy': '0.002034', 'mean_token_accuracy': '0.9995', 'epoch': '0.5556'}
+
+ 56%|█████▌    | 250/450 [02:08<01:36,  2.07it/s][A
+ 56%|█████▌    | 251/450 [02:09<01:35,  2.09it/s][A
+ 56%|█████▋    | 254/450 [02:10<01:33,  2.10it/s][A
+                                                 [A{'loss': '0.0004576', 'grad_norm': '0.1484', 'learning_rate': '4.116e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 96330, 'num_attended_tokens_seen': '8.888e+05', 'entropy': '0.001939', 'mean_token_accuracy': '1', 'epoch': '0.5667'}
+
+ 57%|█████▋    | 255/450 [02:11<01:32,  2.10it/s][A
+ 57%|█████▋    | 257/450 [02:12<01:39,  1.93it/s][A
+ 58%|█████▊    | 260/450 [02:13<01:36,  1.98it/s][A
+                                                 [A{'loss': '0.0003742', 'grad_norm': '0.01917', 'learning_rate': '3.942e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 98210, 'num_attended_tokens_seen': '9.056e+05', 'entropy': '0.001964', 'mean_token_accuracy': '1', 'epoch': '0.5778'}
+
+ 58%|█████▊    | 260/450 [02:13<01:36,  1.98it/s][A
+ 58%|█████▊    | 263/450 [02:15<01:32,  2.02it/s][A
+                                                 [A{'loss': '0.002553', 'grad_norm': '0.03296', 'learning_rate': '3.769e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 100078, 'num_attended_tokens_seen': '9.237e+05', 'entropy': '0.00384', 'mean_token_accuracy': '0.9984', 'epoch': '0.5889'}
+
+ 59%|█████▉    | 265/450 [02:16<01:31,  2.02it/s][A
+ 59%|█████▉    | 266/450 [02:16<01:29,  2.05it/s][A
+ 60%|█████▉    | 269/450 [02:18<01:27,  2.07it/s][A
+                                                 [A{'loss': '0.0004122', 'grad_norm': '0.01367', 'learning_rate': '3.598e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 101959, 'num_attended_tokens_seen': '9.409e+05', 'entropy': '0.001636', 'mean_token_accuracy': '1', 'epoch': '0.6'}
+
+ 60%|██████    | 270/450 [02:18<01:27,  2.07it/s][A
+ 60%|██████    | 272/450 [02:19<01:25,  2.09it/s][A
+ 61%|██████    | 275/450 [02:21<01:23,  2.10it/s][A
+                                                 [A{'loss': '0.002244', 'grad_norm': '0.1875', 'learning_rate': '3.428e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 103834, 'num_attended_tokens_seen': '9.578e+05', 'entropy': '0.003685', 'mean_token_accuracy': '0.9989', 'epoch': '0.6111'}
+
+ 61%|██████    | 275/450 [02:21<01:23,  2.10it/s][A
+ 62%|██████▏   | 278/450 [02:22<01:28,  1.95it/s][A
+                                                 [A{'loss': '0.003411', 'grad_norm': '0.005402', 'learning_rate': '3.26e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 105737, 'num_attended_tokens_seen': '9.754e+05', 'entropy': '0.00321', 'mean_token_accuracy': '0.9995', 'epoch': '0.6222'}
+
+ 62%|██████▏   | 280/450 [02:23<01:27,  1.95it/s][A
+ 62%|██████▏   | 281/450 [02:24<01:25,  1.99it/s][A
+ 63%|██████▎   | 284/450 [02:25<01:22,  2.02it/s][A
+                                                 [A{'loss': '0.002752', 'grad_norm': '0.3359', 'learning_rate': '3.095e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 107639, 'num_attended_tokens_seen': '9.935e+05', 'entropy': '0.002095', 'mean_token_accuracy': '0.9995', 'epoch': '0.6333'}
+
+ 63%|██████▎   | 285/450 [02:26<01:21,  2.02it/s][A
+ 64%|██████▍   | 287/450 [02:27<01:19,  2.05it/s][A
+ 64%|██████▍   | 290/450 [02:28<01:18,  2.05it/s][A
+                                                 [A{'loss': '0.006688', 'grad_norm': '0.7344', 'learning_rate': '2.932e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 109527, 'num_attended_tokens_seen': '1.01e+06', 'entropy': '0.003361', 'mean_token_accuracy': '0.9974', 'epoch': '0.6444'}
+
+ 64%|██████▍   | 290/450 [02:28<01:18,  2.05it/s][A
+ 65%|██████▌   | 293/450 [02:29<01:15,  2.07it/s][A
+                                                 [A{'loss': '0.0008614', 'grad_norm': '0.005829', 'learning_rate': '2.771e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 111420, 'num_attended_tokens_seen': '1.027e+06', 'entropy': '0.002279', 'mean_token_accuracy': '0.9995', 'epoch': '0.6556'}
+
+ 66%|██████▌   | 295/450 [02:30<01:14,  2.07it/s][A
+ 66%|██████▌   | 296/450 [02:31<01:13,  2.09it/s][A
+ 66%|██████▋   | 299/450 [02:33<01:17,  1.94it/s][A
+                                                 [A{'loss': '0.001697', 'grad_norm': '0.00708', 'learning_rate': '2.614e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 113312, 'num_attended_tokens_seen': '1.045e+06', 'entropy': '0.00188', 'mean_token_accuracy': '0.9989', 'epoch': '0.6667'}
+
+ 67%|██████▋   | 300/450 [02:33<01:17,  1.94it/s][A
+ 67%|██████▋   | 302/450 [02:34<01:14,  1.98it/s][A
+ 68%|██████▊   | 305/450 [02:36<01:11,  2.03it/s][A
+                                                 [A{'loss': '0.001233', 'grad_norm': '0.06982', 'learning_rate': '2.459e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 115209, 'num_attended_tokens_seen': '1.062e+06', 'entropy': '0.00321', 'mean_token_accuracy': '0.9995', 'epoch': '0.6778'}
+
+ 68%|██████▊   | 305/450 [02:36<01:11,  2.03it/s][A
+ 68%|██████▊   | 308/450 [02:37<01:09,  2.05it/s][A
+                                                 [A{'loss': '0.003182', 'grad_norm': '0.02856', 'learning_rate': '2.308e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 117126, 'num_attended_tokens_seen': '1.08e+06', 'entropy': '0.001502', 'mean_token_accuracy': '0.9995', 'epoch': '0.6889'}
+
+ 69%|██████▉   | 310/450 [02:38<01:08,  2.05it/s][A
+ 69%|██████▉   | 311/450 [02:38<01:06,  2.08it/s][A
+ 70%|██████▉   | 314/450 [02:40<01:04,  2.10it/s][A
+                                                 [A{'loss': '0.000166', 'grad_norm': '0.008667', 'learning_rate': '2.16e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 119003, 'num_attended_tokens_seen': '1.097e+06', 'entropy': '0.001138', 'mean_token_accuracy': '1', 'epoch': '0.7'}
+
+ 70%|███████   | 315/450 [02:40<01:04,  2.10it/s][A
+ 70%|███████   | 317/450 [02:41<01:03,  2.10it/s][A
+ 71%|███████   | 320/450 [02:43<01:06,  1.95it/s][A
+                                                 [A{'loss': '0.0002751', 'grad_norm': '0.009216', 'learning_rate': '2.015e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 120875, 'num_attended_tokens_seen': '1.115e+06', 'entropy': '0.001581', 'mean_token_accuracy': '1', 'epoch': '0.7111'}
+
+ 71%|███████   | 320/450 [02:43<01:06,  1.95it/s][A
+ 72%|███████▏  | 323/450 [02:44<01:03,  1.99it/s][A
+                                                 [A{'loss': '0.0021', 'grad_norm': '0.01929', 'learning_rate': '1.875e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 122786, 'num_attended_tokens_seen': '1.133e+06', 'entropy': '0.003619', 'mean_token_accuracy': '0.999', 'epoch': '0.7222'}
+
+ 72%|███████▏  | 325/450 [02:45<01:02,  1.99it/s][A
+ 72%|███████▏  | 326/450 [02:46<01:00,  2.04it/s][A
+ 73%|███████▎  | 329/450 [02:47<00:58,  2.06it/s][A
+                                                 [A{'loss': '0.003141', 'grad_norm': '0.2637', 'learning_rate': '1.738e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 124682, 'num_attended_tokens_seen': '1.15e+06', 'entropy': '0.002678', 'mean_token_accuracy': '0.9984', 'epoch': '0.7333'}
+
+ 73%|███████▎  | 330/450 [02:48<00:58,  2.06it/s][A
+ 74%|███████▍  | 332/450 [02:49<00:56,  2.08it/s][A
+ 74%|███████▍  | 335/450 [02:50<00:55,  2.09it/s][A
+                                                 [A{'loss': '0.0009821', 'grad_norm': '0.01636', 'learning_rate': '1.605e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 126571, 'num_attended_tokens_seen': '1.167e+06', 'entropy': '0.002681', 'mean_token_accuracy': '0.9995', 'epoch': '0.7444'}
+
+ 74%|███████▍  | 335/450 [02:50<00:55,  2.09it/s][A
+ 75%|███████▌  | 338/450 [02:52<00:58,  1.92it/s][A
+                                                 [A{'loss': '0.0001987', 'grad_norm': '0.008362', 'learning_rate': '1.477e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 128490, 'num_attended_tokens_seen': '1.184e+06', 'entropy': '0.001271', 'mean_token_accuracy': '1', 'epoch': '0.7556'}
+
+ 76%|███████▌  | 340/450 [02:53<00:57,  1.92it/s][A
+ 76%|███████▌  | 341/450 [02:53<00:55,  1.97it/s][A
+ 76%|███████▋  | 344/450 [02:55<00:52,  2.00it/s][A
+                                                 [A{'loss': '0.002531', 'grad_norm': '0.1514', 'learning_rate': '1.353e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 130386, 'num_attended_tokens_seen': '1.201e+06', 'entropy': '0.00168', 'mean_token_accuracy': '0.9989', 'epoch': '0.7667'}
+
+ 77%|███████▋  | 345/450 [02:55<00:52,  2.00it/s][A
+ 77%|███████▋  | 347/450 [02:56<00:50,  2.03it/s][A
+ 78%|███████▊  | 350/450 [02:58<00:48,  2.04it/s][A
+                                                 [A{'loss': '0.005074', 'grad_norm': '0.252', 'learning_rate': '1.234e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 132269, 'num_attended_tokens_seen': '1.22e+06', 'entropy': '0.002312', 'mean_token_accuracy': '0.9979', 'epoch': '0.7778'}
+
+ 78%|███████▊  | 350/450 [02:58<00:48,  2.04it/s][A
+ 78%|███████▊  | 353/450 [02:59<00:47,  2.06it/s][A
+                                                 [A{'loss': '0.0007618', 'grad_norm': '0.01422', 'learning_rate': '1.119e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 134152, 'num_attended_tokens_seen': '1.237e+06', 'entropy': '0.002455', 'mean_token_accuracy': '0.9995', 'epoch': '0.7889'}
+
+ 79%|███████▉  | 355/450 [03:00<00:46,  2.06it/s][A
+ 79%|███████▉  | 356/450 [03:01<00:45,  2.06it/s][A
+ 80%|███████▉  | 359/450 [03:02<00:47,  1.91it/s][A
+                                                 [A{'loss': '0.000324', 'grad_norm': '0.01013', 'learning_rate': '1.01e-05', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 136043, 'num_attended_tokens_seen': '1.255e+06', 'entropy': '0.001687', 'mean_token_accuracy': '1', 'epoch': '0.8'}
+
+ 80%|████████  | 360/450 [03:03<00:47,  1.91it/s][A
+ 80%|████████  | 362/450 [03:04<00:45,  1.95it/s][A
+ 81%|████████  | 365/450 [03:05<00:42,  2.00it/s][A
+                                                 [A{'loss': '0.0002521', 'grad_norm': '0.01044', 'learning_rate': '9.054e-06', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 137945, 'num_attended_tokens_seen': '1.273e+06', 'entropy': '0.001368', 'mean_token_accuracy': '1', 'epoch': '0.8111'}
+
+ 81%|████████  | 365/450 [03:05<00:42,  2.00it/s][A
+ 82%|████████▏ | 368/450 [03:07<00:40,  2.02it/s][A
+                                                 [A{'loss': '0.001966', 'grad_norm': '0.005463', 'learning_rate': '8.06e-06', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 139834, 'num_attended_tokens_seen': '1.29e+06', 'entropy': '0.002696', 'mean_token_accuracy': '0.9995', 'epoch': '0.8222'}
+
+ 82%|████████▏ | 370/450 [03:08<00:39,  2.02it/s][A
+ 82%|████████▏ | 371/450 [03:08<00:38,  2.06it/s][A
+ 83%|████████▎ | 374/450 [03:10<00:36,  2.07it/s][A
+                                                 [A{'loss': '0.001993', 'grad_norm': '0.003708', 'learning_rate': '7.119e-06', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 141744, 'num_attended_tokens_seen': '1.308e+06', 'entropy': '0.001817', 'mean_token_accuracy': '0.9995', 'epoch': '0.8333'}
+
+ 83%|████████▎ | 375/450 [03:10<00:36,  2.07it/s][A
+ 84%|████████▍ | 377/450 [03:11<00:35,  2.09it/s][A
+ 84%|████████▍ | 380/450 [03:13<00:36,  1.93it/s][A
+                                                 [A{'loss': '0.001293', 'grad_norm': '0.2734', 'learning_rate': '6.233e-06', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 143604, 'num_attended_tokens_seen': '1.325e+06', 'entropy': '0.002684', 'mean_token_accuracy': '0.9995', 'epoch': '0.8444'}
+
+ 84%|████████▍ | 380/450 [03:13<00:36,  1.93it/s][A
+ 85%|████████▌ | 383/450 [03:14<00:33,  1.98it/s][A
+                                                 [A{'loss': '0.0003081', 'grad_norm': '0.02075', 'learning_rate': '5.401e-06', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 145494, 'num_attended_tokens_seen': '1.343e+06', 'entropy': '0.001556', 'mean_token_accuracy': '1', 'epoch': '0.8556'}
+
+ 86%|████████▌ | 385/450 [03:15<00:32,  1.98it/s][A
+ 86%|████████▌ | 386/450 [03:16<00:31,  2.02it/s][A
+ 86%|████████▋ | 389/450 [03:17<00:29,  2.05it/s][A
+                                                 [A{'loss': '0.0001419', 'grad_norm': '0.003677', 'learning_rate': '4.626e-06', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 147381, 'num_attended_tokens_seen': '1.36e+06', 'entropy': '0.0009731', 'mean_token_accuracy': '1', 'epoch': '0.8667'}
+
+ 87%|████████▋ | 390/450 [03:18<00:29,  2.05it/s][A
+ 87%|████████▋ | 392/450 [03:18<00:27,  2.07it/s][A
+ 88%|████████▊ | 395/450 [03:20<00:26,  2.09it/s][A
+                                                 [A{'loss': '0.001232', 'grad_norm': '0.01038', 'learning_rate': '3.909e-06', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 149274, 'num_attended_tokens_seen': '1.378e+06', 'entropy': '0.003026', 'mean_token_accuracy': '0.9995', 'epoch': '0.8778'}
+
+ 88%|████████▊ | 395/450 [03:20<00:26,  2.09it/s][A
+ 88%|████████▊ | 398/450 [03:21<00:24,  2.08it/s][A
+                                                 [A{'loss': '0.0008059', 'grad_norm': '0.00946', 'learning_rate': '3.249e-06', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 151159, 'num_attended_tokens_seen': '1.396e+06', 'entropy': '0.001669', 'mean_token_accuracy': '0.9995', 'epoch': '0.8889'}
+
+ 89%|████████▉ | 400/450 [03:23<00:24,  2.08it/s][A
+ 89%|████████▉ | 401/450 [03:23<00:25,  1.92it/s][A
+ 90%|████████▉ | 404/450 [03:25<00:23,  1.98it/s][A
+                                                 [A{'loss': '0.008299', 'grad_norm': '0.009766', 'learning_rate': '2.649e-06', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 153046, 'num_attended_tokens_seen': '1.413e+06', 'entropy': '0.00305', 'mean_token_accuracy': '0.9979', 'epoch': '0.9'}
+
+ 90%|█████████ | 405/450 [03:25<00:22,  1.98it/s][A
+ 90%|█████████ | 407/450 [03:26<00:21,  2.02it/s][A
+ 91%|█████████ | 410/450 [03:27<00:19,  2.05it/s][A
+                                                 [A{'loss': '0.01007', 'grad_norm': '0.3594', 'learning_rate': '2.108e-06', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 154923, 'num_attended_tokens_seen': '1.43e+06', 'entropy': '0.00239', 'mean_token_accuracy': '0.9973', 'epoch': '0.9111'}
+
+ 91%|█████████ | 410/450 [03:27<00:19,  2.05it/s][A
+ 92%|█████████▏| 413/450 [03:29<00:17,  2.07it/s][A
+                                                 [A{'loss': '0.001418', 'grad_norm': '0.001671', 'learning_rate': '1.628e-06', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 156799, 'num_attended_tokens_seen': '1.447e+06', 'entropy': '0.001432', 'mean_token_accuracy': '0.9995', 'epoch': '0.9222'}
+
+ 92%|█████████▏| 415/450 [03:30<00:16,  2.07it/s][A
+ 92%|█████████▏| 416/450 [03:30<00:16,  2.09it/s][A
+ 93%|█████████▎| 419/450 [03:32<00:15,  1.94it/s][A
+                                                 [A{'loss': '0.001921', 'grad_norm': '0.3301', 'learning_rate': '1.209e-06', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 158699, 'num_attended_tokens_seen': '1.464e+06', 'entropy': '0.002743', 'mean_token_accuracy': '0.9995', 'epoch': '0.9333'}
+
+ 93%|█████████▎| 420/450 [03:32<00:15,  1.94it/s][A
+ 94%|█████████▍| 422/450 [03:33<00:14,  1.99it/s][A
+ 94%|█████████▍| 425/450 [03:35<00:12,  2.02it/s][A
+                                                 [A{'loss': '0.0006534', 'grad_norm': '0.1768', 'learning_rate': '8.513e-07', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 160601, 'num_attended_tokens_seen': '1.48e+06', 'entropy': '0.002383', 'mean_token_accuracy': '1', 'epoch': '0.9444'}
+
+ 94%|█████████▍| 425/450 [03:35<00:12,  2.02it/s][A
+ 95%|█████████▌| 428/450 [03:36<00:10,  2.06it/s][A
+                                                 [A{'loss': '0.0002251', 'grad_norm': '0.01794', 'learning_rate': '5.559e-07', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 162479, 'num_attended_tokens_seen': '1.498e+06', 'entropy': '0.001403', 'mean_token_accuracy': '1', 'epoch': '0.9556'}
+
+ 96%|█████████▌| 430/450 [03:37<00:09,  2.06it/s][A
+ 96%|█████████▌| 431/450 [03:38<00:09,  2.07it/s][A
+ 96%|█████████▋| 434/450 [03:39<00:07,  2.08it/s][A
+                                                 [A{'loss': '0.000565', 'grad_norm': '0.2461', 'learning_rate': '3.23e-07', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 164353, 'num_attended_tokens_seen': '1.516e+06', 'entropy': '0.001831', 'mean_token_accuracy': '1', 'epoch': '0.9667'}
+
+ 97%|█████████▋| 435/450 [03:40<00:07,  2.08it/s][A
+ 97%|█████████▋| 437/450 [03:41<00:06,  2.09it/s][A
+ 98%|█████████▊| 440/450 [03:42<00:05,  1.94it/s][A
+                                                 [A{'loss': '0.002595', 'grad_norm': '0.007996', 'learning_rate': '1.527e-07', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 166240, 'num_attended_tokens_seen': '1.532e+06', 'entropy': '0.001797', 'mean_token_accuracy': '0.9995', 'epoch': '0.9778'}
+
+ 98%|█████████▊| 440/450 [03:42<00:05,  1.94it/s][A
+ 98%|█████████▊| 443/450 [03:44<00:03,  1.98it/s][A
+                                                 [A{'loss': '0.003765', 'grad_norm': '0.3984', 'learning_rate': '4.546e-08', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 168142, 'num_attended_tokens_seen': '1.55e+06', 'entropy': '0.002583', 'mean_token_accuracy': '0.9984', 'epoch': '0.9889'}
+
+ 99%|█████████▉| 445/450 [03:45<00:02,  1.98it/s][A
+ 99%|█████████▉| 446/450 [03:45<00:01,  2.01it/s][A
+100%|█████████▉| 449/450 [03:47<00:00,  2.05it/s][A
+                                                 [A{'loss': '0.0004765', 'grad_norm': '0.01843', 'learning_rate': '1.263e-09', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 170038, 'num_attended_tokens_seen': '1.567e+06', 'entropy': '0.002178', 'mean_token_accuracy': '1', 'epoch': '1'}
+
+100%|██████████| 450/450 [03:47<00:00,  2.05it/s][A[INFO|tokenization_utils_base.py:3417] 2026-12-13 02:35:33,710 >> chat template saved in /tmp/ckpt/checkpoint-450/chat_template.jinja
+[INFO|tokenization_utils_base.py:2154] 2026-12-13 02:35:33,710 >> tokenizer config file saved in /tmp/ckpt/checkpoint-450/tokenizer_config.json
+[INFO|processing_utils.py:1257] 2026-12-13 02:35:33,983 >> chat template saved in /tmp/ckpt/checkpoint-450/chat_template.jinja
+[INFO|processing_utils.py:1278] 2026-12-13 02:35:33,984 >> processor saved in /tmp/ckpt/checkpoint-450/processor_config.json
+12/13/2026 02:35:34 - INFO - halo.checkpoint.parallel.adapters - Saved PEFT adapters to /tmp/ckpt/checkpoint-450
+12/13/2026 02:35:34 - INFO - halo.checkpoint.parallel.sidecars - ✓ Persisted LR scheduler to /tmp/ckpt/checkpoint-450
+[INFO|trainer.py:2003] 2026-12-13 02:35:34,563 >> 
 
 Training completed. Do not forget to share your model on huggingface.co/models =)
 
 
 
+                                                 [A{'train_runtime': '228.5', 'train_samples_per_second': '15.75', 'train_steps_per_second': '1.969', 'train_loss': '0.05009', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 170038, 'epoch': '1'}
 
-{'train_runtime': '77.6', 'train_samples_per_second': '15.46', 'train_steps_per_second': '1.933', 'train_loss': '0.1488', 'parallelism/dp_size': 1, 'num_unmasked_output_tokens_seen': 57509, 'epoch': '1'}
-
-100%|██████████| 150/150 [01:17<00:00,  2.34it/s]
-100%|██████████| 150/150 [01:17<00:00,  1.93it/s]
-12/06/2026 08:58:02 - INFO - halo.entrypoints.script - SFT training completed successfully!
-Training seconds: 136.5
-Stopping app - local entrypoint completed.
-Runner terminated.
-✓ App completed. View run at
-https://modal.com/apps/jhahimanshu653/main/ap-lb2jjfa4dZBUKmcNTKeAEQ
+100%|██████████| 450/450 [03:48<00:00,  2.05it/s][A100%|██████████| 450/450 [03:48<00:00,  1.97it/s]
+12/13/2026 02:35:34 - INFO - halo.entrypoints.script - SFT training completed successfully!

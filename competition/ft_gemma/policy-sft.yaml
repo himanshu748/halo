@@ -19,14 +19,14 @@ gradient_checkpointing_kwargs:
   use_reentrant: false
 max_length: 1024
 packing: false
-max_steps: 150
+max_steps: 450
 learning_rate: 1.0e-4
 lr_scheduler_type: cosine
 warmup_steps: 8
 output_dir: /tmp/halo-ft-gemma-checkpoints
 eval_strategy: 'no'
 save_strategy: steps
-save_steps: 150
+save_steps: 450
 save_total_limit: 1
 save_only_model: true
 report_to: none

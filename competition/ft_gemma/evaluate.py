@@ -18,7 +18,8 @@ from competition.ft_gemma.scoring import parse_first_object, score_answers
 
 BASE = "google/gemma-4-E2B-it"
 REVISION = "4adf15748de9e1a0097b6274cee9c15836c41c37"
-DATASET = "HIMANSHUKUMARJHA/halo-gemma-policy-extraction"
+DATASET = "HIMANSHUKUMARJHA/halo-gemma-ecfr-firecrawl-v2"
+DATASET_FILE = "data/test.jsonl"
 SEEDS = (64831, 64832, 64833)
 
 
@@ -78,7 +79,7 @@ def main():
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     split = args.data or Path(hf_hub_download(
-        DATASET, "test.jsonl", repo_type="dataset", revision=args.dataset_revision,
+        DATASET, DATASET_FILE, repo_type="dataset", revision=args.dataset_revision,
     ))
     rows = [json.loads(line) for line in split.read_text().splitlines()]
     regression = regression_set()
