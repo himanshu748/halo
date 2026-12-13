@@ -165,10 +165,53 @@ def verify_disjoint(train, test):
     return maximum
 
 
-def build_bundle():
+def _build_pool_train(pool, teacher, per_cell, seed):
+    """Training rows drawing issues, impacts and contexts from the rule lists plus a cross-labeled teacher pool."""
+    rng = random.Random(seed)
+    frames = TRAIN_FRAMES + teacher
+    sites = ("Orchid", "Cobalt", "Cedar", "Onyx")
+    contexts = ("the case was logged by our office coordinator", "the weekly status call is tomorrow") + tuple(
+        entry["text"] for entry in pool["accepted"]["context"]
+    )
+    rows, seen = [], set()
+    for queue, issues in ROUTES.items():
+        queue_issues = [(issue, "rule") for issue in issues[0]]
+        queue_issues += [(entry["text"], "openrouter") for entry in pool["accepted"]["issue"][queue]]
+        for priority, phrasings in zip(("urgent", "normal"), TRAIN_IMPACTS, strict=True):
+            impacts = list(phrasings) + [entry["text"] for entry in pool["accepted"]["impact"][priority]]
+            added = 0
+            for _ in range(per_cell * 50):
+                (issue, source), frame = rng.choice(queue_issues), rng.choice(frames)
+                ticket = frame.format(issue=issue, impact=rng.choice(impacts), site=rng.choice(sites),
+                                      context=rng.choice(contexts))
+                if ticket in seen:
+                    continue
+                seen.add(ticket)
+                answer = {"queue": queue, "priority": priority}
+                rows.append({
+                    "id": f"train-{len(rows):04d}", "family": issue, "template": frames.index(frame), "ticket": ticket,
+                    "answer": answer, "issue_source": source,
+                    "template_source": "openrouter" if frame in teacher else "rule",
+                    "messages": [
+                        {"role": "user", "content": f"{INSTRUCTION}\n\nTicket:\n{ticket}"},
+                        {"role": "assistant", "content": json.dumps(answer, separators=(",", ":"))},
+                    ],
+                })
+                added += 1
+                if added == per_cell:
+                    break
+            if added != per_cell:
+                raise ValueError(f"Generated {added} of {per_cell} unique rows for {queue}/{priority}")
+    rng.shuffle(rows)
+    return rows
+
+
+def build_bundle(pool=None, per_cell=160):
     snapshot = json.loads(TEACHER_SNAPSHOT.read_text(encoding="utf-8"))
     teacher = validate_teacher_frames([frame for request in snapshot["requests"] for frame in request["accepted"]])
-    train = _build_split("train", SEED, teacher=teacher)
+    train = _build_split("train", SEED, teacher=teacher) if pool is None else _build_pool_train(
+        pool, teacher, per_cell, SEED
+    )
     test = _build_split("test", SEED + 1)
     regression = [
         {"id": f"general-fresh-{index:02d}", "prompt": f"Answer concisely. {prompt}", "answer": answer}
@@ -177,15 +220,17 @@ def build_bundle():
     return {"train": train, "test": test, "regression": regression}
 
 
-def write_bundle(output):
-    splits = build_bundle()
+def write_bundle(output, pool=None, per_cell=160):
+    splits = build_bundle(pool, per_cell)
     maximum = verify_disjoint(splits["train"], splits["test"])
     output.mkdir(parents=True, exist_ok=True)
     for split, rows in splits.items():
         (output / f"{split}.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
     return {
         **{split: len(rows) for split, rows in splits.items()},
-        "openrouter_train_rows": sum(row["template_source"] == "openrouter" for row in splits["train"]),
+        "openrouter_train_rows": sum(
+            row["template_source"] == "openrouter" or row.get("issue_source") == "openrouter" for row in splits["train"]
+        ),
         "max_cross_split_trigram_jaccard": maximum,
     }
 
@@ -193,7 +238,11 @@ def write_bundle(output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
-    sys.stdout.write(json.dumps(write_bundle(parser.parse_args().output), sort_keys=True) + "\n")
+    parser.add_argument("--pool", type=Path, help="teacher_pool_v2.json from teacher_v2.py")
+    parser.add_argument("--per-cell", type=int, default=160)
+    args = parser.parse_args()
+    pool = None if args.pool is None else json.loads(args.pool.read_text(encoding="utf-8"))
+    sys.stdout.write(json.dumps(write_bundle(args.output, pool, args.per_cell), sort_keys=True) + "\n")
 
 
 if __name__ == "__main__":

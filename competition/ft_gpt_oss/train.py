@@ -27,8 +27,11 @@ def main():
     parser.add_argument("--data-dir", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--max-steps", type=int)
+    parser.add_argument("--pool", type=Path, help="teacher_pool_v2.json from teacher_v2.py")
+    parser.add_argument("--per-cell", type=int, default=160)
     args = parser.parse_args()
-    sys.stdout.write(json.dumps(write_bundle(args.data_dir), sort_keys=True) + "\n")
+    pool = None if args.pool is None else json.loads(args.pool.read_text(encoding="utf-8"))
+    sys.stdout.write(json.dumps(write_bundle(args.data_dir, pool, args.per_cell), sort_keys=True) + "\n")
     sys.stdout.flush()
     recipe = write_training_config(args.data_dir, args.output_dir)
     overrides = [] if args.max_steps is None else [f"--max_steps={args.max_steps}"]
